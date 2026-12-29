@@ -46,8 +46,8 @@ export type HandEdit =
 export interface HandLive {
   table: TableState;
   snap: { overlay: RulesOverlay };
-  /** `line`: the words of the `hand_note` among the events, from what became of them once every replacement had its say (614). */
-  settleByHand(tableEvents: TableEvent[], overlayEvents: OverlayEvent[], line?: (became: TableEvent[]) => string): void;
+  /** `line`: its line in the log, from what became of the events once every replacement had its say (614). */
+  settleByHand(tableEvents: TableEvent[], overlayEvents: OverlayEvent[], line?: HandLine): void;
 }
 
 const ZONE_WORDS: Record<ZoneId, string> = { library: 'library', hand: 'hand', battlefield: 'battlefield', graveyard: 'graveyard', exile: 'exile', command: 'command zone' };
@@ -76,6 +76,9 @@ export function effectKindWords(e: Continuous): string {
   }
 }
 
+/** The log's line about a move made by hand, from what became of its events; null: nothing to say. */
+export type HandLine = (became: TableEvent[]) => Extract<TableEvent, { type: 'hand_note' }> | null;
+
 type Numbered = Extract<TableEvent, { type: 'counter' | 'life' | 'poison' | 'player_counter' }>;
 const isNumbered = (e: TableEvent): e is Numbered => e.type === 'counter' || e.type === 'life' || e.type === 'poison' || e.type === 'player_counter';
 const numberOf = (e: Numbered) => `${e.type}|${e.type === 'counter' ? e.iid : e.seat}|${'kind' in e ? e.kind : ''}`;
@@ -96,6 +99,28 @@ function changed(t: TableState, e: Numbered, all: TableEvent[], became: TableEve
   return { n, asked: n === asked ? '' : ` (${signed(asked)} asked for${asked > 0 || e.type === 'life' ? ', an effect changed it' : ''})` };
 }
 
+/** In words: `whom`, whose life, poison or counters ("Ana's"); `card`, the permanent. */
+function numberWords(e: Numbered, card: string, whom: string, { n, asked }: { n: number; asked: string }): string {
+  if (e.type === 'counter') return n ? `${signed(n)} ${e.kind} on ${card}${asked}` : `no ${e.kind} counter ${e.delta > 0 ? 'put on' : 'taken off'} ${card}${asked}`;
+  const what = `${whom} ${e.type === 'player_counter' ? `${e.kind} counters` : e.type}`;
+  return n ? `${what} ${signed(n)}${asked}` : `${what} didn't change${asked}`;
+}
+const isOwn = (t: TableState, seat: SeatId, e: Numbered) => (e.type === 'counter' ? !!t.cards[e.iid] && (t.cards[e.iid].owner === seat || t.cards[e.iid].controller === seat) : e.seat === seat);
+/** One's own things: the table's log has them already, as they came out. Said here only when an effect made that another number than was asked for. */
+function ownWords(t: TableState, seat: SeatId, e: TableEvent, all: TableEvent[], became: TableEvent[]): string[] {
+  if (!isNumbered(e) || !isOwn(t, seat, e) || (e.delta < 0 && e.type !== 'life')) return [];
+  const got = changed(t, e, all, became);
+  return got?.asked ? [numberWords(e, e.type === 'counter' ? publicName(t, e.iid) : '', whose(t, seat), got)] : [];
+}
+/** A plain move by hand (a counter on one's own card with its + button): its line, when an effect changed the number. */
+export function manualLine(t: TableState, events: TableEvent[]): HandLine | undefined {
+  if (!events.some(isNumbered)) return undefined;
+  return (became) => {
+    const words = events.flatMap((e) => ownWords(t, e.seat, e, events, became));
+    return words.length ? { type: 'hand_note', seat: events[0].seat, text: `By hand: ${words.join('; ')}` } : null;
+  };
+}
+
 /**
  * The log words for events that touch another player's things ("Ana's Grizzly Bears", "Ana's life"); empty when all are
  * the actor's own. `all`: the events asked for; `became`: what they became.
@@ -112,7 +137,11 @@ function eventWords(t: TableState, seat: SeatId, e: TableEvent, all: TableEvent[
       return [...groups].map(([z, list]) => (z ? `${list.join(', ')} → ${place(z)}` : `${list.join(', ')} → ${place(e.to)}: it didn't go there, an effect kept it where it was`));
     }
     case 'tap': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${e.tapped ? 'tapped' : 'untapped'} ${list.join(', ')}`] : []; }
-    case 'counter': { const c = card(e.iid); if (!c) return []; const got = changed(t, e, all, became); if (!got) return []; const { n, asked } = got; return [n ? `${signed(n)} ${e.kind} on ${c}${asked}` : `no ${e.kind} counter ${e.delta > 0 ? 'put on' : 'taken off'} ${c}${asked}`]; }
+    case 'counter': case 'life': case 'poison': case 'player_counter': {
+      if (isOwn(t, seat, e)) return ownWords(t, seat, e, all, became);
+      const got = changed(t, e, all, became);
+      return got && (e.type !== 'counter' || t.cards[e.iid]) ? [numberWords(e, e.type === 'counter' ? card(e.iid)! : '', whose(t, e.seat), got)] : [];
+    }
     case 'goad': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${e.end ? 'no longer goaded' : 'goaded'}: ${list.join(', ')}`] : []; }
     case 'phase': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${list.join(', ')} phased ${e.out ? 'out' : 'in'}`] : []; }
     case 'choose': { const c = card(e.iid); return c ? [e.value === null ? `cleared "${e.key.replace(/_/g, ' ')}" on ${c}` : `${e.key.replace(/_/g, ' ')} "${e.value}" on ${c}`] : []; }
@@ -120,9 +149,6 @@ function eventWords(t: TableState, seat: SeatId, e: TableEvent, all: TableEvent[
     case 'become_copy': { const c = card(e.iid); return c ? [e.of === null ? `${c} is no longer a copy` : `${c} became a copy of ${t.defs[e.of]?.name ?? 'a card'}`] : []; }
     case 'transform': { const c = card(e.iid); return c ? [`transformed ${c}`] : []; }
     case 'attach': { const c = card(e.iid) ?? (e.to ? card(e.to) : null); return c ? [`attached ${publicName(t, e.iid)}${e.to ? ` to ${publicName(t, e.to)}` : ''}`] : []; }
-    case 'life': { if (e.seat === seat) return []; const got = changed(t, e, all, became); if (!got) return []; const { n, asked } = got; return [n ? `${whose(t, e.seat)} life ${signed(n)}${asked}` : `${whose(t, e.seat)} life didn't change${asked}`]; }
-    case 'poison': { if (e.seat === seat) return []; const got = changed(t, e, all, became); if (!got) return []; const { n, asked } = got; return [n ? `${whose(t, e.seat)} poison ${signed(n)}${asked}` : `${whose(t, e.seat)} poison didn't change${asked}`]; }
-    case 'player_counter': { if (e.seat === seat) return []; const got = changed(t, e, all, became); if (!got) return []; const { n, asked } = got; return [n ? `${whose(t, e.seat)} ${e.kind} counters ${signed(n)}${asked}` : `${whose(t, e.seat)} ${e.kind} counters didn't change${asked}`]; }
     case 'designation': return [`${nameOf(t, e.seat)} ${e.which === 'monarch' ? 'becomes the monarch' : 'takes the initiative'}`];
     case 'venture': return e.seat === seat ? [] : [`${nameOf(t, e.seat)} ventures into ${e.dungeon}: ${e.room}`];
     case 'dungeon_completed': return e.seat === seat ? [] : [`${nameOf(t, e.seat)} completed a dungeon`];
@@ -232,7 +258,8 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
     }
   }
   if (!events.length && !ov.length && !edit) throw new Error('Nothing to do');
-  const line = (became: TableEvent[]) => `By hand: ${[...told(became), ...words].join('; ')}`;
-  const note: TableEvent[] = told(events).length || words.length ? [{ type: 'hand_note', seat, text: line(events) }] : [];
-  live.settleByHand([...note, ...events], ov, line);
+  live.settleByHand(events, ov, (became) => {
+    const all = [...told(became), ...words];
+    return all.length ? { type: 'hand_note', seat, text: `By hand: ${all.join('; ')}` } : null;
+  });
 }

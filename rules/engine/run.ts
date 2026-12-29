@@ -759,8 +759,8 @@ export function settle(
     by?: string | null;
     /** These events are a move the players made by hand (the engine doesn't hold it back). */
     byHand?: boolean;
-    /** The words of the first `hand_note` of these events, from what they became (byHand.ts): the log says what happened, not what was asked for. */
-    handLine?: (became: TableEvent[]) => string;
+    /** The log's line about a move made by hand, from what these events became (byHand.ts): what happened, not what was asked for. */
+    handLine?: import('./byHand').HandLine;
     /** A spell or ability is still resolving: no state-based actions until it has finished (704.3, 704.4). */
     midResolution?: boolean;
     /** Commanders that got to a graveyard or exile while those checks were waiting (704.6d looks at them now), and `draw:<seat>`: that player drew from an empty library then (704.5b). */
@@ -860,7 +860,7 @@ export function settle(
     // 303.4g: an Aura with nothing to enchant doesn't enter.
     const replaced = options.byHand ? replaced0 : withoutFollowUps(events, aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes), out.table);
     fillMarks(replaced);
-    if (options.handLine && isFirstBatch) { const k = replaced.findIndex((e) => e.type === 'hand_note'), e = replaced[k]; if (e?.type === 'hand_note') replaced[k] = { ...e, text: options.handLine(replaced) }; }
+    if (options.handLine && isFirstBatch) { const said = options.handLine(replaced); if (said) replaced.unshift(said); }
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });

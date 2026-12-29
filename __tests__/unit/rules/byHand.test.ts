@@ -10,6 +10,7 @@ import { apply, validate, validateByHand, type CardDef, type TableDeck } from '@
 import { TableEngine, type ServerMessage } from '@/game/engine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { snapshotOf, swapActionSeats, type RulesAction } from '@/rules/engine/live';
+import { charsFor } from '@/rules/engine/characteristics';
 import { rulesPlug } from '@/rules/engine/server';
 import { BASE, LiveTable, rec } from './newDecksHelpers';
 
@@ -18,6 +19,7 @@ function game() {
   g.act({ kind: 'start' });
   return g;
 }
+const view = (g: LiveTable) => ({ table: g.t, overlay: g.snap.overlay });
 const notes = (g: LiveTable) => g.log.flatMap((e) => (e.type === 'hand_note' ? [e.text] : []));
 
 describe('by hand on the phone path (one phone, against the computer)', () => {
@@ -189,7 +191,7 @@ describe('two seats at the table server', () => {
 });
 
 describe('the line says what happened, not what was asked for', () => {
-  const CARDS = { ...BASE, Raider: ['Creature — Praetor', '', ['6', '6'], 6] as [string, string, [string, string], number], Vow: ['Enchantment', ''] as [string, string], Void: ['Enchantment', ''] as [string, string], Crystal: ['Artifact', ''] as [string, string] };
+  const CARDS = { ...BASE, Raider: ['Creature — Praetor', '', ['6', '6'], 6] as [string, string, [string, string], number], Vow: ['Enchantment', ''] as [string, string], Void: ['Enchantment', ''] as [string, string], Crystal: ['Artifact', ''] as [string, string], Rock: ['Creature — Golem', '', ['1', '1'], 1] as [string, string, [string, string], number] };
   const records = {
     // "If you would put counters on a permanent or player, put twice that many. If an opponent would, they put half that many, rounded down."
     Raider: rec('Raider', [
@@ -200,6 +202,7 @@ describe('the line says what happened, not what was asked for', () => {
     Vow: rec('Vow', [{ kind: 'static', effect: { kind: 'cant', who: 'you', action: 'life_change' } }] as never),
     // "If a creature an opponent controls would die, exile it instead."
     Crystal: rec('Crystal', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'dies', what: { quantifier: 'a', types: ['creature'], controller: 'opponent' } }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] } }] as never),
+    Rock: rec('Rock', [{ kind: 'keyword', name: 'indestructible' }] as never),
     // "Creatures you control can't have -1/-1 counters put on them."
     Void: rec('Void', [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, action: 'have_counters_put', counter: '-1/-1' } }] as never),
   };
@@ -246,6 +249,35 @@ describe('the line says what happened, not what was asked for', () => {
     // Named twice in one action: once in the line, with the sum.
     g.act({ kind: 'by_hand', seat: 0, events: [1, 2].map((delta) => ({ type: 'counter' as const, seat: 0, iid: ogre, kind: 'charge', delta })) });
     expect(notes(g)[4]).toBe("By hand: +3 charge on Ana's Ogre");
+  });
+
+  it("on one's own card, from the By hand sheet or its + button: said when an effect changed the number, silent when it came out as asked", () => {
+    const g = start([], ['Raider']);
+    g.put(0, 'Bear');
+    const bear = g.field('Bear')[0], put = (kind: 'by_hand' | 'manual', delta: number) => g.act({ kind, seat: 0, events: [{ type: 'counter', seat: 0, iid: bear, kind: 'charge', delta }] });
+    put('manual', 1);
+    put('by_hand', 1);
+    expect(g.t.cards[bear].counters.charge ?? 0).toBe(0);
+    put('manual', 2);
+    put('manual', -1);
+    expect(g.t.cards[bear].counters.charge ?? 0).toBe(0);
+    expect(notes(g)).toEqual([
+      'By hand: no charge counter put on Bear (+1 asked for, an effect changed it)',
+      'By hand: no charge counter put on Bear (+1 asked for, an effect changed it)',
+      'By hand: +1 charge on Bear (+2 asked for, an effect changed it)',
+    ]);
+    const plain = start([], []).put(0, 'Bear');
+    plain.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid: plain.field('Bear')[0], kind: 'charge', delta: 1 }] });
+    expect(plain.t.cards[plain.field('Bear')[0]].counters.charge).toBe(1);
+    expect(notes(plain)).toEqual([]);
+  });
+
+  it('Destroy on the By hand sheet does what the player says: a shield counter or indestructible doesn\'t stop it (known, by choice)', () => {
+    const g = start([], ['Rock']), rock = g.field('Rock', 1)[0], ogre = g.field('Ogre', 1)[0];
+    expect(charsFor(view(g), g.behaviourOf)(rock)?.keywords.map((k) => k.toLowerCase())).toContain('indestructible');
+    g.act(counter(ogre, 1, 'shield'));
+    g.act({ kind: 'by_hand', seat: 0, events: [{ type: 'move', seat: 0, iids: [rock, ogre], to: 'graveyard', destroy: true }] });
+    expect(g.t.players[1].zones.graveyard).toEqual(expect.arrayContaining([rock, ogre]));
   });
 
   it('a creature told to be destroyed: saved by a shield counter it stays, exiled instead it is in exile, and the line says so', () => {
