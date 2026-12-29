@@ -218,7 +218,8 @@ type SheetState =
   | { kind: 'concede' } | { kind: 'new-game' }
   | { kind: 'stack' }
   | { kind: 'coming-up' }
-  | { kind: 'menu' }
+  /** The game menu, and the two sheets behind it (engine on): what the board acts out, and the repairs of the whole game. */
+  | { kind: 'menu' } | { kind: 'menu-show' } | { kind: 'menu-fix' }
   | { kind: 'modify' }
   | { kind: 'life' }
   | { kind: 'badges' }
@@ -237,7 +238,7 @@ type SheetState =
   | { kind: 'engine-off' };
 
 /** Drawn only with the rules engine on. */
-const ENGINE_SHEETS: ReadonlySet<SheetState['kind']> = new Set(['stack', 'coming-up', 'modify', 'drop-cast', 'exile-top', 'let-play', 'hand-card', 'hand-player', 'hand-stack', 'engine-off']);
+const ENGINE_SHEETS: ReadonlySet<SheetState['kind']> = new Set(['menu-show', 'menu-fix', 'stack', 'coming-up', 'modify', 'drop-cast', 'exile-top', 'let-play', 'hand-card', 'hand-player', 'hand-stack', 'engine-off']);
 
 interface Props {
   deck: TableDeck;
@@ -1217,6 +1218,20 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // (With the gold line it lies in your pane and rides with it.)
   const paned = !!(split && theirMat && theirBox);
 
+  /** The game menu's rows that stand in one place with the rules engine on and in another with it off. */
+  const menuRows = {
+    untap: <SheetAction label={tw('menu.untapAll')} disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />,
+    token: <SheetAction label={tw('menu.token')} disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />,
+    discard: <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />,
+    list: <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />,
+    boardShow: rules && state.players.length > 1 ? <SheetAction label={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}`)} hint={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}Hint`)} onPress={() => { const next = nextBoardShow(showMode); setShowMode(next); void setBoardShow(next); }} /> : null,
+    recap: visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); if (!rules) close(); }} /> : null,
+    dice: <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />,
+    log: <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />,
+    report: REPORT_ENABLED ? <SheetAction label={tw('report.menu')} onPress={flagNow} /> : null,
+    engineOn: game.engineOn ? <SheetAction label={tw('byHand.engineOn')} hint={tw('byHand.engineOnHint')} onPress={() => { close(); game.engineOn?.(); }} /> : null,
+  };
+
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
@@ -1537,28 +1552,54 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('lib.notNow')} onPress={close} />
       </Sheet>
 
-      <Sheet visible={sheet.kind === 'menu'} title={tw('card.more')} onClose={close}>
-        <SheetAction label={tw('menu.untapAll')} disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />
-        {rules && tiny ? <SheetAction label={tw('card.mana')} hint={tw('menu.manaHint')} disabled={mulligan} onPress={() => { close(); rules.openManaSheet(true); }} /> : null}
-        <SheetAction label={tw('menu.token')} disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
-        {rules ? <SheetAction label={tw('menu.modify')} hint={tw('menu.modifyHint')} disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
-        {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
-        <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
-        {rules && state.players.length > 1 ? <SheetAction label={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}`)} hint={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}Hint`)} onPress={() => { const next = nextBoardShow(showMode); setShowMode(next); void setBoardShow(next); }} /> : null}
-        {visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); close(); }} /> : null}
-        <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
-        <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
-        <SoloLogEntry log={game.soloLog} />
-        {REPORT_ENABLED ? <SheetAction label={tw('report.menu')} onPress={flagNow} /> : null}
-        <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
+      <Sheet visible={sheet.kind === 'menu'} title={tw('menu.title')} onClose={close}>
+        {rules ? (
+          <>
+            {tiny ? <SheetAction label={tw('card.mana')} hint={tw('menu.manaHint')} disabled={mulligan} onPress={() => { close(); rules.openManaSheet(true); }} /> : null}
+            {menuRows.log}
+            <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} />
+            {menuRows.dice}
+            {menuRows.list}
+            {/* Two settings of what the board plays: behind one row; when only one of them applies, that one itself. */}
+            {menuRows.boardShow && menuRows.recap ? <SheetAction label={tw('menu.show')} hint={tw('menu.showHint')} onPress={() => setSheet({ kind: 'menu-show' })} /> : menuRows.boardShow ?? menuRows.recap}
+            <SheetAction label={tw('menu.fix')} hint={tw('menu.fixHint')} onPress={() => setSheet({ kind: 'menu-fix' })} />
+            {menuRows.report}
+          </>
+        ) : (
+          // With the engine off these are how the game is played: at the top, as they always were.
+          <>
+            {menuRows.untap}
+            {menuRows.token}
+            {menuRows.list}
+            {menuRows.recap}
+            {menuRows.dice}
+            {menuRows.log}
+            <SoloLogEntry log={game.soloLog} />
+            {menuRows.report}
+            {menuRows.discard}
+          </>
+        )}
+        {rules ? menuRows.engineOn : null}
         {game.restart ? (
           <SheetAction label={tw('menu.newGame')} hint={tw('menu.newGameHint')} danger onPress={() => { if (gameOver) { game.restart?.(); setBottomPicks([]); close(); } else setSheet({ kind: 'new-game' }); }} />
         ) : null}
-        {rules && (!game.rules || game.rulesHost) ? <SheetAction label={tw('byHand.engineOff')} hint={tw('byHand.engineOffHint')} onPress={() => setSheet({ kind: 'engine-off' })} /> : null}
-        {game.engineOn ? <SheetAction label={tw('byHand.engineOn')} hint={tw('byHand.engineOnHint')} onPress={() => { close(); game.engineOn?.(); }} /> : null}
+        {rules ? null : menuRows.engineOn}
         {rules && state.players.length > 1 && !mulligan && !me.lost ? <SheetAction label={tw('concede.menu')} hint={tw('concede.menuHint')} danger onPress={() => setSheet({ kind: 'concede' })} /> : null}
         {onEnd ? <SheetAction label={tw('menu.end')} hint={tw('menu.endHint')} onPress={() => { close(); onEnd(); }} /> : null}
         <SheetAction label={tw('menu.leave')} hint={onEnd ? tw('menu.leaveHint') : undefined} onPress={() => { close(); onExit(); }} />
+      </Sheet>
+      {/* Both stay open as a setting changes: the row says what is on now. */}
+      <Sheet visible={sheet.kind === 'menu-show'} title={tw('menu.showTitle')} onClose={close}>
+        {menuRows.boardShow}
+        {menuRows.recap}
+      </Sheet>
+      <Sheet visible={sheet.kind === 'menu-fix'} title={tw('menu.fixTitle')} subtitle={tw('menu.fixSub')} onClose={close}>
+        {menuRows.token}
+        <SheetAction label={tw('menu.modify')} hint={tw('menu.modifyHint')} disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} />
+        {menuRows.untap}
+        {menuRows.discard}
+        {!game.rules || game.rulesHost ? <SheetAction label={tw('byHand.engineOff')} hint={tw('byHand.engineOffHint')} onPress={() => setSheet({ kind: 'engine-off' })} /> : null}
+        <SoloLogEntry log={game.soloLog} />
       </Sheet>
 
       {/* The host switches the rules engine off for everyone (a table game: only seat 0 may, server.ts). */}

@@ -20,12 +20,12 @@ export function menuPhone(t: JudgeTable, { engine = true, game: more = {}, board
   let off: TableState = { ...t.t, rules: undefined } as TableState;
   let redraw = () => {};
   const state = () => (engine ? t.view(0) : off);
-  const run = (a: RulesAction) => { sent.push(a); const no = t.refusal(a.kind === 'resume' ? 0 : (a as { seat?: number }).seat ?? 0, a); redraw(); return !no; };
+  const run = (a: RulesAction) => { sent.push(a); if (a.kind === 'manual') events.push(...a.events); const no = t.refusal(a.kind === 'resume' ? 0 : (a as { seat?: number }).seat ?? 0, a); redraw(); return !no; };
   const dispatch: BoardGame['dispatch'] = (e) => {
     const list = e === null ? [] : Array.isArray(e) ? e : [e];
     if (!list.length) return false;
-    events.push(...list);
     if (engine) return run({ kind: 'manual', seat: 0, events: list });
+    events.push(...list);
     for (const x of list) off = apply(off, x);
     redraw();
     return true;

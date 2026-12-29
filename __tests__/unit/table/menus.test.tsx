@@ -54,3 +54,96 @@ describe('the library sheet', () => {
     expect(gold()).toHaveLength(1);
   });
 });
+
+describe('the game menu', () => {
+  const more = () => fireEvent.press(screen.getAllByLabelText('More')[0]);
+  const host = { game: { rulesHost: true }, board: { onEnd: () => {}, visit: { id: 'm', here: true } as never } };
+  const REPORT = 'Report a rules mistake';
+  test('a host at a table game: ten rows; what you use on top, the ways out together at the end', async () => {
+    const p = menuPhone(table(), host);
+    await p.settle();
+    more();
+    expect(screen.getByText('Game menu')).toBeTruthy();
+    expect(sheetRows()).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Animations and recap ›', 'Fix the game by hand ›', REPORT, 'Concede…', 'End the game…', 'Leave the table']);
+  });
+  test('a guest: the same ten; switching the engine off is not theirs', async () => {
+    const p = menuPhone(table(), { ...host, game: { rulesHost: false } });
+    await p.settle();
+    more();
+    expect(sheetRows()).toHaveLength(10);
+    press('Fix the game by hand ›');
+    expect(sheetRows()).toEqual(['Create a token…', 'Change many creatures at once…', 'Untap all', 'Discard at random']);
+  });
+  test('alone on this phone: no board show, no conceding; New game above Leave', async () => {
+    const restart = jest.fn();
+    const p = menuPhone(table(1), { game: { restart } });
+    await p.settle();
+    more();
+    expect(sheetRows()).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Fix the game by hand ›', REPORT, 'New game', 'Leave the table']);
+    press('New game');
+    expect(restart).not.toHaveBeenCalled();
+    expect(sheetRows()).toEqual(['Start a new game', 'Keep playing']);
+  });
+  test('against the computer: the board show and New game', async () => {
+    const p = menuPhone(table(2), { game: { restart: () => {} } });
+    await p.settle();
+    more();
+    // Only one of the two settings applies (nobody is away from a game on this phone): that one itself, no sheet for it.
+    expect(sheetRows().map((r) => r.replace(/^Board show: .*/, 'Board show'))).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Board show', 'Fix the game by hand ›', REPORT, 'New game', 'Concede…', 'Leave the table']);
+  });
+  test('Fix the game by hand: every row does what it did', async () => {
+    const t = table();
+    const p = menuPhone(t, host);
+    await p.settle();
+    const fix = () => { more(); press('Fix the game by hand ›'); };
+    fix();
+    expect(screen.getByText('When the game got something wrong, or cannot read a card')).toBeTruthy();
+    expect(sheetRows()).toEqual(['Create a token…', 'Change many creatures at once…', 'Untap all', 'Discard at random', 'Switch the rules engine off']);
+    press('Untap all');
+    expect(p.events).toEqual([{ type: 'untap_all', seat: 0 }]);
+    expect(sheetRows()).toEqual([]);
+    const hand = p.state().players[0].zones.hand.length;
+    fix(); press('Discard at random');
+    expect(p.state().players[0].zones.hand).toHaveLength(hand - 1);
+    fix(); press('Create a token…');
+    expect(screen.getByText('Create token')).toBeTruthy();
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    fix(); press('Change many creatures at once…');
+    expect(screen.getByText(/^My creatures/)).toBeTruthy();
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    fix(); press('Switch the rules engine off');
+    // Asked first, as before.
+    expect(p.sent.some((a) => a.kind === 'stop')).toBe(false);
+    press('Switch it off');
+    expect(p.sent.some((a) => a.kind === 'stop')).toBe(true);
+  });
+  test('Animations and recap: both settings change in place, the sheet stays', async () => {
+    const p = menuPhone(table(), host);
+    await p.settle();
+    more(); press('Animations and recap ›');
+    const [show, recap] = sheetRows();
+    expect(show).toMatch(/^Board show: /);
+    expect(recap).toMatch(/^Recap when I come back: /);
+    press(show);
+    expect(sheetRows()[0]).toMatch(/^Board show: /);
+    expect(sheetRows()[0]).not.toBe(show);
+    press(recap);
+    expect(sheetRows()[1]).toBe(recap.endsWith('on') ? 'Recap when I come back: off' : 'Recap when I come back: on');
+    press(sheetRows()[1]);
+    expect(sheetRows()[1]).toBe(recap);
+  });
+  test('engine off: the rows and the order they had, all at the top', async () => {
+    const p = menuPhone(table(), { ...host, engine: false });
+    await p.settle();
+    more();
+    const rows = sheetRows();
+    expect(rows.map((r) => r.replace(/: (on|off)$/, ''))).toEqual(['Untap all', 'Create a token…', 'Show the board as a list', 'Recap when I come back', 'Roll a die or flip a coin…', 'Game log', REPORT, 'Discard at random', 'End the game…', 'Leave the table']);
+  });
+  test('switched off in the middle of a game: switching it on is in the menu itself', async () => {
+    const engineOn = jest.fn();
+    const p = menuPhone(table(), { engine: false, game: { engineOn } });
+    await p.settle();
+    more(); press('Switch the rules engine on');
+    expect(engineOn).toHaveBeenCalled();
+  });
+});
