@@ -32,6 +32,7 @@ import { Animated, StyleSheet } from 'react-native';
 
 import { CARD_RATIO } from '@/components/table/BoardCard';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
+import { SHOW } from '@/components/table/showTimes';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
 import type { TableState } from '@/game/types';
@@ -54,6 +55,9 @@ const CARDS: Record<string, Spec> = {
   'Test Balm': ['Instant', '{0}', null, 'You gain 3 life.'],
   'Test Recall': ['Instant', '{0}', null, 'Return target creature to its owner\'s hand.'],
   'Test Growth': ['Instant', '{0}', null, 'Target creature gets +3/+3 until end of turn.'],
+  'Test Freeze': ['Instant', '{0}', null, 'Tap target creature.'],
+  'Test Exile': ['Instant', '{0}', null, 'Exile target creature.'],
+  'Test Wings': ['Instant', '{0}', null, 'Target creature gains flying until end of turn.'],
   'Test Bolt': ['Instant', '{0}', null, 'Test Bolt deals 1 damage to target creature.'],
   'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
 };
@@ -64,7 +68,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Bolt', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -499,18 +503,17 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryAllByTestId(/^show-mark-/).map((n) => n.props.testID)).toEqual(mark ? [mark] : []);
   });
 
-  it('what nobody was stopped for: your own spell is told as the story; an opponent\'s as ever, with no dim and no travelling spell', async () => {
-    const p = await start(), wolf = p.seen(1, 'Wolf 0'), bear = p.seen(0, 'Bear 0');
-    murder(p, ME, p.real(1, 'Wolf 0'), true);
+  it.each([[ME, 1, 'Wolf 0'], [1, ME, 'Bear 0']])('a spell nobody was stopped for (seat %i\'s): the same story, and no longer than it took before', async (by, of, name) => {
+    const p = await start(), id = p.seen(of, name);
+    act(() => { murder(p, by, p.real(of, name), true); });
     await pass(1200);
     expect(screen.getByTestId('show-dim')).toBeTruthy();
-    expect(screen.getByTestId(`show-dead-${wolf}`)).toBeTruthy();
-    await pass(3000);
-    // (All of it before the phone could draw the stop.)
-    act(() => { murder(p, 1, p.real(0, 'Bear 0'), true); });
-    await pass(600);
-    expect(screen.queryByTestId('show-dim')).toBeNull();
-    expect(screen.getByTestId(`show-dead-${bear}`)).toBeTruthy();
+    expect(spell()).toBeTruthy();
+    expect(screen.getByTestId(`show-dead-${id}`)).toBeTruthy();
+    // (300 to settle, then staysFor 2200 and 170 to go: BoardShow.tsx Act.)
+    expect(SHOW.go + SHOW.land + SHOW.hold + SHOW.away).toBeLessThanOrEqual(2200 + 170);
+    await pass(1700);
+    expect(screen.queryByTestId('show-stage')).toBeNull();
   });
 
   it('the line under the table stays up for as long as the result is told, then goes down', async () => {
@@ -525,7 +528,7 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryByTestId('event-stack-item')).toBeNull();
   });
 
-  it.each([['Test Recall', 'left'], ['Test Bolt', 'hit'], ['Test Growth', 'hit']])('%s resolves: the same picture tells what came of it, with one line to the card', async (card, now) => {
+  it.each([['Test Recall', 'left', 'Bear 0 returns to its owner\'s hand'], ['Test Bolt', 'hit', 'Bear 0 takes 1 damage'], ['Test Growth', 'hit', 'Bear 0 gets +3/+3'], ['Test Freeze', 'hit', 'Bear 0 is tapped'], ['Test Exile', 'left', 'Bear 0 is exiled'], ['Test Wings', 'hit', null]])('%s resolves: the same picture tells what came of it, with one line to the card', async (card, now, says) => {
     const p = await start(), bear = p.seen(0, 'Bear 0');
     murder(p, 1, p.real(0, 'Bear 0'), false, card);
     await pass(1200);
@@ -534,7 +537,9 @@ describe('one story, from the stop to its result', () => {
     await pass(600);
     expect(screen.getByTestId(`show-${now}-${bear}`)).toBeTruthy();
     expect(screen.getAllByTestId('blow-line')).toHaveLength(1);
-    expect(screen.getByTestId(/^show-(words|aim)$/)).toHaveTextContent(card === 'Test Recall' ? /leaves the table/ : /will/);
+    // (Never what it was going to do, once it has.)
+    expect(screen.queryByTestId('show-aim')).toBeNull();
+    if (says) expect(screen.getByTestId('show-words')).toHaveTextContent(new RegExp(`${says.replace(/\+/g, '\\+')}$`)); else expect(screen.queryByTestId('show-words')).toBeNull();
     await pass(2200);
     expect(screen.queryByTestId('show-stage')).toBeNull();
   });

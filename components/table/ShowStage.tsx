@@ -18,7 +18,7 @@ import { COMBAT_EASE } from './combatTimes';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
-import { type Lit, type Stage, stageOf, willOf } from './showPlaces';
+import { cameWords, type Lit, type Stage, stageOf, willOf } from './showPlaces';
 import { DIM, SHOW } from './showTimes';
 import { BlowLines } from './stageBlow';
 
@@ -62,7 +62,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const now = useRef({ places, gone, onDone, onAway, ptFor });
   now.current = { places, gone, onDone, onAway, ptFor };
   const spoken = useMemo(() => (open.aim ? aimWords(open.aim, open.after) : null), [open]);
-  const ended = useMemo(() => (result ? momentWords(result.moment, result) : null), [result]);
+  const ended = useMemo(() => { if (!result) return null; const w = momentWords(result.moment, result), came = cameWords(result); return came ? { ...w, rest: came } : w; }, [result]);
   const will = useMemo(() => willOf(open), [open]);
   /** The numbers on its box before it happened; the new ones only once it lands. */
   const pts = useRef(new Map<string, PtView | null>());
@@ -113,6 +113,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     void look(result, stage).then((s) => {
       if (!live) return;
       if (s) { setStage(s); if (s.lines.length && !calm) setBeat((n) => n + 1); }
+      // (Nothing true to say of it: the sentence goes as it hits.)
+      if (!words) run(v.words, 0, SHOW.words);
       wait(calm ? 0 : SHOW.land, () => {
         setLanded(true);
         run(v.land, 1, SHOW.words);
@@ -160,8 +162,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     );
   };
   const spell = stage?.spell ? (open.after.cards[stage.spell] ? open.after : open.before) : null;
-  // (Nothing more to say of it than the stop said: the sentence stays while the card shows what came of it.)
-  const words = ended && (ended.rest || (ended.name && !spoken)) ? ended : null;
+  // (What came of it can't be said: the stop's sentence has gone by then, it would no longer be true.)
+  const words = ended?.rest || (ended && result?.moment.life.length) ? ended : null;
   return (
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
       {stage ? (
@@ -185,7 +187,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
               <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
             </Animated.View>
           ))}
-          {words || spoken ? (
+          {words || (spoken && !(result && landed)) ? (
             <Animated.View style={[styles.at, styles.plateAt, { top: stage.plate.y, left: stage.plate.left, width: stage.plate.width, opacity: v.words }]}>
               <View style={styles.plate}>
                 {words ? <Text style={styles.say} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.name}>{words.name}</Text>{words.name && words.rest ? ' ' : ''}{words.rest}</Text>

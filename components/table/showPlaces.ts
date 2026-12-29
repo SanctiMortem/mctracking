@@ -4,6 +4,7 @@
  * words lie on a plate under the spell. ShowStage.tsx draws and moves it. Pure.
  */
 import type { TableState } from '@/game';
+import { viewerName } from '@/game/faceDown';
 import { snapshotOf } from '@/rules/engine/live';
 
 import { CARD_RATIO } from './BoardCard';
@@ -12,6 +13,7 @@ import { willDo } from './showRule';
 import { SHOW } from './showTimes';
 import { scales } from './stageLayout';
 import type { Box } from './tableLayout';
+import { tw } from './words';
 
 const MAX_AIMED = 5, MAX_SWEPT = 16, MAX_LINES = 6;
 
@@ -31,6 +33,27 @@ export interface Stage {
   plate: { y: number; left: number; width: number };
   lines: { x1: number; y1: number; x2: number; y2: number }[];
   nums: { key: string; n: number; x: number; y: number }[];
+}
+
+/**
+ * What came of it, of the one card it was about, as far as the two tables say it: "Bear takes 2 damage", "Bear is tapped".
+ * '': they don't (or it was several, or it died: momentWords says that).
+ */
+export function cameWords(s: Shown): string {
+  const { moment: m, before, after } = s, cards = [...m.aims, ...m.leaves, ...m.dies];
+  if (cards.length !== 1 || m.dies.length) return '';
+  const iid = cards[0], was = before.cards[iid], is = after.cards[iid];
+  const name = viewerName(is ? after : before, iid).split(' // ')[(is ?? was)?.faceIndex ?? 0] ?? '';
+  const does = itemOf(s)?.effects as { kind: string; power?: unknown; toughness?: unknown }[] | undefined;
+  if (m.leaves.length) { const w = willOf(s)?.word; return w === 'return_to_hand' ? tw('show.cameHand', { name }) : w === 'exile' ? tw('show.cameExiled', { name }) : ''; }
+  const hurt = (m.strikes ?? []).reduce((n, x) => n + (x.to === iid ? x.n : 0), 0);
+  if (hurt) return tw('show.cameDamage', { name, n: hurt });
+  if (was && is && !was.tapped && is.tapped) return tw('show.cameTapped', { name });
+  const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+  const pump = does?.length === 1 && does[0].kind === 'pump' ? does[0] : null;
+  if (pump && typeof pump.power === 'number' && typeof pump.toughness === 'number') return tw('show.cameGets', { name, what: `${signed(pump.power)}/${signed(pump.toughness)}` });
+  const more = (is?.counters?.['+1/+1'] ?? 0) - (was?.counters?.['+1/+1'] ?? 0);
+  return more > 0 ? tw('show.cameGets', { name, what: `+${more}/+${more}` }) : '';
 }
 
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
