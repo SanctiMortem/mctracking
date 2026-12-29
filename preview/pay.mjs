@@ -1,10 +1,10 @@
 /** PREVIEW ONLY. The pay sheet, state by state, by real clicks (`--only lane --scenes py-one,py-none,py-two,py-four,py-free,py-conv`). */
 import fs from 'node:fs'; import path from 'node:path';
 export async function paying(k) {
-  const { want: asks, size, ev, send, say, sleep, start, click, out, taken } = k, want = (x) => asks('py-' + x);
+  const { want: asks, size, ev, send, say, sleep, start, click, out, taken, mouse } = k, want = (x) => asks('py-' + x);
   const lang = size.split('@')[1] ?? 'en', words = JSON.parse(fs.readFileSync(`locales/${lang}.json`, 'utf8')).table;
   const t = (key) => key.split('.').reduce((o, x) => o?.[x], words) ?? key;
-  const still = async (name) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); };
+  const still = async (name) => { await mouse('mouseMoved', 2, 2); await sleep(350); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); };
   /** The sheet: its box, every row of it (box, look, what holds each text), what is cut, what scrolls, what lies under the fixed foot. */
   const LOOK = `(()=>{const n=(x)=>Math.round(x*10)/10,T=(e)=>{let o='';const w=(x)=>{for(const c of x.childNodes)if(c.nodeType===3)o+=c.data;else if(c.getAttribute?.('aria-label')&&!c.innerText?.trim())o+='<'+c.getAttribute('aria-label')+'>';else w(c),o+=' '};w(e);return o.replace(/\\s+/g,' ').trim()},root=[...document.querySelectorAll('[aria-modal="true"]')].at(-1);if(!root)return'NO SHEET';
     const seen=(e)=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0},B=(e)=>{const b=e.getBoundingClientRect();return[b.x,b.y,b.width,b.height].map(n)};
@@ -30,4 +30,18 @@ export async function paying(k) {
   if (want('four')) { await open('pay4', 'Snuff Out'); await look('c-snuff-open'); if (await hit(lang === 'en' ? '4 life' : '4 vidas')) await look('c-snuff-life'); }
   if (want('free')) { await open('payfree', 'Shivan Dragon'); await look('e-free-open'); if (await hit(lang === 'en' ? 'ithout paying' : 'in pagar', true)) await look('e-free-chosen'); }
   if (want('conv')) { await open('payconv', 'Ledev Guardian'); await look('f-convoke-no-mana'); await hit(t('pay.helpCast').split('{{')[0]); await after(); await still('f-convoke-next'); await open('payconv2', 'Ledev Guardian'); await look('f-convoke-two-lands'); await hit('Plains'); await look('f-convoke-one-land'); }
+  // The second round: it opens on a way that can be paid.
+  const PAID = t('actionWords.cast') === 'actionWords.cast' ? (lang === 'en' ? '○ Cast' : '○ Lanzar') : '○ ' + t('actionWords.cast'), FREE = lang === 'en' ? 'Without paying its' : 'Sin pagar su';
+  const there = async (what) => console.log(`    ${what}:`, await ev(`JSON.stringify([!!document.querySelector('[aria-modal="true"]'),!!__tp.rules.payAsk,__tp.rules.payAsk?.way??null,__tp.game.snap.stack.items.length])`), '(sheet, asked, way, on the stack)');
+  if (want('n1')) {
+    await open('payfree', 'Shivan Dragon'); await look('1-free-opens');
+    await hit(PAID); await look('1-paid-picked');
+    await hit(t('pay.otherWay')); await there('after a tap on the off button');
+    await hit(FREE); await look('1-back-to-free'); await hit(PAID); await hit('✕'); await there('after ✕'); await still('1-closed');
+    if (lang === 'en') { await open('payfree', 'Shivan Dragon'); await hit(t('pay.freeCast')); await after(); }
+  }
+  if (want('n2')) { await open('payfree6', 'Shivan Dragon'); await look('2-exact-opens'); await hit(t('pay.used').replace('{{n}}', '6').split(' ').slice(0, 2).join(' ')); await look('2-one-less'); }
+  if (want('n3')) { await open('pay4', 'Snuff Out'); await look('3-snuff-opens'); }
+  if (want('n4')) { await open('payconv1', 'Pause for Reflection'); await look('4-convoke-one-land'); await open('payconv0', 'Ledev Guardian'); await look('4-convoke-too-little'); }
+  if (want('n5')) { await open('pay1', 'Vault Skirge'); await look('5-skirge-opens'); await hit(LIFE); await look('5-skirge-life'); await open('pay2', 'Dismember'); await hit('+'); await look('5-dismember'); await open('pay1n', 'Mutagenic Growth'); await look('5-only-life'); }
 }

@@ -659,5 +659,17 @@
     ],
     "small": "https://cards.scryfall.io/small/front/c/b/cbeb4ae3-2a7a-44e1-923b-20c772fd1b8b.jpg?1783934198",
     "normal": "https://cards.scryfall.io/normal/front/c/b/cbeb4ae3-2a7a-44e1-923b-20c772fd1b8b.jpg?1783934198"
+  },
+  "Pause for Reflection": {
+    "typeLine": "Instant",
+    "manaCost": "{2}{G}",
+    "power": null,
+    "toughness": null,
+    "text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nPrevent all combat damage that would be dealt this turn.",
+    "colors": [
+      "G"
+    ],
+    "small": "https://cards.scryfall.io/small/front/3/c/3cfcf84c-a30c-4c4f-9f8c-ee807661e499.jpg?1783934148",
+    "normal": "https://cards.scryfall.io/normal/front/3/c/3cfcf84c-a30c-4c4f-9f8c-ee807661e499.jpg?1783934148"
   }
 }

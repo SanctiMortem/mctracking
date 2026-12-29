@@ -36,6 +36,9 @@ const PAY: Record<string, { field: string[]; hand: string[]; tapped?: boolean }>
   pay2n: { field: ['Goblin Electromancer', 'Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp'], hand: ['Dismember'], tapped: true },
   pay4: { field: ['Centaur Courser', 'Serra Angel', 'Swamp', 'Swamp'], hand: ['Snuff Out'], tapped: true },
   payfree: { field: ['Dracogenesis', 'Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain'], hand: ['Shivan Dragon'] },
+  payfree6: { field: ['Dracogenesis', 'Centaur Courser', 'Serra Angel', ...Array<string>(6).fill('Mountain')], hand: ['Shivan Dragon'] },
+  payconv1: { field: ['Centaur Courser', 'Serra Angel', 'Forest'], hand: ['Pause for Reflection'] },
+  payconv0: { field: ['Serra Angel', 'Plains'], hand: ['Ledev Guardian'] },
   payconv: { field: ['Centaur Courser', 'Serra Angel', 'Savannah Lions', 'Youthful Knight', 'Grizzly Bears', 'Plains', 'Plains'], hand: ['Ledev Guardian'], tapped: true },
   payconv2: { field: ['Centaur Courser', 'Serra Angel', 'Savannah Lions', 'Youthful Knight', 'Grizzly Bears', 'Plains', 'Plains'], hand: ['Ledev Guardian'] },
 };
