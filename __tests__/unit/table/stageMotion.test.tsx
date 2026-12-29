@@ -81,3 +81,23 @@ it('one that attacked turns to lie tapped while it walks, in the fade\'s time; a
   expect(mockMoves).toHaveLength(2);
   expect(mockValues[2].value).toBe(1);
 });
+
+it('gone: it fades where it stands, told another place or not; out of sight it comes back at its place, sooner it walks there', () => {
+  const m = motions(COMBAT_TIMES.settle), fade = COMBAT_TIMES.settle.fade, ms = COMBAT_TIMES.settle.cards;
+  const { rerender } = render(shown(m, { x: 10, y: 20 }));
+  const away = () => rerender(shown(m, { x: 90, y: 20, opacity: 0 }, { gone: true })), back = (x: number) => rerender(shown(m, { x, y: 20 }));
+  away();
+  expect(mockMoves).toEqual([{ to: 0, ms: fade }]);
+  expect(values()[0]).toBe(10);
+  // Called back while it can still be seen: from where it is.
+  back(50);
+  expect(mockMoves.slice(1)).toEqual([{ to: 50, ms }, { to: 1, ms: fade }]);
+  jest.advanceTimersByTime(ms);
+  mockMoves.length = 0;
+  away();
+  jest.advanceTimersByTime(fade);
+  back(70);
+  expect(values()[0]).toBe(70);
+  expect(mockMoves).toEqual([{ to: 0, ms: fade }, { to: 1, ms: fade }]);
+  expect(m.ends.size).toBe(1);
+});
