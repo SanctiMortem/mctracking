@@ -456,7 +456,7 @@ export function BoardShow({ show, places, tableRef, bottom, ptFor }: {
 }) {
   useSyncExternalStore(show.store.subscribe, show.store.version);
   const { now, done, gone, aim, aimKey, touched, hold } = show;
-  // A spell, and whatever the game stopped this player for, is one story from the stop to its result (ShowStage.tsx); all else as ever (Act).
+  // A spell, and whatever the game stopped this player for, is one story to its result (ShowStage.tsx); all else as ever (Act).
   const [told, setTold] = useState<Told | null>(null);
   const keyOf = (x: Shown) => x.aim?.item.id ?? x.moment.items.find((id) => id === told?.key || show.seen(id)) ?? (x.moment.kind === 'spell' ? x.moment.items[0] ?? x.moment.id : null);
   const key = now ? keyOf(now) : null;

@@ -35,6 +35,8 @@ import { tw } from './words';
 
 const SEAT = 0;
 /** Another player's play: how long it is the news, and how long when more wait behind it. */
+/** The title's line and two under it (styles.title, styles.detail). */
+const TWO_LINES = 18 + 2 * 15;
 const PLAY_MS = 3500;
 const PLAY_SOON_MS = 1400;
 const GONE_MS = 1300;
@@ -214,6 +216,8 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
   onStack: () => void; onLog: (from?: number) => void; onCard: (iid: string) => void; onCombat: (earlier: boolean) => void; onFlag?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  // What is on the stack, and what left it: as high with one line under the title as with two, so nothing over it moves meanwhile.
+  const { fontScale } = useWindowDimensions(), high = event.kind === 'stack' || event.kind === 'gone' ? { minHeight: TWO_LINES * (fontScale || 1) } : undefined;
   const n = rules?.snap.stack.items.length ?? 0;
   const top = n ? rules!.snap.stack.items[n - 1] : null;
   const rows = (event.kind === 'attack' || event.kind === 'combat') && rules ? combatTable(state, rules.catalog.behaviourOf, SEAT) : null;
@@ -270,7 +274,7 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
       >
         {/* A picture of what the words name: hidden from a screen reader, which has the words. */}
         {picture}
-        <View style={styles.words}>
+        <View style={[styles.words, high]}>
           <ManaText style={[styles.title, toneText]} numberOfLines={event.detail ? 1 : 2}>{event.title}</ManaText>
           {event.detail ? <ManaText style={styles.detail} numberOfLines={event.kind === 'recap' ? 3 : 2}>{event.detail}</ManaText> : null}
         </View>
