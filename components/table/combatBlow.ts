@@ -20,6 +20,8 @@ export interface Blow {
   beats: Beat[];
   /** Its blockers were not known here yet (nobody could answer them): they step in first. */
   late: boolean;
+  /** The lane was folded ("Whole table"): it comes back first, this long. */
+  wait?: number;
   /** What each attacker dealt past its blockers. */
   through: Record<string, number>;
   /** It came while the beat before it was still held: what was down and what lives were left by then stays so meanwhile. */

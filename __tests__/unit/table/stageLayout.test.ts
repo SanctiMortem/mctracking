@@ -144,3 +144,13 @@ it.each([[375, 608, 294], [375, 521, 259], [820, 1010, 488]])('dividing: no numb
     });
   }
 });
+
+it.each([[375, 608, 294, 266], [375, 521, 259, 231], [820, 1010, 488, 460]])('folded, all that is left is a strip of 28 points above the line, with the track on its edge (%i × %i)', (width, height, line, far) => {
+  for (const two of [false, true]) {
+    const l = stageLayout({ width, height, line, kind: 'attack', two, fold: true, parts: [{ seat: 1, pictures: [], groups: [] }, { seat: 2, pictures: [], groups: [] }] });
+    expect([l.geo.far, l.geo.near, l.geo.lane]).toEqual([far, line, 28]);
+    // (On its upper edge, as on the open lane: the board draws it there.)
+    expect(l.track.y).toBe(far - 10);
+    expect(l.spots.size).toBe(0);
+  }
+});

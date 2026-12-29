@@ -107,3 +107,27 @@ it('in Spanish, short enough for a narrow phone; the same words in both language
   expect(vars(es.table.passingOn)).toEqual(vars(en.table.passingOn));
   for (const d of [en, es]) for (const [, v] of flat({ a: d.table.passingOn.their, b: d.table.passingOn.your })) expect(v.replace('{{name}}', 'Computer').length).toBeLessThanOrEqual(36);
 });
+
+it('after combat damage: what the stop is for is named, with what comes next; in Spanish too, and alone at the table', async () => {
+  const cards: Record<string, CardSpec> = { ...CARDS, 'Trap Door': ['Enchantment', '{0}: Tap target attacking creature.'] };
+  const fight = (seats: string[][]) => {
+    const g = new LiveTable(cards, seats).put(0, 'Bear').put(0, 'Trap Door').act({ kind: 'start', ...(seats.length > 1 ? { flow: 'auto' as const } : {}) });
+    for (let i = 0; i < 40 && g.t.step !== 'combat_damage'; i++) {
+      const q = g.question;
+      if (q) g.act({ kind: 'answer', seat: q.seat, answer: q.kind === 'choose_option' ? 0 : /block/.test(q.text) ? [] : g.field('Bear') });
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    }
+    return g;
+  };
+  const g = fight([['Bear', 'Trap Door'], []]);
+  const last = () => at(g, {}, { stack: { ...g.snap.stack, passed: [1] } }); // (Ana has passed: his pass ends the step.)
+  expect(said(g)!.detail).toMatch(/Your combat damage: use Trap Door while the attack lasts, or pass$/);
+  expect(said(g, last())!.detail).toContain('Your combat damage: use Trap Door while the attack lasts, or pass, then the end of combat');
+  await i18n.changeLanguage('es');
+  expect(said(g, last())!.detail).toContain('usa Trap Door mientras dure el ataque, o pasa, luego el final del combate');
+  await i18n.changeLanguage('en');
+  g.act({ kind: 'pass', seat: 0 });
+  expect(g.t.step).toBe('end_of_combat');
+  expect(said(g, last())!.detail).toContain('Your end of combat: use Trap Door while the attack lasts, or pass, then main phase 2');
+  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toContain('use Trap Door while the attack lasts, or pass');
+});

@@ -27,7 +27,7 @@ jest.mock('@/components/table/fingerFlag', () => ({ useFingerFlag: (on) => requi
 // The combat stage's motion (components/table/stageMotion.tsx): what goes somewhere is simply there.
 jest.mock('@/components/table/stageMotion', () => ({
   StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
-  Turn: ({ on, began, width, height, children }) => require('react').createElement(require('react-native').View, { testID: 'turn', style: { width, height, transform: [{ rotate: on ? '90deg' : '0deg' }] } }, children),
+  Turn: ({ on, began, width, height, children }) => require('react').createElement(require('react-native').View, { testID: 'turn', began: began ?? on, style: { width, height, transform: [{ rotate: on ? '90deg' : '0deg' }] } }, children),
   // (Drawn again only when it says something else, as the real ones.)
   Place: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, glides, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
   PlaceStill: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
