@@ -1909,7 +1909,6 @@
       "sub": "Tap a group to use one of its sources",
       "floating": "Floating",
       "colour": "Which colour?",
-      "cantCoverWith": "Your untapped sources and {{how}} can't cover it all: pay the rest by hand.",
       "otherWay": "Pick another way to cast it above",
       "otherWayWhy": "your mana can't pay {{n}} this way",
       "orOtherWay": "add mana, or pick another way above",
