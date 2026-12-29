@@ -36,7 +36,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
   const hint = ask.kind === 'block' ? spread ? (spread.of > 1 ? tw('pick.hintPile', { n: spread.of }) : tw('pick.hintMany', { n: ask.room[spread.iid] })) : tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? tw('pick.hintSeveral') : tw('pick.hintAttack');
   // Blocks: who attacks you, as small cards here by the thumb; your own creatures keep the whole table.
   const combat = (state.rules as { overlay?: { combat?: { attackers: { iid: string; defender: number }[] } | null } } | undefined)?.overlay?.combat;
-  const attackers = ask.kind === 'block' ? [...twinsAmong(state, (combat?.attackers ?? []).filter((a) => a.defender === 0 && state.cards[a.iid]).map((a) => a.iid)).values()] : [];
+  const attackers = ask.kind === 'block' ? [...twinsAmong(state, (combat?.attackers ?? []).filter((a) => a.defender === 0 && state.cards[a.iid]).map((a) => a.iid), true).values()] : [];
   return (
     <View style={styles.bar} testID="combat-pick" accessibilityLiveRegion="polite">
       <View style={styles.row}>

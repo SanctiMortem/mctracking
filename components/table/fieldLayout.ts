@@ -18,7 +18,7 @@ import { creatureNow } from './creatureNow';
 import type { PtEngine } from './pt';
 import { CARD_WIDTH, ROWS, STACK_MAX, STACK_OFFSET, type SeatId, type TableState } from '@/game';
 import { isLand } from '@/game/layout';
-import { tokenGroups } from '@/game/tokenGroups';
+import { tokenApart, tokenGroups } from '@/game/tokenGroups';
 
 import { attachmentsByHost, drawnWithHost } from './attachments';
 import type { Box, MatRect } from './tableLayout';
@@ -86,7 +86,7 @@ function pileKey(state: TableState, id: string, hosts: Set<string>, grouped: Set
   if (!c.isToken && !isLand(state.defs[c.copyOf ?? c.defId], c.faceIndex ?? 0)) return null;
   if (Object.values(c.counters).some((n) => n)) return null;
   if ((state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[id]) return null;
-  return [c.defId, c.copyOf ?? '', c.isToken ? 't' : '', c.controller, c.faceIndex ?? 0,
+  return [c.defId, c.copyOf ?? '', c.isToken ? `t${tokenApart(state, id)}` : '', c.controller, c.faceIndex ?? 0,
     // A land that is a creature now (Life and Limb) never lies in a pile of plain ones.
     creatureNow(state, id, engine)?.key ?? ''].join('|');
 }
