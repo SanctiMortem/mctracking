@@ -14,7 +14,7 @@ import { useRef } from 'react';
 import type { View } from 'react-native';
 import { Path } from 'react-native-svg';
 
-import { BoardShow, type Places } from '@/components/table/BoardShow';
+import { aimOf, BoardShow, type Places } from '@/components/table/BoardShow';
 import { SKULL } from '@/components/table/skull';
 
 it('a creature that dies of a hit: a skull where the hit lands and on the card itself, read out as "it dies"', async () => {
@@ -30,6 +30,20 @@ it('a creature that dies of a hit: a skull where the hit lands and on the card i
   // Two on the card (its dark edge, then itself), one at the end of the line.
   expect(screen.UNSAFE_getAllByType(Path as never).filter((n) => n.props.d === SKULL)).toHaveLength(3);
   expect(screen.getByTestId('show-mark-dies').props.accessibilityLabel).toBe('it dies');
+  jest.useRealTimers();
+});
+
+it.each([['destroy', 'show-mark-dies'], ['damage', null]])('stopped before a spell that says %s: the mark on its target is %s', async (kind, mark) => {
+  jest.useFakeTimers();
+  const state = { seq: 2, turn: 1, cards: { a: { iid: 'a', defId: 'a', controller: 0 }, z: { iid: 'z', defId: 'z', controller: 1 } }, defs: { a: { id: 'a', name: 'A' }, z: { id: 'z', name: 'Z' } }, players: [{ seat: 0, name: 'Me', zones: { battlefield: ['a'] } }, { seat: 1, name: 'Ana', zones: { battlefield: [] } }] };
+  const item = { id: 's1', kind: 'spell', controller: 1, source: { iid: 'z', oracleId: null, name: 'Z' }, ability: null, effects: [{ kind, what: 'target', amount: 3 }], targets: { t0: [{ iid: 'a' }] }, text: 'Z', origin: 'engine' };
+  const show = { now: aimOf({ item, why: 'card', iid: 'a' } as never, state as never), more: false, done: () => {}, gone: new Map(), aim: null, aimKey: 0 } as never;
+  const places: Places = { strip: 300, board: () => ({ x: 0, y: 300, width: 390, height: 300 }), card: (iid) => (iid === 'a' ? { x: 200, y: 420, width: 50, height: 70 } : null) };
+  function Table() { const r = useRef<View>(null); return <BoardShow show={show} places={places} tableRef={r} bottom={60} />; }
+  render(<Table />);
+  await act(async () => { jest.advanceTimersByTime(300); for (let i = 0; i < 6; i++) await Promise.resolve(); });
+  expect(screen.getByTestId('show-hit-a')).toBeTruthy();
+  expect(screen.queryAllByTestId(/^show-mark-/).map((n) => n.props.testID)).toEqual(mark ? [mark] : []);
   jest.useRealTimers();
 });
 
