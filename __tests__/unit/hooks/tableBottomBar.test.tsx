@@ -134,6 +134,8 @@ describe('the table screen: one bar at the bottom', () => {
   });
 
   it('Next step in the bar moves the game on; the open hand floats over the table and the strip becomes one line that closes it', () => {
+    // (A phone. On a tablet nothing gives way: menusTablet.test.tsx.)
+    const dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
@@ -143,16 +145,17 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('hand-fan')).toBeLessThan(at('hand-row'));
     expect(screen.getByLabelText('Close your hand')).toBeTruthy();
     expect(screen.getByText('Tap a card to lift it')).toBeTruthy();
-    // A lifted card: Cast, Discard and More in the bar; End turn gives way, Next step stays.
+    // A lifted card: Cast and More in the bar (a discard by hand is in More); End turn gives way, Next step stays.
     const card = screen.getAllByTestId(/^fan-/)[0];
     fireEvent.press(card);
     expect(at('bottom-bar')).toBeLessThan(at('hand-card-buttons'));
-    expect(screen.getByLabelText('Discard')).toBeTruthy();
+    expect(screen.queryByLabelText('Discard')).toBeNull();
     expect(screen.getByLabelText('More for this card')).toBeTruthy();
     expect(screen.queryByLabelText('End turn')).toBeNull();
     expect(screen.getByLabelText('Next step')).toBeTruthy();
     const iid = String(card.props.testID).slice(4);
-    fireEvent.press(screen.getByLabelText('Discard'));
+    fireEvent.press(screen.getByLabelText('More for this card'));
+    fireEvent.press(screen.getByText('Discard'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
     expect(screen.getByLabelText('End turn')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Close your hand'));
@@ -160,6 +163,7 @@ describe('the table screen: one bar at the bottom', () => {
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
     fireEvent.press(screen.getByLabelText('Next step'));
     expect(screen.queryByText(/^Turn 1 · Main 1( ·|$)/)).toBeNull();
+    dims.mockRestore();
   });
 
   it('a tap on the commander beside the hand opens it, as it did in the command pile', () => {
@@ -354,7 +358,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByTestId(`fan-${iid}`)).toBeTruthy();
     // Without casting: it is on the table, no stack.
     drop(iid);
-    fireEvent.press(screen.getByText('Put it there without casting'));
+    fireEvent.press(screen.getByText('Put onto the battlefield without casting'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
     expect(screen.queryByTestId('event-stack')).toBeNull();
     on.unmount();

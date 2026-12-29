@@ -14,7 +14,7 @@ import { CardPicture } from './CardPicture';
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { HitFloat, useCombatLook, useHit } from './combatLook';
 import { ManaText } from './ManaText';
-import { cardPt } from './pt';
+import { cardPt, ptSaid, ptText, ptTone } from './pt';
 import { tableStyles } from './Sheet';
 import { halvesOf, layoutOf, type Half } from '@/rules/engine/halves';
 import { tw } from './words';
@@ -113,6 +113,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, full
   const face = faceDown ? { ...faceOf(undefined, 0), name: tw('onCard.faceDown'), typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
   // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
   const pt = given !== undefined ? given : card && !faceDown ? cardPt(def, card) : null;
+  const tone = pt ? ptTone(pt) : 'same';
   const uri = faceDown ? null : face.imageSmall ?? face.imageNormal;
   // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
   const counters = card ? counterIcons(card) : [];
@@ -204,10 +205,9 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, full
       ) : null}
       {pt ? (
         <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
-          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) * k }]}>{tw('onCard.dmg', { n: pt.damage })}</Text> : null}
-          {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
-          <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
-            <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) * k }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
+          {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed; hurt, what is left of it, on red. */}
+          <View style={[styles.ptBadge, { minWidth: width * 0.24 }, tone === 'up' && styles.ptUp, tone === 'down' && styles.ptDown, tone === 'mixed' && styles.ptMixed]}>
+            <Text style={[styles.ptText, tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) * k }]} accessibilityLabel={ptSaid(pt)}>{ptText(pt)}</Text>
           </View>
         </View>
       ) : null}
@@ -306,7 +306,6 @@ const createStyles = tableStyles((T) => ({
   ptMixed: { backgroundColor: T.accent, borderColor: T.accent },
   ptText: { fontFamily: T.fontNumber, color: T.text },
   ptTextOn: { color: T.onAccent },
-  ptDamage: { fontFamily: T.fontMedium, color: T.danger, backgroundColor: T.panel, paddingHorizontal: 3, borderRadius: 4, overflow: 'hidden' },
   back: {
     backgroundColor: T.raised,
     borderWidth: 1,
@@ -343,7 +342,6 @@ const createStyles = tableStyles((T) => ({
   attackBadgeCalm: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent },
   blockBadgeCalm: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line },
   attackTextCalm: { color: T.accent },
-  ptDamageCalm: { color: T.text, backgroundColor: T.overlay },
   blockFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: T.text, borderStyle: 'dashed' },
   combatBadge: { position: 'absolute', left: 2, right: 2, top: '38%', alignItems: 'center', paddingHorizontal: 3, paddingVertical: 1, borderRadius: 5 },
   attackBadge: { backgroundColor: T.danger },

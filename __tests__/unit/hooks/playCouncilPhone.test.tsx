@@ -22,11 +22,12 @@ it('PC-02: a land that taps "only if you control five or more lands" is no sourc
   const bear = t.take('Grizzly Bears');
   act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [bear], to: 'hand' }); });
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: bear }); });
-  const ask = t.r().payAsk!;
-  expect(ask.sources.map((s) => s.iid)).not.toContain(temple);
-  expect(ask.suggested).not.toContain(temple);
-  expect(ask.suggested).toHaveLength(2);
-  act(() => { t.r().closePay(); });
+  // (The two Forests are the only payment: cast with them at once, no sheet.)
+  expect(t.r().payAsk).toBeNull();
+  expect(t.r().error).toBeNull();
+  expect(t.g().state.players[0].zones.battlefield.filter((i) => t.g().state.cards[i].tapped)).toHaveLength(2);
+  expect(t.g().state.cards[temple].tapped).toBe(false);
+  act(() => { t.g().undo(); });
   // Five lands: now it is a source.
   t.onto('Forest', 'Forest');
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: bear }); });
