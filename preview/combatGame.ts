@@ -311,12 +311,17 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   /** The live show. hl: Ana's main phase, her hand full. hm: his own. hk: his Courser, Bears and Angel at Ana, her Giant and Bears block the first two; his to pass, damage next. */
   /** The show redesign. sr: Ana's main phase. srl: the same, long names. sr0: his own. srk: his Courser, Bears and Angel at Ana, two blocked. srb: Ana attacks him, he has blocked; hers to pass. */
   sr: () => new CombatGame(1, false, 'sr'), sr2: () => new CombatGame(2, false, 'sr'), sr3: () => new CombatGame(3, false, 'sr'), srl: () => new CombatGame(1, false, 'srlong'), sr0: () => new CombatGame(0, false, 'sr'), srk: () => hkOf('sr'),
-  /** srm: 'sr' with Last Gasp and Fleeting Distraction in Ana's hand. sra: his three attack Ana, no blocks yet, his priority. */
+  /** srm: 'sr' with Last Gasp and Fleeting Distraction in Ana's hand. sra: his three attack Ana, no blocks yet; Ana, who holds, has priority. */
   srm: () => new CombatGame(1, false, 'srm'),
   sra: () => {
-    const g = new CombatGame(0, false, 'sr');
-    g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
-    return g.until(() => g.t.step === 'declare_attackers' && !g.snap.pending && g.snap.stack.priority === 0);
+    const g = new CombatGame(0, false, 'sr'), who = ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => g.field(0, n)[0]);
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); g.until(() => g.asked(0));
+    g.act(1, { kind: 'hold', seat: 1, on: true, mode: 'all' } as unknown as RulesAction);
+    for (let i = 0; i < 9 && g.asked(0); i++) {
+      const q = g.question as unknown as { kind: string; options?: string[]; text: string };
+      g.act(0, { kind: 'answer', seat: 0, answer: i === 0 ? who : q.kind === 'choose_option' ? q.options!.findIndex((o) => o.endsWith('Ana')) : ['p1'] } as RulesAction);
+    }
+    return g.until(() => g.t.step === 'declare_attackers' && !g.snap.pending && g.snap.stack.priority === 1);
   },
   srb: () => {
     const g = new CombatGame(1, false, 'sr').anaAttacks(); g.until(() => g.asked(0));
