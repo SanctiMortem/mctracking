@@ -10,6 +10,7 @@ import { computeChars, type PtStep } from '@/rules/engine/characteristics';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
+import type { TableColors } from './Sheet';
 import { counterWords, sourceWords, untilWords } from './stateWords';
 import { tw } from './words';
 
@@ -32,6 +33,11 @@ type Drawn = Pick<PtView, 'power' | 'toughness' | 'damage'>;
 export const ptText = (p: Drawn): string => `${p.power}/${p.damage > 0 ? Math.max(0, p.toughness - p.damage) : p.toughness}`;
 /** Damage wins the colour: a pumped creature that was hurt is on red too. */
 export const ptTone = (p: Pick<PtView, 'tone' | 'damage'>): PtView['tone'] => (p.damage > 0 ? 'down' : p.tone);
+/** The box they stand on, the same wherever they are drawn: red for lower than printed or hurt, green for higher, gold for one of each; null, the place's own. */
+export const ptBox = (T: Pick<TableColors, 'online' | 'danger' | 'accent'>, p: Pick<PtView, 'tone' | 'damage'>): { backgroundColor: string } | null => {
+  const tone = ptTone(p);
+  return tone === 'same' ? null : { backgroundColor: tone === 'up' ? T.online : tone === 'down' ? T.danger : T.accent };
+};
 /** Read aloud: "3/1, 2 damage marked this turn". */
 export const ptSaid = (p: Drawn): string => (p.damage > 0 ? `${ptText(p)}, ${tw('st.damageMarked', { n: p.damage })}` : ptText(p));
 

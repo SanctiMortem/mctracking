@@ -6,7 +6,8 @@ jest.mock('react-native-reanimated', () => jest.requireActual('../../helpers/thu
 jest.mock('@/components/table/DragLayer', () => ({ DraggableCard: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null }));
 
-import { render, screen } from '@testing-library/react-native';
+import { render, renderHook, screen } from '@testing-library/react-native';
+import { Fragment, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { BoardCard } from '@/components/table/BoardCard';
@@ -15,7 +16,9 @@ import { blowOf } from '@/components/table/combatBlow';
 import { LightCard } from '@/components/table/CombatStage';
 import { OpponentGlance } from '@/components/table/OpponentGlance';
 import { ptOf, ptSaid, ptText, ptTone, type PtView } from '@/components/table/pt';
+import { tableColors, useTableColors } from '@/components/table/Sheet';
 import { apply } from '@/game';
+import { themes } from '@/styles/themes';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import { snapshotOf } from '@/rules/engine/live';
 
@@ -108,33 +111,42 @@ it('in the lane the numbers change with the beat that lands; wither leaves count
   expect(rot.b.beats.map((x) => x.hurt[rot.bear] ?? 0)).toEqual([0]);
 });
 
-describe('drawn the same everywhere', () => {
-  const g = table(['Bear', 'Elk'], ['Bear', 'Elk'], ['Shock']);
-  const theirs = g.field('Bear', 1)[0];
-  cast(g, 'Shock', theirs);
-  const card = g.t.cards[theirs], def = g.t.defs[card.defId];
+describe('drawn the same everywhere: red for hurt or lower, green for higher, gold for one of each', () => {
+  const g = table([], ['Bear', 'Elk', 'Troll', 'Rot'], ['Shock']);
+  const [hurt, plain, low, high] = ['Bear', 'Elk', 'Troll', 'Rot'].map((n) => g.field(n, 1)[0]);
+  cast(g, 'Shock', hurt);
+  g.t = apply(apply(g.t, { type: 'counter', seat: 1, iid: low, kind: '-1/-1', delta: 1 }), { type: 'counter', seat: 1, iid: high, kind: '+1/+1', delta: 5 });
+  const mixed: PtView = { power: 5, toughness: 1, tone: 'mixed', damage: 0, lines: [] };
   const ptFor = (iid: string) => view(g, iid);
-  const red = (text: string) => { let n = screen.getByText(text, { includeHiddenElements: true }); for (let i = 0; i < 3 && n; i++) { const bg = StyleSheet.flatten(n.props.style)?.backgroundColor; if (bg) return bg; n = n.parent!; } return undefined; };
-  let danger: unknown;
-  it('a card on the board: the red box, and no label beside it', () => {
-    render(<BoardCard def={def} card={card} width={80} pt={ptFor(theirs)} />);
-    danger = red('3/1');
-    expect(danger).toBeTruthy();
+  const SAYS: [string, string][] = [['3/1', hurt], ['3/3', plain], ['2/2', low], ['6/6', high]];
+  const boxOf = (text: string) => { let n = screen.getByText(text, { includeHiddenElements: true }); for (let i = 0; i < 3 && n; i++) { const bg = StyleSheet.flatten(n.props.style)?.backgroundColor; if (bg) return bg as string; n = n.parent!; } return undefined; };
+  const T = renderHook(() => useTableColors()).result.current;
+  const want = { '3/1': T.danger, '2/2': T.danger, '6/6': T.online };
+  const check = () => { for (const [k, v] of Object.entries(want)) expect([k, boxOf(k)]).toEqual([k, v]); expect(Object.values(want)).not.toContain(boxOf('3/3')); };
+  const each = (one: (iid: string, pt: PtView) => ReactElement) => <>{SAYS.map(([, iid]) => <Fragment key={iid}>{one(iid, ptFor(iid))}</Fragment>)}{one(plain, mixed)}</>;
+  it('a card on the board, with no label beside it', () => {
+    render(each((iid, pt) => <BoardCard def={g.t.defs[g.t.cards[iid].defId]} card={{ ...g.t.cards[iid], counters: {} }} width={80} pt={pt} />));
+    check();
+    expect(boxOf('5/1')).toBe(T.accent);
     expect(screen.queryByText(/dmg/)).toBeNull();
-    render(<BoardCard def={def} card={card} width={80} pt={ptFor(g.field('Elk', 1)[0])} />);
-    expect(red('3/3')).not.toBe(danger);
   });
   it('the lane', () => {
-    render(<LightCard def={def} card={card} width={44} count={1} pt={ptFor(theirs)} />);
-    expect(red('3/1')).toBe(danger);
+    render(each((iid, pt) => <LightCard def={g.t.defs[g.t.cards[iid].defId]} card={g.t.cards[iid]} width={44} count={1} pt={pt} />));
+    check();
+    expect(boxOf('5/1')).toBe(T.accent);
   });
   it('the small boards', () => {
-    render(<OpponentGlance state={g.t} seats={[1]} width={200} height={200} top={0} tile={40} ptFor={ptFor} isCreature={() => true} onShow={() => {}} />);
-    expect([red('3/1') === danger, red('3/3') === danger]).toEqual([true, false]);
+    render(<OpponentGlance state={g.t} seats={[1]} width={260} height={260} top={0} tile={40} ptFor={ptFor} isCreature={() => true} onShow={() => {}} />);
+    check();
   });
   it('the list, and read aloud', () => {
     render(<BoardList state={g.t} focused={null} watching={null} ptFor={ptFor} onTap={() => {}} onRead={() => {}} onZone={() => {}} onTable={() => {}} under={0} covered={0} />);
-    expect(red('3/1')).toBe(danger);
-    expect(screen.getByTestId(`row-${theirs}`).props.accessibilityLabel).toMatch(/^Bear, 3\/1, 2 damage marked this turn/);
+    check();
+    expect(screen.getByTestId(`row-${hurt}`).props.accessibilityLabel).toMatch(/^Bear, 3\/1, 2 damage marked this turn/);
+  });
+  it('the digits read on every box, in every theme (4.5 to 1)', () => {
+    const lum = (hex: string) => { const [r, g2, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g2 + 0.0722 * b; };
+    const poor = Object.entries(themes).flatMap(([name, t]) => { const c2 = tableColors(t as never); return (['danger', 'online', 'accent'] as const).flatMap((k) => { const [a, b] = [lum(c2[k]), lum(c2.onAccent)].sort((x, y) => y - x), r = (a + 0.05) / (b + 0.05); return r < 4.5 ? [`${name} ${k} ${r.toFixed(1)}`] : []; }); });
+    expect(poor).toEqual([]);
   });
 });

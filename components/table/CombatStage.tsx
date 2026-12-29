@@ -26,7 +26,7 @@ import { cardName } from './combatMarks';
 import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
 import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
-import { ptSaid, ptText, type PtView } from './pt';
+import { ptBox, ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { Z } from './layers';
 import { useBlowNow } from './blowClock';
@@ -403,8 +403,8 @@ const Standing = memo(function Standing({ iid, role, aim, turned = false, x, y, 
 const DEAD = 0.42;
 /** A card as small as it stands here: its picture, its numbers, what it can do, how many it is. */
 export const LightCard = memo(function LightCard({ card, def, pt, kws, width, count, tapped, ring }: { card: CardInstance; def: CardDef | undefined; pt: PtView | null; kws?: KeywordIcon[]; width: number; count: number; tapped?: boolean; ring?: boolean }) {
-  const styles = useThemedStyles(createStyles);
-  const height = width * CARD_RATIO, k = width / 44;
+  const T = useTableColors(), styles = useThemedStyles(createStyles);
+  const height = width * CARD_RATIO, k = width / 44, box = pt && ptBox(T, pt);
   const face = faceOf(def, card.faceIndex ?? 0);
   const words = () => <View style={[styles.tile, { width, height }]}><Text style={[styles.tileName, { fontSize: 7.5 * k }]} numberOfLines={3}>{face.name}</Text></View>;
   return (
@@ -414,7 +414,7 @@ export const LightCard = memo(function LightCard({ card, def, pt, kws, width, co
         {card.faceDown ? <CardBack width={width} /> : face.imageSmall || face.imageNormal ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width, height, borderRadius: 3 }} words={words} /> : words()}
       </View>
       {kws?.length ? <View style={[styles.kws, { top: height * 0.22 }]} pointerEvents="none">{kws.map((x) => <Text key={x.key} style={[styles.kw, { fontSize: 7.5 * k, width: 12 * k, lineHeight: 12 * k, borderRadius: 6 * k }, isManaGlyph(x.glyph) && { fontFamily: MANA_FONT }]}>{x.glyph}</Text>)}</View> : null}
-      {pt ? <View style={[styles.pt, pt.damage > 0 && styles.ptHurt]} pointerEvents="none"><Text style={[styles.ptText, pt.damage > 0 && styles.ptTextHurt, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{ptText(pt)}</Text></View> : null}
+      {pt ? <View style={[styles.pt, box]} pointerEvents="none"><Text style={[styles.ptText, box && styles.ptOn, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{ptText(pt)}</Text></View> : null}
       {ring ? <View style={styles.ring} pointerEvents="none" /> : null}
       {count > 1 ? <View style={styles.pill} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
     </View>
@@ -504,9 +504,8 @@ const createStyles = tableStyles((T) => ({
   kws: { position: 'absolute' as const, left: 1, gap: 1 },
   kw: { color: T.text, backgroundColor: T.panel, textAlign: 'center' as const, overflow: 'hidden' as const },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, backgroundColor: T.panel, paddingHorizontal: 3, borderTopLeftRadius: 3 },
-  ptHurt: { backgroundColor: T.danger },
   ptText: { fontFamily: T.fontNumber, color: T.text },
-  ptTextHurt: { color: T.onAccent },
+  ptOn: { color: T.onAccent },
   ring: { position: 'absolute' as const, left: -1, top: -1, right: -1, bottom: -1, borderWidth: 1, borderColor: T.accent, borderRadius: 4 },
   pill: { position: 'absolute' as const, right: -6, top: -7, borderRadius: 8, paddingHorizontal: 4, backgroundColor: T.accent },
   pillText: { fontFamily: T.fontMedium, color: T.onAccent },
