@@ -1,7 +1,7 @@
 /**
  * "Show what happens" (docs/design/table-recap/BUILD_PLAN.md, part 1): the board acts out what just happened. The table
  * dims, the card that did it is drawn larger over its own place, arrows go to who or what it hit, the number lands at
- * the tip; what died has a skull where it stood. moments.ts says what, showSpots.ts where.
+ * the tip; what died is crossed out where it stood. moments.ts says what, showSpots.ts where.
  *
  * It is a picture over the screen: every touch goes through it to the table, and ends it. It never holds the game back,
  * and stays away while something waits for this player or is open (`hold`).
@@ -30,7 +30,6 @@ import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
 import { tableStyles, useTableColors } from './Sheet';
 import { arrow, measured, playerBox, quill } from './showSpots';
-import { SKULL } from './skull';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
@@ -218,7 +217,7 @@ export function momentWords(m: Moment, s: { before: TableState; after: TableStat
  * A stop's words: one sentence of what is about to happen ("Beto's *Vindicate* will destroy your *Atarka*": the parts
  * between stars are set bold), and why the game stopped. `will`: what it does in a word, for a screen reader's short form.
  */
-export function aimWords(stop: Stop, state: TableState): { text: string; why: string; will: string; tone: 'bad' | 'good' | 'aim'; /** It would die of it. */ dies: boolean } {
+export function aimWords(stop: Stop, state: TableState): { text: string; why: string; will: string; tone: 'bad' | 'good' | 'aim' } {
   const { item } = stop;
   const who = item.controller === 0 ? tw('show.you') : state.players[item.controller]?.name ?? '';
   const card = (iid: string) => viewerName(state, iid).split(' // ')[state.cards[iid]?.faceIndex ?? 0] ?? '';
@@ -232,7 +231,7 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
   const verb = target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
   const after = verb && key && twHas(`show.after.${w!.word}`) ? tw(`show.after.${w!.word}`) : '';
   const text = verb ? tw('show.say', { who, name: src, verb, target, after }) : [tw('show.sayBare', { who, name: src }), will, !at.length && w?.each ? tw(`show.each.${w.each}`) : ''].filter(Boolean).join(' · ');
-  return { text, will, tone: w?.tone ?? 'aim', dies: w?.word === 'destroy' || w?.word === 'sacrifice', why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
+  return { text, will, tone: w?.tone ?? 'aim', why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
 }
 
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
@@ -453,9 +452,8 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   const grow = calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
   const pop = calm ? 1 : land.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   const landed = land.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
-  // The small mark on what it affects: a skull for what dies, a plus for help, a diamond for anything else. Harm that
-  // does not kill has no mark: its line and the words say it.
-  const mark = said?.dies ? 'dies' : said?.tone === 'bad' ? null : said?.tone ?? 'dies';
+  // The small mark on what it affects: a dagger for harm, a plus for help, a diamond for anything else.
+  const mark = said?.tone ?? 'bad';
   const glowOf = (k: Look) => (k.as === 'dead' || k.as === 'left' ? { color: T.danger, strength: 0.28 } : aim && k.as === 'hit' ? (show.swept ? { color: T.danger, strength: 0.5 } : { color: T.priority, strength: 1 }) : { color: T.muted, strength: aim ? 1 : 0.6 });
   return (
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
@@ -469,13 +467,13 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
           {scene.looks.map((k) => {
             const t = show[k.from], c = t.cards[k.iid];
             const gone = k.as === 'dead' || k.as === 'left';
-            const marked = gone ? (k.as === 'dead' ? 'dies' : 'aim') : aim && k.as === 'hit' ? mark : null;
+            const marked = gone ? (k.as === 'dead' ? 'bad' : 'aim') : aim && k.as === 'hit' ? mark : null;
             // What it is aimed at comes up a touch, once the words are there; what acts is simply in the light.
             const rise = aim && k.as === 'hit' && !calm ? land.interpolate({ inputRange: [0, 1], outputRange: [1 / (show.swept ? 1.05 : 1.16), 1] }) : k.as === 'did' || k.as === 'ghost' ? grow : 1;
             return (
               <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: rise }] }]}>
                 <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}><BoardCard def={shownDef(t, c)} card={c && { ...c, tapped: false }} width={k.box.width} pt={null} /></View>
-                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
+                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'bad' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
                 {k.times ? <Text style={styles.times} maxFontSizeMultiplier={1.2}>{`×${k.times}`}</Text> : null}
               </Animated.View>
             );
@@ -498,8 +496,8 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
             </Animated.View>
           ))}
           {scene.tallies.map((w) => (
-            <Animated.View key={w.key} style={[styles.tally, { left: w.x - 30, top: w.y - 11, opacity: landed }]} testID={`show-${w.key}`} accessible accessibilityLabel={`${w.n}, ${tw('pick.dies')}`}>
-              <Svg width={13} height={13} viewBox="0 0 16 16"><G fill={T.bg} stroke={T.bg} strokeWidth={2.4} strokeLinejoin="round"><Path d={SKULL} /></G><Path d={SKULL} fill={T.danger} /></Svg>
+            <Animated.View key={w.key} style={[styles.tally, { left: w.x - 30, top: w.y - 11, opacity: landed }]} testID={`show-${w.key}`}>
+              <Svg width={13} height={13} viewBox="0 0 16 16"><G fill={T.bg} stroke={T.bg} strokeWidth={2.4} strokeLinejoin="round">{DAGGER}</G><G fill={T.danger}>{DAGGER}</G></Svg>
               <Text style={[styles.num, { color: T.danger }]} maxFontSizeMultiplier={1.2}>{w.n}</Text>
             </Animated.View>
           ))}
@@ -567,7 +565,7 @@ function Spark({ q, draw, calm }: { q: Stroke; draw: Animated.Value; calm: boole
       {/* …in a minute chevron: the still picture says which way. */}
       <AnimatedPath d={`M${x - c * 5 + sn * 3} ${y - sn * 5 - c * 3}L${x} ${y}L${x - c * 5 - sn * 3} ${y - sn * 5 + c * 3}`} stroke={ink} strokeWidth={1} strokeOpacity={there} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <AnimatedCircle cx={x} cy={y} r={ring} stroke={end} strokeWidth={0.9} strokeOpacity={ringOn} fill={q.lethal ? T.bg : 'none'} fillOpacity={q.lethal ? Animated.multiply(ringOn, 0.6) : 0} />
-      {q.lethal ? <G transform={`translate(${x - 4.5} ${y - 4.5}) scale(${9 / 16})`}><AnimatedPath d={SKULL} fill={end} fillOpacity={there} /></G> : null}
+      {q.lethal ? <AnimatedPath d={`M${x} ${y - 4.2}V${y + 4.4}M${x - 2.6} ${y - 1.4}H${x + 2.6}`} stroke={end} strokeWidth={1} strokeOpacity={there} strokeLinecap="round" fill="none" /> : null}
       {/* The spark itself, and its glow. */}
       <AnimatedCircle cx={cx} cy={cy} r={4.5} fill={ink} fillOpacity={Animated.multiply(flying, 0.22)} />
       <AnimatedCircle cx={cx} cy={cy} r={1.5} fill={T.text} fillOpacity={flying} />
@@ -592,14 +590,16 @@ function Glow({ color, deep }: { color: string; /** A pool of shade for words to
   );
 }
 
+const DAGGER = <><Circle cx="8" cy="1.9" r="1.25" /><Rect x="7.25" y="2.4" width="1.5" height="3" /><Rect x="3.7" y="4.8" width="8.6" height="2" rx="1" /><Path d="M6.3 6.6h3.4L8 15.2z" /></>;
+
 /** The small mark on a card's top right corner, a little over the edge so less of the picture is covered: the shape itself, with a thin dark edge so it reads on any art. */
-function Mark({ kind, size, color, edge }: { kind: 'dies' | 'good' | 'aim'; size: number; color: string; edge: string }) {
-  const shape = kind === 'dies'
-    ? <Path d={SKULL} />
+function Mark({ kind, size, color, edge }: { kind: 'bad' | 'good' | 'aim'; size: number; color: string; edge: string }) {
+  const shape = kind === 'bad'
+    ? DAGGER
     : kind === 'good' ? <Path d="M6.9 2.5h2.2v4.4h4.4v2.2H9.1v4.4H6.9V9.1H2.5V6.900h4.400z" />
     : <Path d="M8 2.2 13.8 8 8 13.8 2.2 8z" />;
   return (
-    <View style={{ position: 'absolute', right: -size * 0.3, top: -size * 0.3, width: size, height: size }} testID={`show-mark-${kind}`} {...(kind === 'dies' ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: tw('pick.dies') } : null)}>
+    <View style={{ position: 'absolute', right: -size * 0.3, top: -size * 0.3, width: size, height: size }} testID={`show-mark-${kind}`}>
       <Svg width={size} height={size} viewBox="0 0 16 16">
         <G fill={edge} stroke={edge} strokeWidth={2.4} strokeLinejoin="round">{shape}</G>
         <G fill={color}>{shape}</G>

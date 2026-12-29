@@ -76,7 +76,7 @@ describe('what it is about to do, in a word', () => {
   it('the words on the board, in both languages; a face-down target is not named', async () => {
     const s = table({ rules: { priority: 0, items: [aimedAt({ iid: 'bear' })] } });
     // One sentence (the parts between stars are set bold), and why the game stopped.
-    expect(aimWords(stopOf(s)!, s)).toEqual({ text: "Ana's *Bolt* will deal 3 damage to your *Bear*", will: '3 damage', tone: 'bad', dies: false, why: 'Stopped for you: it targets your card' });
+    expect(aimWords(stopOf(s)!, s)).toEqual({ text: "Ana's *Bolt* will deal 3 damage to your *Bear*", will: '3 damage', tone: 'bad', why: 'Stopped for you: it targets your card' });
     const wide = table({ rules: { priority: 0, holdCould: [0], items: [item({ effects: [{ kind: 'damage', to: { quantifier: 'each', types: ['creature'] }, amount: 13 }] as never })] } });
     expect(aimWords(stopOf(wide)!, wide)).toMatchObject({ text: "Ana's *Bolt* will deal 13 damage to each creature", why: 'Stopped for you: you could answer' });
     // An effect with no words of its own: the item and what it does in a word, never a made-up sentence.
@@ -265,12 +265,6 @@ it('a turn summed up: what died where its board still stands is a ghost in its p
   const scene = sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5 }) }, places, new Map([['bear', { x: 100, y: 400, width: 50, height: 70 }]]), { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 0, width: 360, height: 600 }, boxes: new Map(), bottom: 60 });
   expect(scene.looks.map((l) => [l.iid, l.as])).toEqual([['bear', 'dead']]);
   expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
-});
-
-it('before it happens a skull stands only on what would die: harm of another kind has none', () => {
-  const says = (kind: string) => { const t = table({ rules: { priority: 0, items: [item({ effects: [{ kind, what: 'target' }] as never, targets: { t0: [{ iid: 'bear' }] } as never })] } }); const w = aimWords(stopOf(t)!, t); return [w.tone, w.dies]; };
-  for (const k of ['destroy', 'sacrifice']) expect([k, ...says(k)]).toEqual([k, 'bad', true]);
-  for (const k of ['tap', 'return_to_hand', 'exile', 'damage']) expect([k, ...says(k)]).toEqual([k, 'bad', false]);
 });
 
 describe('damage is drawn as a spark and its trace (the owner\'s pick, 2026-12-27)', () => {

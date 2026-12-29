@@ -49,24 +49,15 @@ export interface StageModel {
 /** The same combat with the lane folded ("Whole table"): its step and its players, and nobody standing in it. (The small pictures stay in `cards`, with no place: out of sight, ready to come back without being made again.) */
 export const foldOf = (m: StageModel): StageModel => ({ ...m, cards: new Map([...m.cards].filter(([, c]) => c.role === 'picture')), fights: new Map(), totals: [], input: { ...m.input, fold: true, parts: m.input.parts.map((p) => ({ ...p, pictures: [], groups: [] })), foes: undefined, others: undefined } });
 
-/**
- * An attack with one opponent's part at the full width (`seat`; null: everybody's). The others' cards stay in `cards`, with no
- * place: out of sight, ready to come back without being made again. The same model when that can't be: another combat than
- * yours, one opponent only, or they left the game.
- */
-export const wideOf = (m: StageModel, seat: number | null): StageModel => (seat === null || m.kind !== 'attack' || m.input.parts.length < 2 || !m.input.parts.some((p) => p.seat === seat) ? m : { ...m, input: { ...m.input, wide: seat } });
-
 /** The open attack or block question, whoever is asked (public). */
 export function combatAsked(snap: RulesSnapshot | null | undefined): { seat: number; kind: 'attack' | 'block' | 'other' } | null {
   const p = snap?.pending;
   return p?.kind === 'combat' ? { seat: p.seat, kind: askKind(p.text) } : null;
 }
-/** Attackers are named and the engine still asks about them, one question after another (at whom each goes): nobody is in the combat yet. */
-export const declaring = (state: TableState, snap: RulesSnapshot | null | undefined): boolean => combatAsked(snap)?.kind === 'other' && !snap!.overlay.combat?.attackers.some((a) => state.cards[a.iid]);
-/** The lane is open: somebody chooses attackers (until all of it is answered), or a combat has attackers on the table. */
+/** The lane is open: somebody chooses attackers, or a combat has attackers on the table. */
 export function stageOpen(state: TableState, snap: RulesSnapshot | null | undefined): boolean {
   if (!snap) return false;
-  return !!snap.overlay.combat?.attackers.some((a) => state.cards[a.iid]) || combatAsked(snap)?.kind === 'attack' || declaring(state, snap);
+  return !!snap.overlay.combat?.attackers.some((a) => state.cards[a.iid]) || combatAsked(snap)?.kind === 'attack';
 }
 
 export interface StageLook {
@@ -96,7 +87,7 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
     return { key: f.attacker.key, blockers: f.blockers.map((b) => b.key), past: f.blockers.length > 0 && f.attacker.iids.some((x) => !!look.tramples?.(x)) };
   };
 
-  const attackSeat = combat?.attackingSeat ?? (asked && asked.kind !== 'block' ? asked.seat : null);
+  const attackSeat = combat?.attackingSeat ?? (asked?.kind === 'attack' ? asked.seat : null);
   const atMe = (g: LaneGroup) => g.key === `p${SEAT}` || g.key.startsWith(`p${SEAT}:`);
   const byPart = new Map<number, StagePart['groups'][number][]>();
   const others: { key: string; ids: string[] }[] = [];
