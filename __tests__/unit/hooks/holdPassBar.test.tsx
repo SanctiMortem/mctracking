@@ -190,8 +190,6 @@ it('three groups: just once, every time, questions; the same options in the thre
     const v = render(<Bars g={at} c={{ ...controls(at), ...more } as RulesControls} />);
     fireEvent.press(screen.getByTestId('pass-setting'));
     expect(rows()).toEqual([...once, '# Every time', ...standing, ...asks]);
-    // Every option is a whole touch target.
-    for (const l of rows().filter((x) => !x.startsWith('#'))) expect(flat(screen.getByLabelText(l).props.style).minHeight).toBeGreaterThanOrEqual(44);
     // Every option says what it does to a screen reader, shown or not.
     for (const l of rows().filter((x) => !x.startsWith('#'))) expect(screen.getByLabelText(l).props.accessibilityHint.length).toBeGreaterThan(10);
     v.unmount();

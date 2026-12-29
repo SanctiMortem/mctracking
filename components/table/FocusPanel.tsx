@@ -326,7 +326,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
           <View style={styles.header}>
             <View style={styles.titleBlock}>
               <Text style={styles.name} numberOfLines={2}>{title}</Text>
-              <Text style={styles.where} numberOfLines={2}>
+              <Text style={styles.where} numberOfLines={1}>
                 {mine ? '' : `${owner} · `}
                 {casting ? tw('sr.onStack') : zoneName(loc.zone)}
                 {list.length > 1 && index >= 0 ? ` · ${tw('card.nOf', { n: index + 1, total: list.length })}` : ''}

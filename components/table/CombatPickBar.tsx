@@ -207,7 +207,7 @@ export function PickButtons({ pick, lane, off, compact, stacked }: { pick: Comba
   const attack = pick.ask?.kind === 'attack';
   return (
     <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="pick-buttons">
-      <TurnButton roomy compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={off || pick.sent} />
+      <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={off || pick.sent} />
       <TurnButton big compact={compact} primary={n > 0 && !off} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? (lane ? 'stage.dragYours' : 'pick.tapAttack') : lane ? 'stage.drawYours' : 'pick.tapBlock')} onPress={pick.confirm} disabled={off || !n || pick.sent} />
     </View>
   );
