@@ -87,6 +87,9 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     if (up && !calm) run(v.lift, -by, SHOW.words); else v.lift.setValue(-by);
   };
 
+  /** One clock for the whole of it: when it began. (Each step waits for a drawing or a measurement: added up they made it 0.2 s longer than it says.) */
+  const [began] = useState(() => Date.now());
+
   // In: from its caster, with the dim. (A table still being laid out can't be measured yet: tried again.)
   const [up, setUp] = useState(false);
   useEffect(() => {
@@ -122,20 +125,21 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   useEffect(() => {
     if (!result || !ready) return;
     let live = true;
+    const land = calm ? 0 : SHOW.land, ends = (told.open === result ? began + SETTLE_MS + (calm ? SHOW.still : SHOW.go) : Date.now()) + land + SHOW.hold - SHOW.frames;
     const timers: ReturnType<typeof setTimeout>[] = [], wait = (ms: number, f: () => void) => { timers.push(setTimeout(() => { if (live) f(); }, ms)); };
     void look(result, stage).then((s) => {
       if (!live) return;
       if (s) { setStage(s.source ? s : { ...s, lines: s.lines.map((l) => ({ ...l, y1: l.y1 - lifted.current })) }); if (s.lines.length && !calm) setBeat((n) => n + 1); }
       // (Nothing true to say of it: the sentence goes as it hits.)
       if (!words) run(v.words, 0, SHOW.words);
-      wait(calm ? 0 : SHOW.land, () => {
+      wait(land, () => {
         setLanded(true);
         strike([...result.moment.dies, ...result.moment.leaves]);
         run(v.land, 1, SHOW.words);
         run(v.fly, 1, SHOW.go, EASE);
         // (The hand takes it as it arrives.)
         if (s) wait(calm ? 0 : SHOW.take, () => arrive(s.lit.filter((k) => k.fate === 'hand').map((k) => k.iid)));
-        wait(SHOW.hold, () => now.current.onDone());
+        wait(Math.min(SHOW.hold, Math.max(SHOW.leastHold, ends - Date.now())), () => now.current.onDone());
       });
     });
     return () => { live = false; timers.forEach(clearTimeout); };

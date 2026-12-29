@@ -8,6 +8,10 @@ export const SHOW = {
   go: 420, fade: 300, dim: 360, words: 200, still: 120, back: 200,
   /** The result: what happened to the card, how long it is held, and when everything is gone after the leave began. */
   land: 330, hold: 1100, away: 520,
+  /** The hold gives way to what the steps before it took (drawing, measuring), so the whole is no longer than it says; never under this. */
+  leastHold: 700,
+  /** Three frames kept for what no clock sees: the drawing it begins with, and the two it leaves with. */
+  frames: 50,
   /** On its way to the hand (`go`, which slows down as it ends) it is as good as there by now: the hand takes it, and it fades. */
   take: 230,
   /** How long the spell stays after you passed while the others still think. */
