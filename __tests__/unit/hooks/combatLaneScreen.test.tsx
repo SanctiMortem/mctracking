@@ -16,8 +16,9 @@ jest.mock('@/components/table/DragLayer', () => ({
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+const mockGlides = { n: 0 };
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {} }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: () => {}, glide: () => { mockGlides.n++; } }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -156,6 +157,8 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   expect(screen.queryByTestId('step-track')).toBeNull();
   await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
   expect(screen.queryByTestId('combat-lane')).toBeNull();
+  // Nobody died, so no row has a gap: nothing glides, and no clock runs.
+  expect(mockGlides.n).toBe(0);
   expect(Math.max(...Object.values(log))).toBeLessThanOrEqual(1);
   // eslint-disable-next-line no-console
   console.log('LANE REDRAWS', JSON.stringify(log));

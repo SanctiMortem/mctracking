@@ -15,9 +15,9 @@ jest.mock('@/components/table/DragLayer', () => ({
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
-const mockFits: unknown[] = [];
+const mockFits: unknown[] = [], mockGlides: unknown[] = [];
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); } }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); }, glide: (b: unknown) => { mockGlides.push(b); } }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -149,6 +149,7 @@ it('your turn: a place per opponent; lift two, send them at one; one comes home;
 });
 
 it.each([['the lane open', false], ['the lane folded away: it comes back first', true]])('sent: a drag is answered with what comes next and moves nothing; their blockers stand beyond your attackers; damage with %s', async (_, away) => {
+  mockGlides.length = 0;
   const p = phone(NAMES.slice(0, 5), true);
   await p.settle();
   const snap = () => p.t.t.rules as unknown as RulesSnapshot;
@@ -279,7 +280,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   // The lane's own small pictures (80 here) are made neither: they fade, and come back as they were. Only who fights is.
   log.foldSmall = names[0].LightCard ?? 0; log.unfoldSmall = names[1].LightCard ?? 0;
   expect(log.foldSmall).toBeGreaterThan(0);
-  for (const [k, most] of [['foldSmall', 8], ['unfoldSmall', 8], ['foldParts', 620], ['unfoldParts', 660]] as const) expect([k, log[k] <= most]).toEqual([k, true]);
+  for (const [k, most] of [['foldSmall', 8], ['unfoldSmall', 8], ['foldParts', 410], ['unfoldParts', 475]] as const) expect([k, log[k] <= most]).toEqual([k, true]);
   if (away) { link(); await still(COMBAT_TIMES.fold.cards + 60); expect(folded()).toBe(true); }
   // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
   expect(screen.queryByTestId('combat-panel')).toBeNull();
@@ -334,10 +335,14 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(StyleSheet.flatten(within(screen.getByTestId(`stage-card-${mineB}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '90deg' }]);
   expect(seenAt.filter((x) => x !== '+lane')).toEqual([]);
   expect(screen.queryByTestId('step-track')).toBeNull();
-  // Nor while it closes: your cards lie where they lay, only the dead have left. Then the rows are made anew, once.
-  expect(mockFits).toHaveLength(0);
+  // As it begins to close, the rows are made anew, once: your view goes with them on the walk's clock (theirs is still unseen, and simply there).
+  expect(mockGlides).toHaveLength(1);
   const lie = () => new Map(own().map((id) => [id, StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style)] as const).map(([id, a]) => [id, `${a.left}|${a.top}`]));
-  for (const [id, at] of lie()) expect([id, at]).toEqual([id, lay.get(id)]);
+  const next = lie();
+  expect(next.has(mineA)).toBe(false);
+  expect([...next].some(([id, at]) => at !== lay.get(id))).toBe(true);
+  expect(screen.getByTestId(`slot-${mineB}`, { includeHiddenElements: true }).props.glides).toBe(1);
+  mockFits.length = 0;
   await wait(COMBAT_TIMES.close.edge + 80);
   hook.onCommitFiberRoot = was0;
   // (Both for a moment as it arrives would do too, at the same place: never neither.)
@@ -347,7 +352,10 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   log.closed = mockDrawn.cards;
-  expect(mockFits.length).toBeGreaterThan(0);
+  // Nothing changes at the end.
+  expect([...lie()]).toEqual([...next]);
+  expect(mockFits).toHaveLength(0);
+  expect(mockGlides).toHaveLength(1);
   // (Those that changed: tapped, hurt, gone. Once, at the close.)
   expect(log.closed).toBeLessThanOrEqual(8);
   expect(log.note).toBe(0);

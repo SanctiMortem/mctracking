@@ -17,7 +17,7 @@ jest.mock('react-native-reanimated', () => {
     return { get value() { return now; }, set value(v: unknown) { queueMicrotask(() => { now = v; }); } };
   };
   const useSharedValue = (v: unknown) => { const r = useRef(null); return (r.current ??= late(v)); };
-  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: () => ({}), useAnimatedReaction: () => {}, useSharedValue };
+  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: () => ({}), useAnimatedReaction: () => {}, useSharedValue, Easing: { bezier: () => 0 } };
 });
 let mockInsets = { top: 24, bottom: 20, left: 0, right: 0 };
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets, SafeAreaView: ({ children }: { children: unknown }) => children }));

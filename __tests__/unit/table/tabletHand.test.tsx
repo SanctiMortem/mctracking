@@ -5,7 +5,7 @@
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
-jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {}, Easing: { bezier: () => 0 } }));
 jest.mock('@/components/table/HandTrack', () => ({
   useHandScroll: () => ({ scroll: {}, scrollTo: () => {} }),
   HandTrack: ({ children }: { children: unknown }) => children,

@@ -24,23 +24,24 @@ import { busyTable } from '../../helpers/busyTable';
 import type { Drawn } from '../../helpers/renders';
 
 /**
- * [components at a table of three, of four, cards on the battlefield]. The first two may be up to ten over (27 December
- * 2026: exactly these; before the performance pass a tap was 319 and 337, a land 638 and 674).
+ * [components at a table of three, of four, cards on the battlefield]. The first two may be up to ten over (28 December
+ * 2026: exactly these, since a place in the rows is drawn only when it changes; before the performance pass a tap was 319 and
+ * 337, a land 638 and 674).
  */
 const TODAY: Record<string, [number, number, number]> = {
-  'a card tapped': [269, 287, 2],
-  'an opponent taps a card': [269, 287, 2],
-  'a life total': [248, 266, 0],
-  'a counter': [269, 287, 2],
-  'a land': [265, 283, 3],
-  'a token pile grows': [253, 271, 2],
-  'a card opened to read': [238, 247, 0],
-  'the menu opened': [334, 343, 0],
-  'a spell cast': [291, 313, 0],
-  'priority passed': [288, 310, 0],
-  'a question opens': [377, 399, 0],
-  'a question answered': [292, 314, 0],
-  'the end of the step': [308, 344, 6],
+  'a card tapped': [245, 263, 2],
+  'an opponent taps a card': [245, 263, 2],
+  'a life total': [219, 237, 0],
+  'a counter': [245, 263, 2],
+  'a land': [242, 260, 3],
+  'a token pile grows': [227, 245, 2],
+  'a card opened to read': [204, 213, 0],
+  'the menu opened': [307, 316, 0],
+  'a spell cast': [244, 266, 0],
+  'priority passed': [241, 263, 0],
+  'a question opens': [330, 352, 0],
+  'a question answered': [245, 267, 0],
+  'the end of the step': [302, 338, 6],
 };
 const ROOM = 10;
 const got: Record<string, number[]> = {};

@@ -12,11 +12,14 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
-import { type Box, fitTo, type Insets, type Intent, MAX_SCALE, viewBox } from './cameraMath';
+import { type Box, fitTo, type Glide, type Insets, type Intent, MAX_SCALE, refit, sharedWay, viewBox } from './cameraMath';
+import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
 import { noteCardTouch } from './touchWatch';
 import Animated, {
   type SharedValue,
+  Easing,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -43,6 +46,7 @@ export function useCameraFingers(): Fingers | null {
   return useContext(CameraFingers);
 }
 const FLY_MS = 280;
+const GLIDE_EASE = Easing.bezier(...COMBAT_EASE);
 
 export interface Camera {
   tx: SharedValue<number>;
@@ -63,6 +67,19 @@ export interface Camera {
   follow: SharedValue<boolean>;
   /** Move so `box` (world units) fills the view. `size`: the view's size when it was only just set (on a phone, a shared value written in this same turn of JS still reads as before). */
   fit: (box: Box, animated?: boolean, extra?: Insets, follow?: boolean, size?: { width: number; height: number }) => void;
+  /**
+   * The rows changed places at the close of a combat: the cards (stageMotion Place) go there by `way`, and the view, if it
+   * still follows its board, goes with them to `box`, all on this one clock.
+   */
+  glide: (box: Box) => void;
+  /** A glide goes to its end, now. */
+  settle: () => void;
+  /** How far the cards of a glide are between their old places and their new ones (0 to 1). */
+  way: SharedValue<number>;
+  k: SharedValue<number>;
+  gliding: SharedValue<Glide | null>;
+  /** Until when (ms) a glide says itself how large the view is; a size heard late meanwhile waits here. */
+  busy: { until: number; late: (() => void) | null };
   /** Show a part of the table the player chose before (the screen turned back to where they chose it). */
   look: (at: Intent) => void;
   /** A point in the view (not the window) → world units. */
@@ -94,6 +111,26 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
   insetsRef.current = insets;
   const worldRef = useRef(world);
   worldRef.current = world;
+  const k = useSharedValue(1);
+  const way = useSharedValue(1);
+  const gliding = useSharedValue<Glide | null>(null);
+  const busy = useRef<Camera['busy']>({ until: 0, late: null }).current;
+  useAnimatedReaction(
+    () => k.value,
+    (now, before) => {
+      if (before === null || now === before) return;
+      const on = gliding.value, to = intent.value;
+      // (Moved by hand on the way: the view is the player's, the cards go on.)
+      if (on && to && follow.value && vw.value > 0 && vh.value > 0) {
+        const s0 = fitTo(on.from, vw.value, vh.value, MAX_SCALE, on.from.inset).scale, s1 = fitTo(to, vw.value, vh.value, MAX_SCALE, to.inset).scale;
+        refit({ tx, ty, scale, vw, vh, intent, glide: gliding, k, follow }, vw.value, vh.value);
+        way.value = sharedWay(now, s0, s1);
+      } else way.value = now;
+      if (now >= 1) gliding.value = null;
+    },
+  );
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const fit = useCallback(
     (box: Box, animated = true, extra?: Insets, stay = false, size?: { width: number; height: number }) => {
@@ -102,6 +139,7 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
       if (w <= 0 || h <= 0) return;
       if (animated) touched.value = true;
       follow.value = stay;
+      gliding.value = null;
       const inset = { ...insetsRef.current, ...extra };
       intent.value = { x: box.x, y: box.y, width: box.width, height: box.height, inset };
       const { scale: s, tx: x, ty: y } = fitTo(box, w, h, MAX_SCALE, inset);
@@ -115,8 +153,29 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
         ty.value = y;
       }
     },
-    [scale, tx, ty, vw, vh, touched, intent, follow],
+    [scale, tx, ty, vw, vh, touched, intent, follow, gliding],
   );
+
+  const glide = useCallback((box: Box) => {
+    const from = intent.value;
+    if (!from || vw.value <= 0 || vh.value <= 0) {
+      if (follow.value) fit(box, false, undefined, true);
+      return;
+    }
+    if (follow.value) {
+      touched.value = true;
+      gliding.value = { from };
+      intent.value = { x: box.x, y: box.y, width: box.width, height: box.height, inset: { ...insetsRef.current } };
+    }
+    way.value = 0;
+    k.value = 0;
+    k.value = withTiming(1, { duration: COMBAT_TIMES.close.cards, easing: GLIDE_EASE });
+    // (The gold line may still be on its way a little longer: what the screen says of the view's size then is always late.)
+    busy.until = Date.now() + COMBAT_TIMES.close.edge + 40;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { busy.until = 0; const f = busy.late; busy.late = null; f?.(); }, COMBAT_TIMES.close.edge + 40);
+  }, [fit, intent, vw, vh, follow, touched, gliding, way, k, busy]);
+  const settle = useCallback(() => { if (Date.now() < busy.until) k.value = 1; }, [k, busy]);
 
   const look = useCallback(
     (at: Intent) => {
@@ -167,8 +226,8 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
   );
 
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove }),
-    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove, glide, settle, way, k, gliding, busy }),
+    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, look, toWorld, zoomBy, keepAbove, glide, settle, way, k, gliding, busy],
   );
 }
 
@@ -182,7 +241,7 @@ interface ViewportProps {
 }
 
 export function TableViewport({ camera, world, home, children, overlay }: ViewportProps) {
-  const { tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit } = camera;
+  const { tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, busy } = camera;
   const ww = world.width;
   const wh = world.height;
   const homeRef = useRef(home);
@@ -202,11 +261,11 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
   const fingersAt = useSharedValue(0);
   const stay = useSharedValue(false);
 
-  const handleLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      const { width, height } = e.nativeEvent.layout;
+  const sized = useCallback(
+    (width: number, height: number) => {
       if (width <= 0 || height <= 0) return;
       const oldW = vw.value;
+      if (busy && Date.now() < busy.until && oldW === width) { busy.late = () => sizedRef.current(width, height); return; }
       const oldH = vh.value;
       vw.value = width;
       vh.value = height;
@@ -227,8 +286,11 @@ export function TableViewport({ camera, world, home, children, overlay }: Viewpo
         ty.value = to.ty;
       }
     },
-    [vw, vh, minScale, ww, wh, fit, scale, tx, ty, touched, intent],
+    [vw, vh, minScale, ww, wh, fit, scale, tx, ty, touched, intent, busy],
   );
+  const sizedRef = useRef(sized);
+  sizedRef.current = sized;
+  const handleLayout = useCallback((e: LayoutChangeEvent) => sized(e.nativeEvent.layout.width, e.nativeEvent.layout.height), [sized]);
 
   // Keep part of the table on screen, however far it is dragged.
   const clampPan = useCallback(() => {

@@ -45,8 +45,21 @@ export function fitTo(box: Box, w: number, h: number, maxScale = MAX_SCALE, inse
   return { scale: s, tx: left + fw / 2 - (box.x + box.width / 2) * s, ty: top + fh / 2 - (box.y + box.height / 2) * s };
 }
 
-/** The view is w × h now: show the part the player chose again, on the UI thread (the split table's line moving). */
-export function refit(c: { tx: Num; ty: Num; scale: Num; vw: Num; vh: Num; intent: { value: Intent | null } }, w: number, h: number) {
+/** A camera on its way from the part it showed (`from`) to its `intent`: `k` goes from 0 to 1, already eased. */
+export interface Glide { from: Intent }
+/**
+ * How far a card on the table is between its old place and its new one when the view is `k` of the way from scale `s0` to
+ * `s1`: so that on the screen it goes in a straight line, evenly with `k`, as what walks home over the table does. (Were both
+ * simply eased, a card that hardly moves on the screen would swing out and back while the view grows under it.)
+ */
+export function sharedWay(k: number, s0: number, s1: number): number {
+  'worklet';
+  const s = (1 - k) * s0 + k * s1;
+  return s > 0 ? (k * s1) / s : k;
+}
+
+/** The view is w × h now: show the part the player chose again, on the UI thread (the split table's line moving, or `glide`). */
+export function refit(c: { tx: Num; ty: Num; scale: Num; vw: Num; vh: Num; intent: { value: Intent | null }; glide?: { value: Glide | null }; k?: Num; follow?: { value: boolean } }, w: number, h: number): void {
   'worklet';
   if (w <= 0 || h <= 0) return;
   c.vw.value = w;
@@ -54,6 +67,14 @@ export function refit(c: { tx: Num; ty: Num; scale: Num; vw: Num; vh: Num; inten
   const box = c.intent.value;
   if (!box) return;
   const to = fitTo(box, w, h, MAX_SCALE, box.inset);
+  const on = c.glide?.value, k = c.k ? c.k.value : 1;
+  if (on && k < 1 && c.follow?.value) {
+    const was = fitTo(on.from, w, h, MAX_SCALE, on.from.inset);
+    c.scale.value = was.scale + (to.scale - was.scale) * k;
+    c.tx.value = was.tx + (to.tx - was.tx) * k;
+    c.ty.value = was.ty + (to.ty - was.ty) * k;
+    return;
+  }
   c.scale.value = to.scale;
   c.tx.value = to.tx;
   c.ty.value = to.ty;
