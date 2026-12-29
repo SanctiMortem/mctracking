@@ -688,7 +688,12 @@
       "vsExpected": "Victorias vs. lo esperado",
       "vsNote": "verde: más victorias de lo esperado",
       "leaderboardsSub": "17 tablas por liderar",
-      "matchup": "Enfrentamiento"
+      "matchup": "Enfrentamiento",
+      "factsDecks": "Sobre los mazos",
+      "factsPlayers": "Sobre los jugadores",
+      "factsGames": "Sobre las partidas",
+      "factOf": "{{n}} / {{total}}",
+      "factSwipe": "Desliza a los lados para ver el siguiente dato"
     },
     "dyk": {
       "bestDeck": "es el mejor mazo del pod: ganó {{wins}} de {{matches}}.",
@@ -703,7 +708,24 @@
       "mostPlayedCommander": "es el comandante que más se ve (partidas).",
       "overExpected": "tiene más victorias de las que predice el tamaño de sus mesas.",
       "underExpected": "está por debajo de las victorias que predice el tamaño de sus mesas.",
-      "mostWins": "tiene más victorias que nadie, en {{matches}} partidas."
+      "mostWins": "tiene más victorias que nadie, en {{matches}} partidas.",
+      "totalMatches_one": "partidas jugadas por el grupo, por {{count}} jugador.",
+      "totalMatches_other": "partidas jugadas por el grupo, entre {{count}} jugadores.",
+      "mostActive": "es quien más partidas ha jugado.",
+      "topWinner": "gana más seguido que nadie: {{wins}} de {{matches}}.",
+      "playTime": "de Commander jugadas, en total.",
+      "mostInfect": "tiene más victorias por infectar.",
+      "mostCombo": "tiene más victorias por combo.",
+      "biggestHit": "dio el golpe más grande de daño de comandante.",
+      "biggestHitWith": "dio el golpe más grande: daño de comandante con {{commander}}.",
+      "highestHeal": "es quien más vida ha ganado, entre todas las partidas.",
+      "totalLifeLost": "de vida perdida por el grupo, entre todas las partidas.",
+      "largestSwing": "tuvo el mayor cambio de vida en un turno, en el turno {{turn}}.",
+      "longestMatch": "duró la partida más larga.",
+      "violentTurn": "es el turno en que, en promedio, una partida se vuelve violenta.",
+      "avgTurn": "dura el turno promedio.",
+      "lossStreak_one": "perdió la última partida.",
+      "lossStreak_other": "ha perdido las últimas {{count}} partidas seguidas."
     }
   },
   "joinLayout": {
@@ -1304,7 +1326,7 @@
       "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas",
       "stackOpen": "La pila, {{n}} en ella: abrir la lista",
       "stackMenu": "La pila",
-      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó",
+      "stackMenuHint": "lo que hay, lo resuelto y lo que te toca",
       "allA11y": "Resolver las {{n}}: pasar hasta que la pila quede vacía o algo te detenga",
       "resolveOneA11y": "Resolver solo lo de arriba: vuelves a tener prioridad antes de lo siguiente",
       "passOneA11y": "Pasar solo por lo de arriba: vuelves a tener prioridad antes de lo siguiente",
@@ -1378,7 +1400,7 @@
     },
     "concede": {
       "menu": "Rendirse…",
-      "menuHint": "pierdes y sales de la partida; los demás siguen jugando",
+      "menuHint": "pierdes y sales; los demás siguen jugando",
       "title": "¿Rendirte?",
       "subtitle": "Pierdes y sales de la partida. Todo lo que es tuyo se va contigo.",
       "confirm": "Rendirme",
@@ -1400,7 +1422,7 @@
     "pass": {
       "title": "Cuándo el juego pasa por ti",
       "onceHead": "Solo una vez",
-      "alwaysHead": "Siempre",
+      "alwaysHead": "Cada vez",
       "asksHead": "Preguntas",
       "casts": "Pasar todo, aunque me apunte",
       "castsHint": "Para solo en tu turno y cuando el juego te pregunta algo, como los bloqueos",
@@ -1543,7 +1565,7 @@
       "ontoMine": "A mi campo de batalla",
       "counters": "Contadores",
       "suspendHint": "Suspender: contadores de tiempo aquí; quita uno en cada uno de tus mantenimientos.",
-      "otherCounter": "Otro tipo (tiempo, aceite, boleto…)",
+      "otherCounter": "Otro tipo (tiempo, aceite…)",
       "add": "Añadir",
       "state": "Su estado",
       "whose": "De quién es",
@@ -2522,7 +2544,7 @@
     },
     "list": {
       "show": "Ver la mesa como lista",
-      "showHint": "nombres en filas, más fácil de leer; se recuerda en este teléfono",
+      "showHint": "nombres en filas; se recuerda en este teléfono",
       "showTable": "Ver la mesa con cartas",
       "showTableHint": "la vista normal",
       "back": "Cartas",

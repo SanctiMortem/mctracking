@@ -44,7 +44,10 @@ import { useGoldfish } from '@/hooks/useGoldfish';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import es from '@/locales/es.json';
+import { firstSize, screenSize } from '../../helpers/screenSize';
 import { LiveTable } from '../rules/liveTable';
+
+afterEach(firstSize);
 
 const card = (name: string, typeLine: string, oracleText: string): CardDef =>
   ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [] });
@@ -135,7 +138,7 @@ describe('the table screen: one bar at the bottom', () => {
 
   it('Next step in the bar moves the game on; the open hand floats over the table and the strip becomes one line that closes it', () => {
     // (A phone. On a tablet nothing gives way: menusTablet.test.tsx.)
-    const dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
+    screenSize(390, 844);
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
@@ -163,7 +166,6 @@ describe('the table screen: one bar at the bottom', () => {
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
     fireEvent.press(screen.getByLabelText('Next step'));
     expect(screen.queryByText(/^Turn 1 · Main 1( ·|$)/)).toBeNull();
-    dims.mockRestore();
   });
 
   it('a tap on the commander beside the hand opens it, as it did in the command pile', () => {
@@ -254,11 +256,8 @@ describe('the table screen: one bar at the bottom', () => {
   });
 
   it('landscape: zones down a left rail, players, step and turn buttons down a right column, the hand along the bottom; rotating keeps the game and every control', () => {
-    const RN = require('react-native');
-    const dims = jest.spyOn(RN, 'useWindowDimensions');
-    const land = { width: 844, height: 390, scale: 2, fontScale: 1 };
-    const port = { width: 390, height: 844, scale: 2, fontScale: 1 };
-    dims.mockReturnValue(land);
+    const land = [844, 390] as const, port = [390, 844] as const;
+    screenSize(...land);
     const g = new LiveTable({ Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] }, [['Heal'], ['Heal']]).act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Heal') });
     const game: BoardGame = { state: g.t, log: [], canUndo: true, dispatch: () => true, undo: () => {} };
@@ -288,7 +287,7 @@ describe('the table screen: one bar at the bottom', () => {
     fireEvent.press(screen.getByLabelText('Resolve'));
     expect(act).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
     // Rotate to portrait mid-game: the old bars come back, the same game, nothing lost.
-    dims.mockReturnValue(port);
+    screenSize(...port);
     r.rerender(board());
     expect(screen.queryByTestId('left-rail')).toBeNull();
     expect(screen.queryByTestId('right-column')).toBeNull();
@@ -296,16 +295,14 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('hand-row')).toBeLessThan(at('bottom-bar'));
     reachable();
     // And back.
-    dims.mockReturnValue(land);
+    screenSize(...land);
     r.rerender(board());
     expect(screen.getByTestId('right-column')).toBeTruthy();
     reachable();
-    dims.mockRestore();
   });
 
   it('landscape, engine off: Draw and Next turn in the right column, Undo in the players grid', () => {
-    const RN = require('react-native');
-    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 844, height: 390, scale: 2, fontScale: 1 });
+    screenSize(844, 390);
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
     fireEvent.press(screen.getByText('Keep'));
     expect(at('right-column')).toBeLessThan(at('Next turn'));
@@ -313,23 +310,20 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByLabelText('Draw')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Next turn: untap, draw'));
     expect(screen.getByText('Turn 2')).toBeTruthy();
-    dims.mockRestore();
   });
 
   it("landscape: the right column is narrow (Gabo: it made the table smaller), its buttons stacked inside it", () => {
-    const RN = require('react-native');
     const flat = (st: unknown) => Object.assign({}, ...([st].flat(4).filter(Boolean) as object[]));
-    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
+    screenSize(1024, 768);
     const a = render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     expect(flat(screen.getByTestId('right-column').props.style).width).toBe(RIGHT_COL_TABLET_W);
     expect(RIGHT_COL_TABLET_W).toBeLessThanOrEqual(140);
     expect(flat(screen.getAllByTestId('bottom-bar')[0].props.style)).toMatchObject({ alignSelf: 'stretch' });
     a.unmount();
-    dims.mockReturnValue({ width: 844, height: 390, scale: 2, fontScale: 1 });
+    screenSize(844, 390);
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     expect(flat(screen.getByTestId('right-column').props.style).width).toBe(RIGHT_COL_W);
     expect(RIGHT_COL_W).toBeLessThanOrEqual(120);
-    dims.mockRestore();
   });
 
   it('engine off: a lifted card has Play in the bar, and it goes onto the table', () => {
@@ -388,14 +382,12 @@ describe('the table screen: one bar at the bottom', () => {
   });
 
   it('on a 320 pt phone Mana moves into the More menu, so the bar\'s buttons never overlap', () => {
-    const RN = require('react-native');
-    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 });
+    screenSize(320, 568);
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
     expect(screen.queryByTestId('mana-button')).toBeNull();
     fireEvent.press(screen.getByLabelText('More'));
     expect(screen.getByText('Mana')).toBeTruthy();
-    dims.mockRestore();
   });
 
   it('Spanish has the words of the new bar and players row', () => {
