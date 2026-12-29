@@ -3,7 +3,7 @@
  * branch): what stands in each, in which order, with the rules engine on and off, and that each row still does its thing.
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => { const icon = (p: { testID?: string }) => require('react').createElement(require('react-native').View, { testID: p.testID }); return { Feather: icon, Ionicons: icon }; });
 jest.mock('@/components/table/DragLayer', () => ({
   DragProvider: ({ children }: { children: unknown }) => children,
   DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap: (iid: string) => void }) => require('react').createElement(require('react-native').Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid) }, children),
@@ -28,6 +28,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react-
 import { tableColors } from '@/components/table/Sheet';
 import { defaultTheme } from '@/styles/themes';
 import { flat, menuPhone, sheetRows } from '../../helpers/menuPhone';
+import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 const CARDS: Record<string, Spec> = {
@@ -261,5 +262,47 @@ describe('the event line and the stack', () => {
     fireEvent.press(screen.getAllByLabelText('Close')[0]);
     p.hear(0, { kind: 'put_ability', seat: 0, text: 'a missed trigger' });
     expect(within(screen.getByTestId('event-stack')).getByText('Stack 2 ›')).toBeTruthy();
+  });
+});
+
+describe('the pass setting in a combat', () => {
+  const fight = async (width: number) => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 844, scale: 2, fontScale: 1 });
+    // (Two players: whom the attackers go for is not asked apart.)
+    const t = table(2), p = menuPhone(t);
+    await p.settle({ width, height: 640 });
+    const snap = () => t.t.rules as unknown as RulesSnapshot;
+    const on = (upTo: () => boolean) => { for (let i = 0; i < 20 && !upTo(); i++) { const q = snap().pending; if (q) p.hear(q.seat, { kind: 'answer', seat: q.seat, answer: [] }); else p.hear(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! }); } };
+    return { p, t, snap, on };
+  };
+  afterEach(() => jest.restoreAllMocks());
+  test('375 wide: named before it, absent while you choose, its icon alone while others move, and it still opens and sets; named again after', async () => {
+    const { p, t, snap, on } = await fight(375);
+    expect(screen.getByTestId('pass-setting-name')).toBeTruthy();
+    p.hear(0, { kind: 'advance', seat: 0, until: 'declare_attackers' });
+    on(() => snap().pending?.kind === 'combat' && snap().pending?.seat === 0);
+    expect(snap().pending).toMatchObject({ kind: 'combat', seat: 0 });
+    expect(screen.queryByTestId('pass-setting')).toBeNull();
+    p.hear(0, { kind: 'answer', seat: 0, answer: t.t.players[0].zones.battlefield.filter((x) => t.t.defs[t.t.cards[x].defId].name === 'Quiet Bear') });
+    expect(snap().overlay.combat?.attackers).toHaveLength(1);
+    expect(screen.getByTestId('combat-lane')).toBeTruthy();
+    const setting = () => screen.getByLabelText(/^Pass setting: Pass until something targets me/);
+    expect(setting()).toBeTruthy();
+    expect(screen.getByTestId('pass-setting-icon')).toBeTruthy();
+    expect(screen.queryByTestId('pass-setting-name')).toBeNull();
+    fireEvent.press(setting());
+    press('Hold next priority (once)');
+    expect(p.sent[p.sent.length - 1]).toMatchObject({ kind: 'hold', seat: 0, mode: 'next' });
+    expect(screen.getByLabelText(/^Pass setting: Hold next priority/)).toBeTruthy();
+    on(() => !snap().overlay.combat && t.t.step === 'main2');
+    expect(t.t.step).toBe('main2');
+    expect(screen.getByTestId('pass-setting-name')).toBeTruthy();
+  });
+  test('430 wide: its name stays all through, as before', async () => {
+    const { p, t, snap, on } = await fight(430);
+    p.hear(0, { kind: 'advance', seat: 0, until: 'declare_attackers' });
+    on(() => snap().pending?.kind === 'combat' && snap().pending?.seat === 0);
+    p.hear(0, { kind: 'answer', seat: 0, answer: t.t.players[0].zones.battlefield.filter((x) => t.t.defs[t.t.cards[x].defId].name === 'Quiet Bear') });
+    expect(screen.getByTestId('pass-setting-name')).toBeTruthy();
   });
 });

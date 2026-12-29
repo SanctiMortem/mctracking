@@ -177,7 +177,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
  * chevron segment showing the pass setting (Auto, Targeted, Hold 1, Hold all): a tap pops the four
  * settings up above it, the way the zones button pops the piles (AUTO_PASS_DESIGN §9).
  */
-export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true, passTurn }: { /** "Pass this turn", in End turn's place on an opponent's turn (usePassTurn). */ passTurn?: PassTurn; /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
+export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true, settingIcon, passTurn }: { /** Room for the pass setting's icon only. */ settingIcon?: boolean; /** "Pass this turn", in End turn's place on an opponent's turn (usePassTurn). */ passTurn?: PassTurn; /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -232,7 +232,7 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
         <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay })} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
-  const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
+  const setting = table && !plain && withSetting ? <PassSetting rules={rules} iconOnly={settingIcon} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;
   const confirm = (
       <Panel visible={confirmEnd} title={tw('endTurn.title')} subtitle={tw('endTurn.sub', { step: state.step ? stepName(state.step) : '' })} onClose={() => setConfirmEnd(false)}>
         <Row primary label={tw('endTurn.yes')} onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
@@ -289,7 +289,7 @@ const PASS_ICON: Record<PassMode | 'next', React.ComponentProps<typeof Feather>[
 /** Wide enough that the ten options stand on a 390 × 844 phone without scrolling, in Spanish too (at 260 they were 720 to 780 tall). */
 const PASS_POP_W = 340;
 
-function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their own End turn is running: it goes past "Hold before the turn ends" too. */ ending?: boolean; /** "Pass this turn" or End turn is running: Hold every priority (or when I could answer) is on, and counts again after this turn. */ resting?: boolean; rules: RulesControls; compact?: boolean; stacked?: boolean }) {
+function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /** Its icon alone: a narrow phone in a combat has no room for the name (it stays in the accessibility label). */ iconOnly?: boolean; /** Their own End turn is running: it goes past "Hold before the turn ends" too. */ ending?: boolean; /** "Pass this turn" or End turn is running: Hold every priority (or when I could answer) is on, and counts again after this turn. */ resting?: boolean; rules: RulesControls; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -365,13 +365,13 @@ function PassSetting({ rules, compact, stacked, resting, ending }: { /** Their o
         </View>
       </Modal>
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: said })} testID="pass-setting"
-        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, stacked && styles.passSegStacked, (next || isHold(mode)) && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
-        {/* The setting's name is always on the button (Gabo: only an arrow showed); compact: its icon above it. */}
+        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, iconOnly && styles.passSegIcon, stacked && styles.passSegStacked, (next || isHold(mode)) && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
+        {/* The setting's name is on the button (Gabo: only an arrow showed), its icon above it when compact; in a combat on a narrow phone, the icon alone. */}
         <View style={styles.passSegIcons}>
-          {compact ? <Feather name={PASS_ICON[face]} size={13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
+          {compact || iconOnly ? <Feather name={PASS_ICON[face]} size={iconOnly ? 18 : 13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
           {end ? <Feather name="sunset" size={12} color={theme.colors.priority} /> : null}
         </View>
-        <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(paused && !next ? `pass.face.${mode}Paused` : `pass.face.${face}`)}</Text>
+        {iconOnly ? null : <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(paused && !next ? `pass.face.${mode}Paused` : `pass.face.${face}`)}</Text>}
       </Pressable>
     </View>
   );
@@ -2150,6 +2150,7 @@ const createStyles = (t: AppTheme) => ({
   passSegIcons: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   passSegCompact: { width: 50, paddingHorizontal: 1 },
   passSegTextCompact: { fontSize: 11 },
+  passSegIcon: { width: 44 },
   passSegStacked: { width: '100%' as const },
   fill: { flex: 1, minWidth: 0 },
   turnStacked: { gap: 6 },
