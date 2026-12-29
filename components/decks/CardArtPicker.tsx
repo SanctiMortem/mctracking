@@ -2,8 +2,9 @@
  * CardArtPicker — choose the printing a deck shows for one of its cards (the owner's pick of 2026-12-27: the gallery).
  *
  * Opened from the "Art" row of a card's detail on the deck screen, by the deck's owner. The printings are asked from
- * the server only when this opens (GET /api/decks/:id/card-art); touch one to light it and compare, one button uses it
- * (PUT), "Default art" goes back to the card's own picture. Two-faced cards are not offered (a picture per face).
+ * the server only when this opens (GET /api/decks/:id/card-art). A tap on a picture chooses it: saved (one PUT) and closed,
+ * no button to confirm (the owner's report of 2026-12-28). It stays lit while it is saved; the one in use just closes.
+ * "Default art" goes back to the card's own picture. Two-faced cards are not offered (a picture per face).
  */
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
@@ -41,7 +42,10 @@ export function CardArtPicker({ deckId, rawName, name, visible, onClose, onChose
 
   const [prints, setPrints] = useState<CardPrinting[] | null>(null);
   const [inUse, setInUse] = useState<string | null>(null);
+  /** The picture being saved. */
   const [lit, setLit] = useState<string | null>(null);
+  /** A save is on its way: a second tap asks for nothing. */
+  const savingRef = useRef(false);
   const [everywhere, setEverywhere] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'saving' | 'failed'>('loading');
 
@@ -63,6 +67,9 @@ export function CardArtPicker({ deckId, rawName, name, visible, onClose, onChose
   }, [visible, deckId, name]);
 
   const save = async (p: CardPrinting | null) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setLit(p?.scryfallId ?? null);
     setState('saving');
     try {
       const token = await getTokenRef.current();
@@ -70,13 +77,20 @@ export function CardArtPicker({ deckId, rawName, name, visible, onClose, onChose
       onChosen({ scryfallId: p?.scryfallId ?? null, imageUrl: p?.imageNormal ?? null });
       onClose();
     } catch {
+      setLit(null);
       setState('failed');
+    } finally {
+      savingRef.current = false;
     }
+  };
+  // The one in use: nothing to save, unless it is to go to the other decks too.
+  const choose = (p: CardPrinting) => {
+    if (p.scryfallId === inUse && !everywhere) { if (!savingRef.current) onClose(); return; }
+    void save(p);
   };
 
   const sheetWidth = Math.min(width, 560);
   const tile = Math.floor((sheetWidth - spacing[4] * 2 - 2 * 12 - 2) / 3);
-  const chosen = prints?.find((p) => p.scryfallId === lit) ?? null;
   const busy = state === 'saving';
   const kind = (p: CardPrinting) => (p.kind ? t(`cardArt.kind.${p.kind}`) : '');
 
@@ -108,7 +122,7 @@ export function CardArtPicker({ deckId, rawName, name, visible, onClose, onChose
             renderItem={({ item: p }) => {
               const on = lit === p.scryfallId, current = inUse === p.scryfallId;
               return (
-                <Pressable onPress={() => setLit(p.scryfallId)} style={{ width: tile, opacity: lit && !on ? 0.5 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${p.setName} ${p.year ?? ''} ${kind(p)}`} testID="art-tile">
+                <Pressable onPress={() => choose(p)} style={{ width: tile, opacity: lit && !on ? 0.5 : 1 }} accessibilityRole="radio" accessibilityState={{ checked: current }} accessibilityLabel={`${p.setName} ${p.year ?? ''} ${kind(p)}`} testID="art-tile">
                   <Image source={imageSource(p.imageNormal)} style={{ width: tile, height: tile * (680 / 488), borderRadius: tile * 0.05 }} resizeMode="cover" />
                   <View style={[styles.rule, current && styles.ruleOn]} />
                   <Text style={styles.set} numberOfLines={1}>{p.set}{p.year ? ` · ${p.year}` : ''}</Text>
@@ -124,10 +138,6 @@ export function CardArtPicker({ deckId, rawName, name, visible, onClose, onChose
                 <View style={[styles.box, everywhere && styles.boxOn]}>{everywhere ? <Text style={styles.tick}>✓</Text> : null}</View>
                 <Text style={styles.everywhereText}>{t('cardArt.allDecks')}</Text>
               </Pressable>
-              <TouchableOpacity disabled={!chosen || busy} onPress={() => void save(chosen)} style={[styles.use, (!chosen || busy) && styles.useOff]} accessibilityRole="button" testID="art-use">
-                <Text style={styles.useText}>{t('cardArt.use')}</Text>
-                <Text style={styles.useHint} numberOfLines={1}>{chosen ? `${chosen.set}${chosen.year ? ` · ${chosen.year}` : ''}` : t('cardArt.useHint')}</Text>
-              </TouchableOpacity>
               {inUse ? (
                 <TouchableOpacity disabled={busy} onPress={() => void save(null)} style={styles.default} accessibilityRole="button" testID="art-default">
                   <Text style={styles.defaultText}>{t('cardArt.default')}</Text>
@@ -173,10 +183,6 @@ const createStyles = (t: AppTheme) => ({
   boxOn: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
   tick: { color: t.colors.accent.onPrimary, fontSize: 12, lineHeight: 14 },
   everywhereText: { color: t.colors.text.secondary, fontSize: 14 },
-  use: { marginHorizontal: spacing[4], minHeight: 46, borderRadius: 8, paddingHorizontal: 14, backgroundColor: t.colors.accent.primary, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12 },
-  useOff: { opacity: 0.4 },
-  useText: { color: t.colors.accent.onPrimary, fontSize: 15, fontWeight: t.typography.weight.semibold },
-  useHint: { color: t.colors.accent.onPrimary, fontSize: 13, flexShrink: 1 },
   default: { minHeight: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   defaultText: { color: t.colors.text.muted, fontSize: 14 },
 });
