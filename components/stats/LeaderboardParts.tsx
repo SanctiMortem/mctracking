@@ -26,7 +26,7 @@ import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
 import type { Fact } from './didYouKnow';
-import { BRONZE, Cap, Coin, Crown, placeStyles, SILVER } from './PodiumMetal';
+import { BRONZE, Crown, FRAME, FrameMetal, metalOf, RIM, SILVER, STEP_H, StepMetal } from './PodiumMetal';
 
 export const medalColor = (rank: number, gold: string) => (rank === 1 ? gold : rank === 2 ? SILVER : rank === 3 ? BRONZE : gold);
 
@@ -91,26 +91,23 @@ export interface PodiumEntry {
   record: string;
 }
 
-const STEP_H = { 1: 116, 2: 84, 3: 60 } as const;
-const FRAME_W = { 1: 108, 2: 76, 3: 68 } as const;
-
 function PodiumColumn({ entry, rank, onPress }: { entry: PodiumEntry | undefined; rank: 1 | 2 | 3; onPress?: (id: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const rise = useGrow(rank === 1 ? 120 : rank === 2 ? 0 : 60);
   const first = rank === 1, column = first ? styles.podColFirst : styles.podCol;
   if (!entry) return <View style={column} />;
-  const width = FRAME_W[rank], height = STEP_H[rank];
+  const frame = FRAME[rank], height = STEP_H[rank];
   return (
     <Pressable onPress={() => onPress?.(entry.id)} accessibilityRole="button" accessibilityLabel={`${rank}. ${entry.name}, ${entry.pct ?? '—'}%, ${entry.record}`} style={({ pressed }) => [column, pressed && styles.pressed]} testID={`podium-${rank}`}>
       {first ? <Crown /> : <View style={styles.crownGap} />}
-      <View style={[styles[`frame${rank}`], { width, height: Math.round(width * 0.84) }]}>
-        {entry.art ? <Image source={imageSource(entry.art)} style={styles.podArt} resizeMode="cover" /> : <View style={styles.podAvatar}><PlayerAvatar name={entry.name} size={Math.round(width * 0.56)} /></View>}
-        <Coin place={rank} />
+      <View style={[styles.podFrame, first && styles.podBloom, frame]}>
+        {entry.art ? <Image source={imageSource(entry.art)} style={styles.podArt} resizeMode="cover" /> : <View style={styles.podAvatar}><PlayerAvatar name={entry.name} size={Math.round(frame.width * 0.56)} /></View>}
+        <FrameMetal place={rank} />
       </View>
       <Text style={[styles.podName, first && styles.podNameFirst, !entry.sub && styles.podNameAlone]} numberOfLines={2}>{entry.name}</Text>
       {entry.sub ? <Text style={styles.podSub} numberOfLines={1}>{entry.sub}</Text> : null}
-      <Animated.View style={[styles.podStep, styles[`step${rank}`], { height, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
-        <Cap place={rank} />
+      <Animated.View style={[styles.podStep, { height, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
+        <StepMetal place={rank} />
         <Text style={[styles.podPct, first && styles.podPctFirst, styles[`metal${rank}`]]} numberOfLines={1}>{entry.pct === null ? '—' : `${Math.round(entry.pct)}%`}</Text>
         <Text style={styles.podRecord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{entry.record}</Text>
       </Animated.View>
@@ -342,7 +339,6 @@ const createStyles = (t: AppTheme) => {
   const serif = t.typography.fontFamily.headline;
   const body = t.typography.fontFamily.body;
   const medium = t.typography.fontFamily.bodyMedium;
-  const gold = placeStyles(t, 1), silver = placeStyles(t, 2), bronze = placeStyles(t, 3);
   return {
     fill: { width: '100%' as const, height: '100%' as const },
     pressed: { opacity: 0.75 },
@@ -373,9 +369,11 @@ const createStyles = (t: AppTheme) => {
     podCol: { flex: 1, minWidth: 0, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
     podColFirst: { flex: 1.3, minWidth: 0, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
     crownGap: { height: 20 },
-    frame1: gold.frame, frame2: silver.frame, frame3: bronze.frame,
-    step1: gold.step, step2: silver.step, step3: bronze.step,
-    metal1: gold.metal, metal2: silver.metal, metal3: bronze.metal,
+    // (The picture reaches half a point under the rim, so no line shows between the two.)
+    podFrame: { borderRadius: 9, padding: RIM - 0.5, marginTop: 3 },
+    // (A CSS blur: `shadowRadius: 7` spreads twice as wide. 52: a strength of 0.32.)
+    podBloom: { boxShadow: `0 0 7px ${metalOf(t, 1).metal}52` },
+    metal1: { color: metalOf(t, 1).metal }, metal2: { color: SILVER }, metal3: { color: BRONZE },
     podArt: { width: '100%' as const, height: '100%' as const, borderRadius: 7, backgroundColor: t.colors.background.elevated },
     podAvatar: { flex: 1, borderRadius: 7, backgroundColor: t.colors.background.elevated, alignItems: 'center' as const, justifyContent: 'center' as const },
     podName: { fontFamily: serif, fontSize: 13, lineHeight: 16, color: t.colors.text.primary, textAlign: 'center' as const, marginTop: 8, minHeight: 32, paddingHorizontal: 3 },

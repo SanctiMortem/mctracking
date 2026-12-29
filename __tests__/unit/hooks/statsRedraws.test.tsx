@@ -39,9 +39,11 @@ jest.mock('@/hooks/useStatsV2', () => {
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import StatsScreen from '@/app/(tabs)/stats';
+import { Podium } from '@/components/stats/LeaderboardParts';
 
 test('switching the list draws neither the facts, the charts nor the podium\'s metal again', () => {
-  render(<StatsScreen />);
+  const open = drawn(() => { render(<StatsScreen />); });
+  if (process.env.SHOW) process.stdout.write(`at open ${open.total} drawn: ${JSON.stringify(open.by)}\n`);
   expect(screen.getByTestId('fact-pager-decks')).toBeTruthy();
   expect(screen.getByTestId('race-chart')).toBeTruthy();
   expect(screen.getByTestId('vs-chart')).toBeTruthy();
@@ -51,6 +53,15 @@ test('switching the list draws neither the facts, the charts nor the podium\'s m
   if (process.env.SHOW) process.stdout.write(`facts worked out ${mockFacts.mock.calls.length}, ${did.total} drawn: ${JSON.stringify(did.by)}\n`);
   if (process.env.SHOW) return;
   expect(mockFacts).not.toHaveBeenCalled();
+  expect(did.total).toBeLessThanOrEqual(169);
   // (The podium's metal follows the place, not who stands there.)
-  for (const part of ['Crown', 'Coin', 'Cap', 'FactCard', 'FactPager', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
+  for (const part of ['Crown', 'FrameMetal', 'StepMetal', 'Svg', 'LinearGradient', 'FactCard', 'FactPager', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
+});
+
+test('another three on the podium (another pod, another list): the names are drawn again, none of the metal', () => {
+  const three = (who: string) => [1, 2, 3].map((i) => ({ id: `${who}${i}`, name: `${who} ${i}`, pct: 50 - i, record: '6 of 12 won' }));
+  const h = render(<Podium entries={three('Deck')} />);
+  const did = drawn(() => { h.rerender(<Podium entries={three('Player')} />); });
+  expect(screen.getByText('Player 1')).toBeTruthy();
+  for (const part of ['Crown', 'FrameMetal', 'StepMetal', 'Svg', 'LinearGradient']) expect([part, did.of(part)]).toEqual([part, 0]);
 });
