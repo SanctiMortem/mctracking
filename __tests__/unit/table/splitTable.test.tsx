@@ -5,6 +5,8 @@
 type Handlers = Record<string, (e?: unknown, ok?: boolean) => void> & { kind: string; used: Record<string, unknown> };
 const mockGestures: Handlers[] = [];
 import { drawn } from '../../helpers/renders';
+/** `on`: time stands still, so what is told to glide stays where it is. */
+const mockStuck = { on: false };
 const mockTimed: [unknown, { duration: number; easing?: unknown }][] = [];
 jest.mock('react-native-gesture-handler', () => {
   const make = (kind: string) => {
@@ -21,7 +23,9 @@ jest.mock('react-native-gesture-handler', () => {
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   const { useRef } = require('react');
-  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown, o: { duration: number }) => { mockTimed.push([v, o]); return v; }, Easing: { bezier: () => 'lane' }, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
+  const STUCK = {};
+  const shared = (first: unknown) => { let now = first; return { get value() { return now; }, set value(v: unknown) { if (v !== STUCK) now = v; } }; };
+  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown, o: { duration: number }) => { mockTimed.push([v, o]); return mockStuck.on ? STUCK : v; }, Easing: { bezier: () => 'lane' }, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => { const r = useRef(null); return (r.current ??= shared(v)); } };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
@@ -40,6 +44,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { StyleSheet, Text } from 'react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
+import { COMBAT_TIMES } from '@/components/table/combatTimes';
+import { finishMotions } from '@/components/table/stageClock';
 import { clampLine, MIN_MINE, MIN_THEIRS } from '@/components/table/splitLayout';
 import { TurnSignal } from '@/components/table/TurnSignal';
 import { SplitPanes } from '@/components/table/SplitPanes';
@@ -193,6 +199,21 @@ describe('the line under a finger', () => {
     expect(lines().length).toBe(2);
     expect(lines()[1][0]).toBe(248);
     expect(lines()[1][1].duration).toBeLessThanOrEqual(960);
+  });
+
+  it('a finger down while the lane closes: the line is where it was going, with the cards; at rest a touch moves nothing', () => {
+    const mine = camera();
+    const at = (open: boolean) => <SplitPanes axis="y" size={{ width: 375, height: 600 }} share={0.4} onHold={() => {}} onAuto={() => {}} cameras={{ theirs: camera(), mine }} theirs={null} mine={null} lane={{ open, veiled: open, line: 294, node: null }} />;
+    // (The time here never passes: what is told to glide stays where it was.)
+    mockStuck.on = true;
+    const { rerender } = render(at(true));
+    const top = () => (StyleSheet.flatten(screen.getByTestId('pane-mine').props.style) as { top: number }).top;
+    rerender(at(false)); rerender(at(false));
+    expect(top()).toBe(294);
+    finishMotions({ ends: new Set(), still: false, now: COMBAT_TIMES.close });
+    rerender(at(false));
+    expect(top()).toBe(240);
+    mockStuck.on = false;
   });
 
   it('with the lane open the line is not dragged: a padlock stands for its handle', () => {

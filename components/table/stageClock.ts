@@ -8,8 +8,10 @@ import { useSyncExternalStore } from 'react';
 import type { Motion } from './combatTimes';
 
 export interface Motions { ends: Set<() => void>; still: boolean; now: Motion }
+/** The gold line's own (SplitPanes): your board hangs from it, so it ends with the cards or they stand off their rows. */
+export const lineEnds = new Set<() => void>();
 /** Everything under way goes to where it was going, now: a touch never waits for a motion. */
-export const finishMotions = (m: Motions) => { for (const f of [...m.ends]) f(); };
+export const finishMotions = (m: Motions) => { for (const f of [...m.ends, ...lineEnds]) f(); };
 
 let onTheWay: ReadonlySet<string> = new Set();
 const tell = new Set<() => void>();

@@ -38,6 +38,12 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { rngOf } from '@/rules/ai/types';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
+/** The test's own clock: a wait is exactly as long as it says however busy the machine is; and the drawing itself has time. */
+jest.setTimeout(60_000);
+beforeEach(() => { jest.useFakeTimers(); });
+afterEach(() => { jest.useRealTimers(); });
+const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
 const ME = 1;
 const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
 const CARDS = Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
@@ -134,12 +140,12 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   // The damage moment: while the lane holds nothing on the table is drawn, whatever lands; all of it comes once, at the close.
   mockDrawn.cards = 0;
   drawn(() => {});
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + COMBAT_TIMES.blow + 200)); });
+  await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + COMBAT_TIMES.blow + 200);
   log.held = mockDrawn.cards;
   expect(log.held).toBe(0);
   expect(seen().of('TableBoard')).toBe(0);
   drawn(() => {});
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold)); });
+  await pass(COMBAT_TIMES.hold);
   log.end = mockDrawn.cards;
   expect(seen().of('TableBoard')).toBe(1);
   // The end: this phone's own cards answer the padlock again, not the combat.

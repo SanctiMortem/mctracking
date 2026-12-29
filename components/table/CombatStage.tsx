@@ -89,18 +89,18 @@ export interface StageProps {
   needs?: ReadonlyMap<string, number>;
 }
 
-interface Going { key: string; role: StageCardInfo['role']; iids: string[]; mine: boolean; spot: { x: number; y: number; w: number }; home: Box | null }
-interface Kept { model: StageModel | null; layout: StageLayout | null; going: Going[]; /** The lane as it was, until it has closed. */ frame: StageLayout | null; ms: Motion; n: number; /** Where a finger let a card go, last. */ land: Landing | null; from: ReadonlyMap<string, { box: Box; n: number }> }
+interface Going { key: string; role: StageCardInfo['role']; iids: string[]; mine: boolean; spot: { x: number; y: number; w: number }; home: Box | null; /** It is on the table no more (a token): as it was. */ was?: CardInstance; def?: CardDef }
+interface Kept { state: TableState; model: StageModel | null; layout: StageLayout | null; going: Going[]; /** The lane as it was, until it has closed. */ frame: StageLayout | null; ms: Motion; n: number; /** Where a finger let a card go, last. */ land: Landing | null; from: ReadonlyMap<string, { box: Box; n: number }> }
 interface Landing { iid: string; box: Box }
 
 /** The cards that stood there and don't any more, with where each goes. */
-function leaving(model: StageModel, layout: StageLayout, next: StageModel | null, state: TableState, homeOf: StageProps['homeOf']): Going[] {
+function leaving(model: StageModel, layout: StageLayout, next: StageModel | null, was: TableState, state: TableState, homeOf: StageProps['homeOf']): Going[] {
   const here = new Set([...(next?.cards.values() ?? [])].flatMap((c) => c.iids));
   const left: Going[] = [];
   for (const [key, c] of model.cards) {
     const spot = layout.spots.get(key), iids = c.iids.filter((x) => !here.has(x));
     if (!spot || next?.cards.has(key) || !iids.length) continue;
-    left.push({ key, role: c.role, iids, mine: c.mine, spot, home: state.players.some((q) => q.zones.battlefield.includes(iids[0])) ? homeOf(iids[0]) : null });
+    left.push({ key, role: c.role, iids, mine: c.mine, spot, home: state.players.some((q) => q.zones.battlefield.includes(iids[0])) ? homeOf(iids[0]) : null, ...(!state.cards[key] && was.cards[key] ? { was: was.cards[key], def: shownDef(was, was.cards[key]) } : {}) });
   }
   return left;
 }
@@ -122,14 +122,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   // What was drawn last tells how fast the next change goes, and who leaves: yours walk home, theirs go back to their
   // boards as those come up, the dead stay where they fell and fade. (Worked out before the change is drawn, so a card
   // that leaves is never missing for a frame.)
-  const [kept, setKept] = useState<Kept>(() => ({ model, layout, going: [], frame: layout, ms: COMBAT_TIMES.open, n: 0, land: null, from: new Map() }));
+  const [kept, setKept] = useState<Kept>(() => ({ state, model, layout, going: [], frame: layout, ms: COMBAT_TIMES.open, n: 0, land: null, from: new Map() }));
   const [land, setLand] = useState<Landing | null>(null);
   /** The first drawing is on screen, at the table's real height: from then on things travel. */
   const mounted = useRef(false);
   let now = kept;
   if (kept.model !== model || kept.layout !== layout || kept.land !== land) {
     const before = kept.model && kept.layout ? kept : null;
-    const going = before ? leaving(before.model!, before.layout!, model, state, p.homeOf) : [];
+    const going = before ? leaving(before.model!, before.layout!, model, before.state, state, p.homeOf) : [];
     const ms = !layout ? COMBAT_TIMES.close : !before ? (blow?.blow.wait ? COMBAT_TIMES.fold : COMBAT_TIMES.open) : before.layout!.geo.fold !== layout.geo.fold ? (p.quick && before.layout!.geo.fold ? COMBAT_TIMES.unfoldLift : COMBAT_TIMES.fold) : before.layout!.geo.lane !== layout.geo.lane ? COMBAT_TIMES.grow : COMBAT_TIMES.settle;
     // (Cards still walking home go on, unless they were called back.)
     const back = new Set([...(model?.cards.values() ?? [])].flatMap((c) => c.iids));
@@ -144,7 +144,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       else { going.push({ key: land.iid, role: 'attacker', iids: [land.iid], mine: true, spot: { x: land.box.x, y: land.box.y, w: land.box.width }, home: p.homeOf(land.iid) }); from0(land.iid); }
     }
     const fresh = new Set(going.map((g) => g.key));
-    now = { model, layout, land, from, frame: layout ?? kept.frame, ms, n: kept.n + 1, going: [...(layout ? kept.going.filter((g) => !fresh.has(g.key) && !g.iids.some((x) => back.has(x))) : []), ...going] };
+    now = { state, model, layout, land, from, frame: layout ?? kept.frame, ms, n: kept.n + 1, going: [...(layout ? kept.going.filter((g) => !fresh.has(g.key) && !g.iids.some((x) => back.has(x))) : []), ...going] };
     setKept(now);
   }
   motions.still = reduce || !mounted.current;
@@ -322,7 +322,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       </View>
     ), { w: width - 24, z: 45 }));
     else if (!geo.fold && m.kind === 'defend' && !m.input.foes?.length && m.choosing !== null) things.push(label('wait', width / 2, l.note.y + 8, <Text style={styles.wait} testID="stage-wait">{tw('stage.choosesAttackers', { name: state.players[m.choosing].name })}</Text>, { w: width - 24 }));
-    things.push(label('track', l.track.x, l.track.y, <Track step={m.step} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
+    things.push(label('track', l.track.x, l.track.y, <Track step={m.step} ending={m.ending} who={m.choosing === null ? null : state.players[m.choosing].name} />, { w: width - 16, z: 25 }));
     things.push(
       <Label key="whole" x={12} y={9} w={0} z={26} touch><Pressable onPress={() => p.onWhole?.()} hitSlop={{ top: 8, bottom: 6, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={tw('stage.wholeA11y')} accessibilityState={{ selected: !!p.whole }} testID="whole-table"><Text style={[styles.whole, p.whole && styles.wholeOn]}>{tw('stage.whole')}</Text></Pressable></Label>,
     );
@@ -341,12 +341,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   // (The same key and the same tree as when it stood there: it walks on from where it is, its picture is not asked for
   // again, and one that attacked turns on the way, to lie as it does on the board.)
   for (const g of going) {
-    const card = state.cards[g.key];
+    const card = state.cards[g.key] ?? g.was;
     if (!card || m?.cards.has(g.key)) continue;
     const to = g.home ?? { x: g.spot.x, y: g.spot.y, width: g.spot.w };
     if (!g.home && g.role !== 'picture') things.push(skull(g.key, g.spot, true));
     // (Theirs melt into their boards, which come up meanwhile: at the close, and when the lane folds.)
-    things.push(<Standing key={`c:${g.key}:${now.from.get(g.key)?.n ?? 0}`} iid={g.key} role={g.role} aim={g.mine && g.role !== 'picture'} turned={g.role !== 'picture' && !!g.home && !!card.tapped} tapped={g.role === 'picture' && !!card.tapped} kws={kwsOf(g.key)} x={to.x} y={to.y} scale={to.width / base} opacity={g.home && (g.mine || (open && !geo.fold)) ? 1 : 0} z={7} base={base} from={{ x: g.spot.x, y: g.spot.y, scale: g.spot.w / base, opacity: 1 }} card={card} def={shownDef(state, card)} pt={p.ptFor?.(g.key) ?? null} count={g.iids.length} touch={false} onTap={p.onCard} onRead={p.onRead} name="" />);
+    things.push(<Standing key={`c:${g.key}:${now.from.get(g.key)?.n ?? 0}`} iid={g.key} role={g.role} aim={g.mine && g.role !== 'picture'} turned={g.role !== 'picture' && !!g.home && !!card.tapped} tapped={g.role === 'picture' && !!card.tapped} kws={kwsOf(g.key)} x={to.x} y={to.y} scale={to.width / base} opacity={g.home && (g.mine || (open && !geo.fold)) ? 1 : 0} z={7} base={base} from={{ x: g.spot.x, y: g.spot.y, scale: g.spot.w / base, opacity: 1 }} card={card} def={g.def ?? shownDef(state, card)} pt={p.ptFor?.(g.key) ?? null} count={g.iids.length} touch={false} onTap={p.onCard} onRead={p.onRead} name="" />);
   }
 
   return (
@@ -419,10 +419,10 @@ export const LightCard = memo(function LightCard({ card, def, pt, kws, width, co
   );
 }, drawnAlike);
 
-/** Attackers › Blockers › Damage: the one it is in gold, with who is choosing; those behind dim. */
-const Track = memo(function Track({ step, who }: { step: 0 | 1 | 2; who: string | null }) {
+/** Attackers › Blockers › Damage: the one it is in gold, with who is choosing; those behind dim. `ending`: its last word is the end of combat step's. */
+const Track = memo(function Track({ step, who, ending }: { step: 0 | 1 | 2; who: string | null; ending?: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const names = [tw('stage.attackers'), tw('stage.blockers'), tw('stage.damage')];
+  const names = [tw('stage.attackers'), tw('stage.blockers'), tw(ending ? 'step.end_of_combat' : 'stage.damage')];
   return (
     <View style={styles.track} accessible accessibilityRole="text" accessibilityLabel={`${tw('stage.stepA11y', { n: step + 1, step: names[step] })}${who ? `. ${tw('stage.chooses', { name: who })}` : ''}`} testID="step-track">
       {names.map((n, i) => (
