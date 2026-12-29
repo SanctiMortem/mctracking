@@ -31,6 +31,15 @@ export async function show(k) {
     await ev('__clock.go()'); await sleep(900); await ev('window.__still=true'); return zero !== null;
   };
   const before = async (name) => { const x = await look(`${name}, before it happens`); keep(`${name}-before`, await grab()); await crops(`${name}-before`, x); };
+  /** The same moment on any version, the card at the same place: 160 x 200 points about it. */
+  if (k.want('marks')) {
+    for (const [name, n, l] of [['strike', 'Lightning Strike', ['Mountain', 'Mountain']], ['bounce', 'Unsummon', ['Island']], ['murder', 'Murder', ['Swamp', 'Swamp', 'Swamp']]]) {
+      say(`== marks ${name}`); await start('sh'); await sleep(500); await on(); await cast(n, l, [[0, 'Centaur Courser']]); await look(`${name}, before it happens`); keep(`mark-${name}-whole`, await grab());
+      const c = await ev(`(()=>{const e=document.querySelector('[data-testid^="show-hit-"]');if(!e)return null;const b=e.getBoundingClientRect(),m=e.querySelector('[data-testid^="show-mark-"]'),svg=[...document.querySelectorAll('[data-testid="board-show"] svg')].map((x)=>x.closest('[data-testid]')?.dataset.testid);return{x:b.x,y:b.y,w:b.width,h:b.height,edge:m?[...m.querySelectorAll('g')].map((g)=>g.getAttribute('fill')+' '+g.getAttribute('stroke')+' '+g.getAttribute('stroke-width')):null,drawings:[...new Set(svg)]}})()`);
+      say('  THE CARD', JSON.stringify(c)); if (c) keep(`mark-${name}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: c.x + c.w / 2 - 80, y: c.y + c.h / 2 - 100, width: 160, height: 200, scale: 4 } })).data);
+    }
+  }
+  if (!k.want('show')) return;
   if (height > 500) {
     for (const [name, n, l, at] of [['murder', 'Murder', ['Swamp', 'Swamp', 'Swamp'], [[0, 'Grizzly Bears']]], ['bounce', 'Unsummon', ['Island'], [[0, 'Serra Angel']]], ['bolt', 'Lightning Strike', ['Mountain', 'Mountain'], [[0, 'Centaur Courser']]], ['edict', 'Diabolic Edict', ['Swamp', 'Swamp'], [0]], ['fight', 'Prey Upon', ['Forest'], [[1, 'Colossal Dreadmaw'], [0, 'Grizzly Bears']]]]) {
       say(`== ${name}`); await start('sh'); await sleep(500); await on(); await cast(n, l, at); await before(name); if (name === 'edict') { await ev('window.__still=false'); } await happens(name);

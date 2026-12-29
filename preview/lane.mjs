@@ -682,7 +682,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await burst('blow', () => button('Next step'));
     }
   }
-  if (want('show')) await show({ width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
+  if (want('show') || (want('marks') && height > 500)) await show({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
   if (want('bar') || want('steps') || want('pile')) {
     const BAR = `(()=>{const n=(x)=>Math.round(x*10)/10,B=document.querySelector('[data-testid="bottom-bar"]'),b=B.getBoundingClientRect(),W=innerWidth,pile=document.querySelector('[data-testid="pile-bar"]');
