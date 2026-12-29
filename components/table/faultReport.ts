@@ -6,6 +6,7 @@
  * - what the player pointed at (a log line, a card, a spell, a question), a plain reason and an optional note;
  * - the table AS THIS SEAT SEES IT (the board gets a view, game/view.ts: no other hand, no library, nobody's order), without
  *   picture addresses, and the last lines of the log as this seat read them;
+ * - how the card pictures came or didn't, in numbers (pictureRoads.ts);
  * - where the whole game is, for whoever replays it:
  *   - a game against the computer: the id of its log on this phone (soloLog.ts), which gets a note at this very step and is
  *     what is shared: decks, deal, every action and seed (rules/scripts/replay-solo-log.ts);
@@ -16,6 +17,7 @@
 import type { TableState } from '@/game';
 import type { LogLine } from '@/hooks/useGoldfish';
 
+import { pictureHealth } from './pictureRoads';
 import type { SoloRecorder } from './soloLog';
 import { bare } from './soloLogFormat';
 
@@ -111,6 +113,7 @@ function appInfo(): Record<string, string> {
     out.os = `${Platform.OS} ${Platform.Version ?? ''}`.trim();
   } catch { /* unknown */ }
   /* eslint-enable @typescript-eslint/no-require-imports */
+  out.pictures = pictureHealth();
   return out;
 }
 

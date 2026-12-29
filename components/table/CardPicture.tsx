@@ -4,22 +4,22 @@
  * counters of a permanent then lay over an empty table.
  *
  * One the phone has kept appears by itself: `words` show only once it has kept us waiting a moment, and the picture fades
- * in over them. One that failed, or of which nothing is heard, is asked for again (pictures.ts knows what came).
+ * in over them. One that failed, or of which nothing is heard, is asked for again (pictures.ts knows what came,
+ * pictureRoads.ts when and by which way).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Image, StyleSheet, type ImageStyle, type StyleProp } from 'react-native';
 
 import { imageSource } from '@/components/ui/imageSource';
 
+import { askAgain, forgetFile, hasFile, theOtherWay, wayOf, type Tile, type Way } from './pictureRoads';
 import { came, hasCome, heard, largeOf, lastHeard, wanting } from './pictures';
 
 /** A picture from the phone's own cache is there well before this. */
 export const WORDS_AFTER_MS = 200;
 export const FADE_MS = 160;
-/** How long after a failure it is asked for again; the last one from then on. */
-const AGAIN_MS = [1500, 5000, 15_000, 45_000, 120_000];
 /** Nothing heard of any picture for this long: it is stuck, not waiting its turn. */
-const SILENT_MS = 20_000;
+export const SILENT_MS = 12_000;
 /** …or nothing of this one, whatever the others do. */
 const STUCK_MS = 90_000;
 
@@ -64,9 +64,9 @@ function Pictures({ small, normal, sharp, full, style, words }: Props) {
  * What a try asks for. The first: the picture. After a failure: the same one past what was kept of it, and the other
  * size every second time, or at once when that one is here. One that came before is still kept: asked for as ever.
  */
-function ask(uri: string, other: string | null, tries: number) {
+function ask(uri: string, other: string | null, tries: number, lostOn: Way | undefined) {
   const from = tries && other && !hasCome(uri) && (hasCome(other) || tries % 2 === 0) ? other : uri;
-  return { from, source: tries && !hasCome(from) ? { ...imageSource(from), cache: 'reload' as const } : imageSource(from) };
+  return { from, way: hasFile(from) ? 'other' as const : tries || !hasCome(from) ? wayOf(lostOn) : 'system' as const, source: tries && !hasCome(from) ? { ...imageSource(from), cache: 'reload' as const } : imageSource(from) };
 }
 
 function Picture({ uri, other, style, words }: { uri: string; other: string | null; style: StyleProp<ImageStyle>; words?: () => ReactNode }) {
@@ -77,8 +77,14 @@ function Picture({ uri, other, style, words }: { uri: string; other: string | nu
   const shown = useRef(new Animated.Value(1)).current;
   /** When something of this one last came. */
   const mine = useRef(0);
+  const tile = useRef<Tile>({ bad: 0, woken: 0 }).current;
+  /** Why it is lost, for the queue. */
+  const lost = useRef<{ why: 'failed' | 'silent'; code?: number }>({ why: 'failed' });
+  /** Fetched the other way: where it lies. */
+  const [file, setFile] = useState<{ uri: string } | null>(null);
   // Decided once a try: a picture that comes meanwhile must not change what this one is asking for.
-  const { from, source } = useMemo(() => ask(uri, other, tries), [uri, other, tries]);
+  const { from, way, source } = useMemo(() => ask(uri, other, tries, tile.lostOn), [uri, other, tries, tile]);
+  const lose = (why: 'failed' | 'silent', code?: number) => { lost.current = { why, code }; tile.lostOn = way; setFile(null); setNow('failed'); };
 
   useEffect(() => {
     if (now !== 'coming') return;
@@ -98,10 +104,19 @@ function Picture({ uri, other, style, words }: { uri: string; other: string | nu
     return () => clearTimeout(t);
   }, [now, said, shown]);
   useEffect(() => {
-    if (now === 'there') return;
+    if (now === 'failed') return askAgain(tile, lost.current.why, lost.current.code, () => { setTries((n) => n + 1); setNow('coming'); });
+  }, [now, tile]);
+  useEffect(() => {
+    if (now !== 'coming' || way !== 'other') return;
+    let gone = false;
+    theOtherWay(from).then((uri) => { if (!gone) setFile({ uri }); }, (e: Error) => {
+      if (!gone) lose(e.message === 'silent' ? 'silent' : 'failed', Number(/status:? (\d{3})/.exec(e.message)?.[1]) || undefined);
+    });
+    return () => { gone = true; };
+  }, [now, way, from]);
+  useEffect(() => {
+    if (now !== 'coming' || way === 'other') return;
     let t: ReturnType<typeof setTimeout>;
-    const again = () => { setTries((n) => n + 1); setNow('coming'); };
-    if (now === 'failed') { t = setTimeout(again, AGAIN_MS[Math.min(tries, AGAIN_MS.length - 1)]); return () => clearTimeout(t); }
     let start = Date.now();
     const wait = (ms: number) => {
       const due = Date.now() + ms;
@@ -110,28 +125,29 @@ function Picture({ uri, other, style, words }: { uri: string; other: string | nu
         // (The app slept: the wait counts from now.)
         if (at - due > 5000) { start = at; wait(SILENT_MS); return; }
         const own = at - Math.max(start, mine.current), any = at - Math.max(start, lastHeard());
-        if (any >= SILENT_MS || own >= STUCK_MS) again();
+        if (any >= SILENT_MS || own >= STUCK_MS) lose('silent');
         else wait(Math.min(SILENT_MS - any, STUCK_MS - own));
       }, ms);
     };
     wait(SILENT_MS);
     return () => clearTimeout(t);
-  }, [now, tries]);
+  }, [now, tries, way]);
 
   return (
     <>
       {said && words ? words() : null}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} pointerEvents="none">
-        <Image
+        {/* (None while it is lost: a request that is stuck holds one of the system's four places.) */}
+        {now === 'failed' || (way === 'other' && !file) ? null : <Image
           key={tries}
-          source={source}
+          source={way === 'other' ? file! : source}
           style={style}
           resizeMode="cover"
           fadeDuration={0}
           onProgress={() => { mine.current = Date.now(); heard(); }}
-          onLoad={() => { came(from); setNow('there'); }}
-          onError={() => setNow('failed')}
-        />
+          onLoad={() => { tile.bad = tile.woken = 0; came(from, way); setNow('there'); }}
+          onError={(e) => { if (way === 'other') forgetFile(from); lose('failed', (e.nativeEvent as { responseCode?: number })?.responseCode); }}
+        />}
       </Animated.View>
     </>
   );

@@ -36,6 +36,8 @@ export function faceOf(def: CardDef | undefined, faceIndex: number) {
     name: face?.name ?? def?.name ?? '?',
     typeLine: face?.typeLine ?? def?.typeLine ?? null,
     oracleText: face?.oracleText ?? def?.oracleText ?? null,
+    // (A back face without a cost of its own has none: not the front's.)
+    manaCost: face?.manaCost ?? (faceIndex ? null : def?.manaCost) ?? null,
     imageNormal: face?.imageNormal ?? def?.imageNormal ?? null,
     imageSmall: face?.imageSmall ?? def?.imageSmall ?? null,
   };
@@ -110,7 +112,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, full
   const faceDown = !!card?.faceDown && !peek;
   // Face down (708): the card back, with what everyone can see on it: its 2/2 (and counters, pumps),
   // keywords such as ward, combat; never its name.
-  const face = faceDown ? { ...faceOf(undefined, 0), name: tw('onCard.faceDown'), typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
+  const face = faceDown ? { ...faceOf(undefined, 0), name: tw('onCard.faceDown'), typeLine: null, oracleText: null, manaCost: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
   // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
   const pt = given !== undefined ? given : card && !faceDown ? cardPt(def, card) : null;
   const tone = pt ? ptTone(pt) : 'same';
@@ -135,6 +137,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, full
       <Text style={[styles.textName, { fontSize: Math.max(7, width * 0.12) }]} numberOfLines={3}>
         {face.name}
       </Text>
+      {face.manaCost ? <ManaText style={[styles.textType, { fontSize: Math.max(7, width * 0.1) }]} numberOfLines={2}>{face.manaCost}</ManaText> : null}
       {width > 90 && face.typeLine ? (
         <Text style={[styles.textType, { fontSize: width * 0.07 }]} numberOfLines={2}>
           {face.typeLine}
