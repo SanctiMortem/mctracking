@@ -56,5 +56,24 @@
     "rule": "509.1, 510.1b"
    }
   ]
+ },
+ {
+  "id": "R11-019",
+  "status": "ok",
+  "setup": "Two seats, turn 8, your turn. You: Lab Ox (2/4). Opp: Yarus, a face-down Lab Bear, both untapped.",
+  "play": [
+   "You attack Opp with the Ox; Opp is asked for their blocks.",
+   "While that question is open Opp puts the face-down Bear into the graveyard by hand; Yarus brings it back face up; Opp blocks with it."
+  ],
+  "expect": [
+   {
+    "what": "The Bear left the question's choices by hand; what that put on the stack resolves first, and Opp is then asked for blocks with the Bear that came back offered",
+    "rule": "117.5, 603.3, 509.1a, 400.7"
+   },
+   {
+    "what": "The Bear, back face up, blocks the Ox: no damage gets through, and the Bear dies",
+    "rule": "509.1h, 510.1c"
+   }
+  ]
  }
 ]

@@ -70,7 +70,7 @@ import { exilersOf, applyTableEvents, detectAndRemember, enchantsPlayer, happene
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
-import { activationKey, activationProblem, activationsThisTurn, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
+import { activationKey, activationProblem, activationsThisTurn, hasFlash, questionFirst, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
 import { couldAnswer, type AnswerOptions } from './couldAnswer';
 import { needsCombat } from './needsCombat';
@@ -3901,7 +3901,7 @@ class Live {
     const card = this.table.cards[iid];
     if (!card || !card.faceDown || this.zoneOf(iid) !== 'battlefield') throw new Error("That isn't a face-down permanent");
     if (card.controller !== seat) throw new Error('Only its controller can turn it face up');
-    if (this.snap.pending) throw new Error('Answer the question first');
+    if (this.snap.pending) throw new Error(questionFirst(this.snap.pending, seat));
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
     const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
     if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise, and it isn't a creature card that was manifested or cloaked (702.37e, 701.40b)`);
@@ -3935,7 +3935,7 @@ class Live {
     const halves = halvesOf(def);
     if (!card || !halves || layoutOf(def) !== 'room' || this.zoneOf(iid) !== 'battlefield' || card.faceDown) throw new Error("That isn't a Room on the battlefield");
     if (card.controller !== seat) throw new Error('Only its controller can unlock a door');
-    if (this.snap.pending) throw new Error('Answer the question first');
+    if (this.snap.pending) throw new Error(questionFirst(this.snap.pending, seat));
     const main = this.table.step === undefined || this.table.step === 'main1' || this.table.step === 'main2';
     if (this.stack.priority !== seat || this.table.activeSeat !== seat || !main || this.stack.items.length || this.stack.pendingTriggers.length) throw new Error('Unlock a door in a main phase of your turn, with priority and an empty stack (709.5e)');
     const locked = [0, 1].filter((d) => card.chosen?.[`door${d}`] !== '1');
@@ -4668,6 +4668,8 @@ class Live {
     // (A game saved at the "Deal combat damage" button, which nobody is asked any more: there is nothing in it to answer.)
     const button = p.kind === 'combat' && /^combat(Damage|First)$/.test(p.ask?.key ?? '');
     const given = answer === WITHDRAWN || button ? p.answers : [...p.answers, answer];
+    // (A game saved while such a question stood over a stack: it goes on from here.)
+    if (p.kind === 'combat' && (this.stack.items.length || this.stack.pendingTriggers.length)) { this.withdrawCombat(); return; }
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
       this.unchecked = [...(p.unchecked ?? [])];
@@ -5731,7 +5733,11 @@ class Live {
    */
   reaskCombat() {
     const p = this.snap.pending;
-    if (!p || p.kind !== 'combat' || this.stack.items.length || this.stack.pendingTriggers.length || !canAdvance(this.table, this.stack)) return;
+    if (!p || p.kind !== 'combat') return;
+    // 117.5, 603.3: what the change put on the stack resolves before the declaration or the damage. The question is taken back until
+    // then (left open it could be neither answered nor passed, and offered what had gone); the step's end asks it anew.
+    if (this.stack.items.length || this.stack.pendingTriggers.length) { this.withdrawCombat(); return; }
+    if (!canAdvance(this.table, this.stack)) return;
     const kept = { snap: this.snap, table: this.table, stack: this.stack };
     try {
       this.snap = { ...this.snap, private: {} };
@@ -5742,6 +5748,12 @@ class Live {
       // It couldn't be asked again: the question stays as it was.
       this.snap = kept.snap; this.table = kept.table; this.stack = kept.stack;
     }
+  }
+
+  /** The open attack, block or damage question is taken back, nothing of it kept: it is asked again as the step ends (`nextStep`). */
+  private withdrawCombat() {
+    this.snap = { ...this.snap, private: {} };
+    delete this.snap.pending;
   }
 
   /** The attack and block answers being replayed into the step that's starting (Pending 'combat'). */
@@ -6480,7 +6492,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (!table.players[action.seat] || typeof action.skip !== 'boolean') return { events: [], error: 'No such setting' };
     return { events: [{ type: 'rules', seat: action.seat, state: withSkipAsks(current, action.seat, action.skip) as unknown as NonNullable<TableState['rules']> }] };
   }
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !(isSetting(action) && current.pending.kind === 'combat')) return { events: [], error: questionFirst(current.pending, 'seat' in action ? action.seat : undefined) };
   const r = runStep(table, action, behaviourOf, [], current, rng);
   return current?.pending && (action.kind === 'manual' || action.kind === 'by_hand') ? askedOnTheTableNow(table, r, behaviourOf, rng) : r;
 }

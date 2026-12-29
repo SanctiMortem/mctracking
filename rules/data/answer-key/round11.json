@@ -82,5 +82,8 @@
  {"id": "R11-018", "facts": [
   {"what":"Nothing of Opp's could block as the step began, so no blocks are asked; priority comes to Opp in the declare blockers step","rule":"509.1a, 509.4","checks":[{"asked":1,"text":"block with which creatures","n":0},{"step":"declare_blockers","active":0,"priority":1,"at":"blockers step"}]},
   {"what":"A creature that comes back in the declare blockers step is too late to block: the Ox deals its 2 to Opp (40, 1 from High Market)","rule":"509.1, 510.1b","checks":[{"player":1,"life":39,"at":"back"},{"card":"Lab Bear","of":1,"at":"back","is":{"tapped":false}}]}
- ]}
+ ]},
+ {"id": "R11-019", "facts": [
+  {"what": "The Bear left the question's choices by hand; what that put on the stack resolves first, and Opp is then asked for blocks with the Bear that came back offered", "rule": "117.5, 603.3, 509.1a, 400.7", "checks": [{"asked": 1, "text": "block with which creatures", "offers": ["Lab Bear"], "n": 2}]},
+  {"what": "The Bear, back face up, blocks the Ox: no damage gets through, and the Bear dies", "rule": "509.1h, 510.1c", "checks": [{"player": 1, "life": 40, "at": "damage"}, {"player": 1, "graveyard": 1, "at": "damage"}]}]}
 ]

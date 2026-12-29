@@ -2139,6 +2139,8 @@
       "ontoStack": "onto the stack",
       "special": "happens at once",
       "question": "Answer the open question first",
+      "blocksFirst": "Choose your blocks first, or declare none. You can respond after.",
+      "attackersFirst": "Choose your attackers first, or attack with nobody. You can respond after.",
       "priority": "Wait for your turn to act",
       "yourTurn": "Only on your turn",
       "mainPhase": "Only in a main phase",

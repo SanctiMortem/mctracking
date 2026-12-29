@@ -34,6 +34,17 @@ export type TimedAction =
   | { kind: 'land' }
   | { kind: 'activate'; index: number; face?: number };
 
+/**
+ * Why nothing else is done while a question stands, in words that say what to do. During a declaration nobody has priority
+ * (508.1, 509.1; it comes right after, 508.2, 509.2), so the player whose declaration it is is told to make it, or declare nothing.
+ */
+export function questionFirst(pending: unknown, seat?: SeatId): string {
+  const p = pending as { kind?: string; seat?: SeatId; ask?: { key?: string } } | undefined;
+  const key = p?.kind === 'combat' && p.seat === seat ? p.ask?.key ?? '' : '';
+  return key.startsWith('block') ? 'Choose your blocks first, or declare none; you can respond after'
+    : key.startsWith('attack') ? 'Choose your attackers first, or attack with nobody; you can respond after' : 'Answer the question first';
+}
+
 export interface TimingState {
   stack: StackState;
   pending?: unknown;
@@ -243,7 +254,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   // 605.1 with 602.5d: a timing restriction written on a mana ability ("activate only as a sorcery") still applies.
   if (ability?.kind === 'activated' && ability.isManaAbility && ability.timing === 'sorcery' && (seat !== table.activeSeat || !isMain(step) || rules.stack.items.length > 0 || rules.stack.pendingTriggers.length > 0)) return 'Activate only as a sorcery: your main phase, with the stack empty (602.5d)';
   if (ability?.kind === 'activated' && ability.isManaAbility) return null; // 605.3a: the player's word
-  if (rules.pending) return 'Answer the question first';
+  if (rules.pending) return questionFirst(rules.pending, seat);
   if (step === 'untap') return 'Nobody gets priority in the untap step (502.4)';
   if (step === 'cleanup' && !rules.cleanupAgain) return 'Nobody gets priority in the cleanup step (514.3)';
   if (rules.stack.priority !== seat) return 'Wait until you have priority (117)';

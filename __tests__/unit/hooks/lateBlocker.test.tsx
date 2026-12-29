@@ -7,6 +7,7 @@
  */
 jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
 
+import { hintWords } from '@/components/table/actionWords';
 import { tableEvent } from '@/components/table/eventWords';
 import { laneNote, laneWords } from '@/components/table/laneWords';
 import { stageModel } from '@/components/table/stageModel';
@@ -90,4 +91,54 @@ describe.each([['against the computer', true], ['at a table', false]])('%s', (_n
     expect(g.t.cards[bear]).toMatchObject({ tapped: false });
     expect(phone().note).toEqual({ why: 'Blocks were declared as this step began.', next: 'Next: combat damage.' });
   });
+});
+
+/**
+ * Acting while the declaration itself is being asked: nobody has priority then (508.1, 509.1). A mana row or an ability is refused with
+ * what to do; a move by hand happens, and what it triggers resolves before the question is asked again (117.5, 603.3). It used
+ * to stand over the stack: "Finish the stack first" to every answer, "Answer the question first" to every pass.
+ */
+describe.each([['against the computer', true], ['at a table', false]])('the question is open, %s', (_n, solo) => {
+  const open = () => { const x = attacked(solo, false); x.pass(); expect(x.g.question).toMatchObject({ seat: 1, text: expect.stringMatching(/block with/) }); return x; };
+
+  it.each([['its mana', 0], ['its ability', 1]])('High Market, %s: refused, told what to do, and still asked', async (_w, index) => {
+    const { g, bear } = open();
+    const r = g.refusal(1, { kind: 'activate', seat: 1, iid: g.field(1, MARKET), index });
+    expect(hintWords(r!)).toBe('Choose your blocks first, or declare none. You can respond after.');
+    await i18n.changeLanguage('es');
+    expect(hintWords(r!)).toBe('Primero elige tus bloqueos, o no declares ninguno. Después puedes responder.');
+    expect((g.question as { among: string[] }).among).toContain(bear);
+  });
+
+  it.each([['sacrificed', { how: 'sacrifice' as const }], ['moved to the graveyard', {}]])('the face-down creature %s by hand: it comes back first, then blocks are asked with it', (_w, extra) => {
+    const { g, bear, pass } = open();
+    g.manual(1, [{ type: 'move', seat: 1, iids: [bear], to: 'graveyard', ...extra }]);
+    for (let i = 0; i < 8 && g.snap.stack.items.length; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
+    expect([g.t.step, g.t.cards[bear].faceDown ?? false, g.t.players[1].zones.battlefield.includes(bear)]).toEqual(['declare_attackers', false, true]);
+    pass();
+    expect((g.question as { among: string[] }).among).toContain(bear);
+    g.answer([bear]);
+    expect(g.t.players[1].life).toBe(40);
+  });
+
+  it('a creature that just leaves by hand: asked again without it', () => {
+    const { g, bear } = open();
+    g.manual(1, [{ type: 'move', seat: 1, iids: [bear], to: 'exile' }]);
+    expect((g.question as { among: string[] }).among).toEqual([g.field(1, YARUS)]);
+  });
+});
+
+it('your own attackers question: the same, refused with what to do, and asked again after what a move by hand triggers', () => {
+  const g = new JudgeTable(CARDS, [{ battlefield: [MARKET, YARUS, 'Bear'], hand: ['Forest'] }, { battlefield: ['Ox'], hand: ['Forest'] }]);
+  const bear = g.field(0, 'Bear');
+  g.manual(0, [{ type: 'flip', seat: 0, iid: bear, faceDown: true }]);
+  const on = () => { for (let i = 0; i < 12 && !(g.question && / attack /.test(g.question.text)); i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); };
+  on();
+  expect(hintWords(g.refusal(0, { kind: 'activate', seat: 0, iid: g.field(0, MARKET), index: 1 })!)).toBe('Choose your attackers first, or attack with nobody. You can respond after.');
+  g.manual(0, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard' }]);
+  on();
+  expect(g.t.step).toBe('beginning_of_combat');
+  expect(g.t.players[0].zones.battlefield).toContain(bear);
+  // Yarus gives his creatures haste: the one that came back may attack.
+  expect((g.question as { among: string[] }).among).toContain(bear);
 });
