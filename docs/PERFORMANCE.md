@@ -97,6 +97,26 @@ happens. A table game doesn't ask: the line stays open, with a small sign of lif
 - **Cost at launch.** Without an update: one request (17 KB), made by expo-updates; the bar used to make a second one. With an
   update: one check and one download; it used to be three requests and "Downloading" shown twice.
 
+## Card pictures that don't come (29 December 2026)
+
+A white card on the table is our own stand-in: the card's words on a light tile, shown while its picture is not here. Code:
+`pictureRoads.ts` (when it is asked for again, and by which way), `CardPicture.tsx`. Tests: `pictureOutage.test.tsx`.
+Simulated, 40 cards without a picture (12 for the dead connection):
+
+| What | Before | Now | Budget |
+|---|---|---|---|
+| No network for 10 s: all pictures there, after its return | 13 s | 3 s | 32 s |
+| … for 1 or 3 minutes | 8 s | 15 s (by luck of the moment, up to 32) | 32 s |
+| … for 10 minutes | 68 s (up to 120) | 15 s | 32 s; at once when the app is opened again |
+| Requests in those 10 minutes | 360 | 63 | every card once, then one in 30 s for the whole table |
+| The system's connection dead without a word, never mended | never | 16 s; the next cards at once | 16 s |
+| Requests when all goes well | one a card | the same | one a card, nothing by the other way |
+| Downloads the other way | – | 4 at once | 4 (16 at most left hanging: they can't be called off) |
+| Files kept the other way | – | 200, about 20 MB, in the cache folder | 200 |
+| Decoded pictures in memory | the system's 20 MB, and those on the screen | the same | the same |
+
+One timer for the whole table, only while a picture is missing. "This was wrong" sends how the pictures went, in numbers.
+
 ## Measuring
 
 ```
