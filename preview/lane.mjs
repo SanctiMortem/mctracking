@@ -490,7 +490,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     }
   }
   // cd8f03d3: the stop's line. Zero = the lane lets go of the blow (its marks leave), or the press at the second stop.
-  if (['t1', 't2', 'o1', 'o2', 'o3'].some(want)) {
+  if (['t1', 't2', 'o1', 'o2', 'o3', 'o4'].some(want)) {
     const M = [0, 200, 300, 320, 340, 400, 500, 600, 840];
     const LINE = `(()=>{const n=(x)=>Math.round(x*10)/10,b=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.width),n(r.height)]},e=document.querySelector('[data-testid="event-line"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return n(v)};
       const texts=e?[...e.querySelectorAll('[dir="auto"]')].filter((t)=>!t.parentElement.closest('[dir="auto"]')).map((t)=>{const g=document.createRange();g.selectNodeContents(t);const r=t.getBoundingClientRect(),rows=[...new Set([...g.getClientRects()].map((c)=>Math.round(c.y)))].length;return{t:t.innerText.replace(/\\s+/g,' '),box:[n(r.width),n(r.height)],rows,cut:t.scrollHeight-t.clientHeight>1||t.scrollWidth-t.clientWidth>1}}):null;
@@ -520,6 +520,9 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     // a30700a5: one pass after the damage ends the combat (o1); held at every chance to answer, he gets the second stop (o2); Maze of Ith, at 812 (o3).
     const quick = async (ms = 6500) => { await ev('__clock.stop()'); const t = await ev('__clock.now()'); await pass(); await ev('window.__still=false'); await ev(`__clock.to(${t + ms},__others)`); await ev('window.__still=true'); await ev('__clock.go()'); await sleep(300); };
     if (want('o1')) { await start('rc'); await sleep(900); await stop('o1-after-damage', pass, true); await stop('o1-one-pass', pass, false); }
+    // (o4: the same line with other numbers put into its text by the script: is there room for them?)
+    if (want('o4')) { await start('rc'); await sleep(900); await quick(); const was = await ev(`[...document.querySelectorAll('[data-testid="event-line"] [dir="auto"]')].map((e)=>e.innerText).find((t)=>/Reconnaissance/.test(t))`); say('  line:', was);
+      for (const [k, to] of [['13', was.replace('· 3 ', '· 13 ')], ['life3', was.replace(/33$/, '133')], ['one', was.replace(/33$/, '3')], ['13one', was.replace('· 3 ', '· 13 ').replace(/33$/, '3')]]) { await ev(`(()=>{const e=[...document.querySelectorAll('[data-testid="event-line"] [dir="auto"]')].find((e)=>/Reconnaissance/.test(e.innerText));const w=document.createTreeWalker(e,4);const n=w.nextNode();n.nodeValue=${JSON.stringify(to)};let m;while(m=w.nextNode())m.nodeValue=''})()`); await sleep(200); say(`  "${to}":`, JSON.stringify((await ev(LINE)).texts[1])); keep(`o4-text-${k}`, await grab()); } }
     if (want('o2')) { await start('rc'); await sleep(900); say('  hand raised:', await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'could'})`) ?? 'yes'); await quick(); await stop('o2-last-chance', pass, false); await stop('o2-out', pass, false); }
     if (want('o3') && height === 812) want.maze = true;
     if (want('t2') || want.maze) {
