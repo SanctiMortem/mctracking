@@ -1525,6 +1525,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       >
         <PlayerTurnRow state={state} seat={SEAT} behaviourOf={behaviourOf} />
         <SheetAction label={tw('sheets.badges')} hint={tw('sheets.badgesHint')} onPress={() => setSheet({ kind: 'badges' })} />
+        {rules && me.zones.hand.length ? <SheetAction label={tw('byHand.revealHand')} hint={tw('byHand.revealHandHint')} onPress={() => { if (rules.act({ kind: 'by_hand', seat: SEAT, events: [{ type: 'reveal', seat: SEAT, iids: [...me.zones.hand] }] })) close(); }} /> : null}
         {rules ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => setSheet({ kind: 'hand-player', seat: SEAT })} /> : null}
         {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
           <>

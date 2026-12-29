@@ -380,7 +380,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
       {seat === SEAT && (p.zones.hand.length || p.handShownTo?.length) ? (
         <>
           <SectionLabel>{tw('byHand.hand')}</SectionLabel>
-          {p.zones.hand.length ? <SheetAction label={tw('byHand.revealHand')} hint={tw('byHand.revealHandHint')} onPress={() => { if (run([{ type: 'reveal', seat: SEAT, iids: [...p.zones.hand] }])) onClose(); }} /> : null}
+          {/* ("Reveal my hand" is on your own life sheet, one tap nearer.) */}
           {/* "Show my hand to Ana": only to the players picked, until stopped; only the hand's owner can (game/validate.ts). */}
           <Text style={styles.hint}>{tw('byHand.showHandTo')}</Text>
           <ChipRow>

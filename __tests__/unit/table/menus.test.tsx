@@ -147,3 +147,49 @@ describe('the game menu', () => {
     expect(engineOn).toHaveBeenCalled();
   });
 });
+
+describe("a player's sheet", () => {
+  const ana = () => { const chip = () => screen.getByLabelText(/^Ana, 40 life, .*Show their board$/); fireEvent.press(chip()); fireEvent.press(chip()); };
+  const TOP = "Exile the top card of Ana's library";
+  /** Only the action rows and headings: the strip above them (zones, badges) is as it was. */
+  const rows = () => { const all = sheetRows(); return all.slice(all.findIndex((r) => /^(Fix this player|Look at their board)/.test(r))); };
+  test('an opponent, engine on: the fix first, no "Look at their board", exiling their top card last', async () => {
+    const p = menuPhone(table());
+    await p.settle();
+    ana();
+    expect(screen.queryByText('Look at their board')).toBeNull();
+    expect(rows()[0]).toBe('Fix this player…');
+    expect(rows()[1]).toBe('# Commander damage dealt to Ana');
+    expect(rows()[rows().length - 1]).toBe(TOP);
+    press('Fix this player…');
+    expect(screen.getByText('Fix: Ana')).toBeTruthy();
+  });
+  test('an opponent, engine off: as it was', async () => {
+    const p = menuPhone(table(), { engine: false });
+    await p.settle();
+    ana();
+    expect(rows().slice(0, 2)).toEqual(['Look at their board', '# Commander damage dealt to Ana']);
+    expect(screen.queryByText('Fix this player…')).toBeNull();
+  });
+  test('yours: Reveal my hand, one tap, nothing asked; it left the long by-hand sheet, where showing it to one player stays', async () => {
+    const p = menuPhone(table());
+    await p.settle();
+    const mine = () => fireEvent.press(screen.getByLabelText('Life 40, poison 0. Change'));
+    mine();
+    const order = sheetRows();
+    expect(order.slice(order.indexOf('Counters and effects…'))).toEqual(['Counters and effects…', 'Reveal my hand', 'Fix this player…']);
+    press('Reveal my hand');
+    expect(p.sent).toEqual([{ kind: 'by_hand', seat: 0, events: [{ type: 'reveal', seat: 0, iids: p.state().players[0].zones.hand }] }]);
+    expect(screen.queryByText('Life and poison')).toBeNull();
+    mine(); press('Fix this player…');
+    expect(screen.queryByText('Reveal my hand')).toBeNull();
+    expect(sheetRows()).toContain('Ana');
+  });
+  test('yours with an empty hand, or with the engine off: nothing to reveal', async () => {
+    const p = menuPhone(table(), { engine: false });
+    await p.settle();
+    fireEvent.press(screen.getByLabelText('Life 40, poison 0. Change'));
+    expect(sheetRows()).toContain('Counters and effects…');
+    expect(screen.queryByText('Reveal my hand')).toBeNull();
+  });
+});
