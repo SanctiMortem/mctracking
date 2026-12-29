@@ -7,7 +7,7 @@ import { autoPayment } from '../../../engine/manaSources';
 
 const n = (k: number, c: string) => Array(k).fill(c) as string[];
 const lives = (s: Stage) => s.note(`life: ${s.t.players.map((p) => `${p.name} ${p.life}`).join(', ')}`);
-const bf = (s: Stage, name: string, seat = 0) => s.t.players[seat].zones.battlefield.find((i) => s.name(i) === name || s.name(i).split(' // ').includes(name));
+const bf = (s: Stage, name: string, seat = 0) => s.onField((i) => s.name(i) === name || s.name(i).split(' // ').includes(name), seat);
 const perms = (s: Stage, name: string, seat = 0) => s.t.players[seat].zones.battlefield.filter((i) => s.name(i) === name);
 const zone = (s: Stage, z: string, seat = 0) => s.note(`${s.t.players[seat].name} ${z}: ${s.t.players[seat].zones[z].map((i) => `${s.name(i)}${s.t.cards[i].faceDown ? ' (face down)' : ''}${Object.entries(s.t.cards[i].counters).filter(([, v]) => v).map(([k, v]) => ` ${k}×${v}`).join('')}`).join(', ') || 'empty'}`);
 const chars = (s: Stage, iid: string) => { if (!iid) { s.note('(not there)'); return; } const c = s.chars(iid); const k = s.t.cards[iid]; s.note(`${s.name(iid)}: ${JSON.stringify(c)} counters ${JSON.stringify(k.counters)} damage ${k.damage ?? s.snap?.overlay?.damage?.[iid] ?? 0} tapped ${!!k.tapped} controller ${s.t.players[k.controller].name}`); };

@@ -1232,3 +1232,24 @@ describe('PC-66: double strike counts twice when it decides its blocks', () => {
     }
   });
 });
+
+describe('a card it took is not one of its own (108.3, 400.3)', () => {
+  const taken = (g: LiveTable, ...iids: string[]) => { g.t = { ...g.t, cards: { ...g.t.cards, ...Object.fromEntries(iids.map((i) => [i, { ...g.t.cards[i], owner: 1 }])) } }; return g; };
+  it('a land returned to its owner\'s hand: its own goes, not the one it took', () => {
+    for (const k of [0, 1]) {
+      const g = scene([], ['Forest', 'Forest', 'Forest'], []), lands = g.field('Forest').slice(0, 2);
+      const a = ask(taken(g, lands[k]), { kind: 'choose_objects', seat: 0, among: lands, min: 1, max: 1, text: "Return a land you control to its owner's hand" });
+      expect(a).toEqual([lands[1 - k]]);
+    }
+  });
+  it('what it may turn up from its library is guessed from its own cards', () => {
+    const finder: Ability = { kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', types: ['creature'] }, to: 'battlefield' } as unknown as Effect] };
+    const extra: Record<string, CardSpec> = { Finder: ['Creature — Elf', '', ['1', '1'], 1, '{G}'], Giant: ['Creature — Giant', '', ['9', '9'], 9, '{8}{G}'] };
+    type Inside = { attackGain(v: unknown, c: unknown, a: string): number; charsOf(v: unknown): unknown };
+    const gain = (g: LiveTable) => { const p = ai(g) as unknown as Inside, v = viewFor(g.t, 0); return p.attackGain(v, p.charsOf(v), g.field('Finder')[0]); };
+    const at = (field: string[]) => scene([], ['Forest', 'Finder', ...field], [], extra, { Finder: rec('Finder', [finder]) });
+    const mine = at(['Giant']), theirs = at(['Giant']);
+    expect(gain(taken(theirs, theirs.field('Giant')[0]))).toBe(gain(at([])));
+    expect(gain(mine)).toBeGreaterThan(gain(at([])));
+  });
+});
