@@ -113,9 +113,13 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow ? beatAt(blow.blow, blow.landed) : null;
   const folded = useMemo(() => (p.whole && p.model ? foldOf(p.model) : null), [p.whole, p.model]);
   // One opponent's part at the full width: this phone's own look at the lane, for this combat only. (Kept here: a tap
-  // on a name draws the lane again, not the table.) The damage, dealt or divided at somebody else, is seen whole.
-  const [look, setLook] = useState<number | null>(null);
-  if (look !== null && (blow || !p.model || p.model.kind !== 'attack' || !p.model.input.parts.some((q) => q.seat === look))) setLook(null);
+  // on a name draws the lane again, not the table.) Nothing happens out of sight: blocks arriving and the damage, dealt or
+  // divided at somebody else, bring everybody back. (In this very drawing: one motion with the row the blocks need.)
+  const [chosen, setLook] = useState<number | null>(null), blocksIn = !!p.model?.blocked, [blocksWere, setBlocksWere] = useState(blocksIn);
+  const over = chosen !== null && (!!blow || (blocksIn && !blocksWere) || !p.model || p.model.kind !== 'attack' || !p.model.input.parts.some((q) => q.seat === chosen));
+  const look = over ? null : chosen;
+  if (over) setLook(null);
+  if (blocksIn !== blocksWere) setBlocksWere(blocksIn);
   const elsewhere = look !== null && !!p.dividing && !!p.model?.input.parts.some((q) => q.seat !== look && q.groups.some((g) => g.fights.some((f) => p.model!.fights.get(f.key)?.attacker.iids.some((x) => p.dividing!.has(x)))));
   const widened = useMemo(() => (p.model ? wideOf(p.model, elsewhere ? null : look) : null), [p.model, look, elsewhere]);
   const model = blow?.model ?? folded ?? widened;
@@ -269,7 +273,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     if (!p.whole) for (const d of layout.names) {
       const q = d.seat === null ? null : state.players[d.seat], sent = q ? m.totals.reduce((n, t) => n + (t.part === d.seat ? t.total ?? 0 : 0), 0) : 0, on = d.seat === wide;
       things.push(label(`name:${d.seat ?? 'all'}`, d.x, d.y, (
-        <Pressable onPress={() => setLook(d.seat)} hitSlop={{ top: 6, bottom: 12 }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={q ? `${q.name}, ${tw('stage.life', { n: q.life })}${sent ? `, ${tw('stage.sentA11y', { n: sent })}` : ''}` : tw('stage.everybodyA11y')} testID={`lane-name-${d.seat ?? 'all'}`} style={({ pressed }) => [styles.name, big && styles.nameBig, { maxWidth: d.width - 4 }, on && styles.nameOn, pressed && styles.pressed]}>
+        <Pressable onPress={() => setLook(d.seat)} hitSlop={{ top: 10, bottom: 12 }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={q ? `${q.name}, ${tw('stage.life', { n: q.life })}${sent ? `, ${tw('stage.sentA11y', { n: sent })}` : ''}` : tw('stage.everybodyA11y')} testID={`lane-name-${d.seat ?? 'all'}`} style={({ pressed }) => [styles.name, big && styles.nameBig, { maxWidth: d.width - 4 }, on && styles.nameOn, pressed && styles.pressed]}>
           <Text style={[styles.nameWho, big && styles.nameWhoBig, on && styles.nameWhoOn]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{q ? q.name : tw('stage.everybody')}</Text>
           {q ? <Text style={[styles.nameLife, big && styles.nameLifeBig]} maxFontSizeMultiplier={1.15}>{q.life}</Text> : null}
           {sent ? <Text style={[styles.nameSent, big && styles.nameSentBig]} maxFontSizeMultiplier={1.15} testID={`lane-sent-${d.seat}`}>{sent}</Text> : null}

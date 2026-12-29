@@ -187,7 +187,7 @@ it('declared while wide, folded and back, blocks while wide, the screen opened a
   expect(screen.queryByTestId('lane-name-1')).toBeNull();
   fireEvent.press(screen.getByTestId('whole-table'));
   expect(wideNow()).toBe(1);
-  // Ana blocks the first with two of hers: they stand in front of it, wide; and its damage is divided there.
+  // Ana blocks the first with two of hers: everybody is there again, whoever blocks; and its damage is divided.
   const name = (id: string) => p.t.t.defs[p.t.t.cards[id].defId].name;
   for (let i = 0; i < 12 && snapOf(p).pending?.seat !== ME; i++) {
     const q = snapOf(p).pending;
@@ -199,6 +199,11 @@ it('declared while wide, folded and back, blocks while wide, the screen opened a
   }
   const foes = (p.shown.rules as unknown as RulesSnapshot).overlay.combat!.attackers.find((x) => x.iid === a)!.blockedBy;
   expect(foes).toHaveLength(2);
+  expect(wideNow()).toBeNull();
+  expect(at(c).opacity ?? 1).toBe(1);
+  // A tap on her side again: read wide, blockers and all.
+  await pass(1000);
+  fireEvent.press(screen.getByTestId('lane-side-1'));
   expect(wideNow()).toBe(1);
   for (const f of foes) {
     expect(at(f).opacity ?? 1).toBe(1);

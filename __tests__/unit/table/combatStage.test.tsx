@@ -299,3 +299,18 @@ it('a picture tapped with nothing lifted widens its side; the next combat begins
   expect(screen.queryByTestId('lane-name-all')).toBeNull();
   expect(screen.getByTestId('lane-place-p1')).toBeTruthy();
 });
+
+it('blocks arriving bring everybody back in the one motion that grows the lane its row', () => {
+  const blocked = (m: StageModel): StageModel => ({ ...m, step: 1, picking: null, blocked: true, input: { ...m.input, two: true, sent: true } });
+  const { rerender } = render(el(model([ids[0][0]], null)));
+  act(() => { jest.advanceTimersByTime(1000); });
+  fireEvent.press(screen.getByTestId('lane-side-1'));
+  expect(screen.getByTestId('lane-name-all')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(1000); });
+  rerender(el(blocked(model([ids[0][0]], null))));
+  expect(screen.queryByTestId('lane-name-all')).toBeNull();
+  // Read again, and it stays: only their arrival brings it back.
+  fireEvent.press(screen.getByTestId('lane-side-2'));
+  rerender(el(blocked(model([ids[0][0]], null))));
+  expect(screen.getByTestId('lane-name-2').props.accessibilityState.selected).toBe(true);
+});
