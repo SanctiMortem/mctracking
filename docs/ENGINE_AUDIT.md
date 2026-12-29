@@ -55,6 +55,8 @@ The 11, each looked at:
 - **1 was a card seen by right after a shuffle** (R9-045, chance): turned over for all, or drawn by its own player. Other random numbers put other cards there.
 - **1 is a miracle** (R8c-006). That its player is asked "a choice" does tell the others that a miracle was drawn. The owner chose to keep this (docs/ENGINE_SECRETS.md), so it is listed and doesn't fail the gate.
 
+The 300 games with the same checks (fd95f839) had 26 such lines in 17 games, every one traced: 16 the numbers of Wheel of Misfortune, 8 the order in which blockers were tapped (public, 509.1), 2 what lay on top after a shuffle and was seen by right. No leak.
+
 After the check was mended, only the scenes that had been flagged were played again, not the four rounds: the change only leaves things out. What is left is R8c-006. This is today's engine: on the engines that were measured only the order of a library was checked (the table above).
 
 **The 0.8% stands as the rate of wrong results the judges found.** It says nothing about leaks.
