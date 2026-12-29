@@ -143,16 +143,17 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('hand-fan')).toBeLessThan(at('hand-row'));
     expect(screen.getByLabelText('Close your hand')).toBeTruthy();
     expect(screen.getByText('Tap a card to lift it')).toBeTruthy();
-    // A lifted card: Cast, Discard and More in the bar; End turn gives way, Next step stays.
+    // A lifted card: Cast and More in the bar (a discard by hand is in More); End turn gives way, Next step stays.
     const card = screen.getAllByTestId(/^fan-/)[0];
     fireEvent.press(card);
     expect(at('bottom-bar')).toBeLessThan(at('hand-card-buttons'));
-    expect(screen.getByLabelText('Discard')).toBeTruthy();
+    expect(screen.queryByLabelText('Discard')).toBeNull();
     expect(screen.getByLabelText('More for this card')).toBeTruthy();
     expect(screen.queryByLabelText('End turn')).toBeNull();
     expect(screen.getByLabelText('Next step')).toBeTruthy();
     const iid = String(card.props.testID).slice(4);
-    fireEvent.press(screen.getByLabelText('Discard'));
+    fireEvent.press(screen.getByLabelText('More for this card'));
+    fireEvent.press(screen.getByText('Discard'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
     expect(screen.getByLabelText('End turn')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Close your hand'));

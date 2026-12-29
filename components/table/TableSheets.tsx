@@ -130,6 +130,9 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
+      {/* Engine on: a discard by hand is a repair, so it is here and not beside Cast in the bar. */}
+      {zone === 'hand' && engineActions && !casting && !foreign ? <SheetAction danger label={tw('hand.discard')} onPress={() => move('graveyard')} /> : null}
+
       {(zone as string) === 'phased' && (
         <SheetAction primary label={tw('card.phaseIn')} hint={tw('sheets.phaseInHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
       )}

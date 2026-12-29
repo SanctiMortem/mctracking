@@ -14,7 +14,16 @@ jest.mock('@/components/table/TableCamera', () => ({
   useCamera: () => require('react').useMemo(() => ({ scale: { value: 1 }, tx: { value: 0 }, ty: { value: 0 }, fit: () => {}, keepAbove: () => {}, look: () => {} }), []),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
-import { cleanup, fireEvent, screen } from '@testing-library/react-native';
+// The open hand stands in as one button per card: a tap lifts it.
+jest.mock('@/components/table/HandFan', () => ({
+  HandFan: ({ state, seat, onSelect }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onSelect: (iid: string) => void }) => {
+    const { Pressable, View } = require('react-native');
+    const React = require('react');
+    return React.createElement(View, { testID: 'hand-fan' }, state.players[seat].zones.hand.map((iid) => React.createElement(Pressable, { key: iid, testID: `fan-${iid}`, onPress: () => onSelect(iid) })));
+  },
+  LIFT_SCALE: 1, fanCardWidth: () => 100, liftScale: () => 1,
+}));
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react-native';
 
 import { tableColors } from '@/components/table/Sheet';
 import { defaultTheme } from '@/styles/themes';
@@ -191,5 +200,47 @@ describe("a player's sheet", () => {
     fireEvent.press(screen.getByLabelText('Life 40, poison 0. Change'));
     expect(sheetRows()).toContain('Counters and effects…');
     expect(screen.queryByText('Reveal my hand')).toBeNull();
+  });
+});
+
+describe('a lifted hand card', () => {
+  const lift = async (engine: boolean, width = 390) => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 844, scale: 2, fontScale: 1 });
+    const t = table(), p = menuPhone(t, { engine });
+    await p.settle();
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const iid = t.hand(0, 'Small Study');
+    fireEvent.press(screen.getByTestId(`fan-${iid}`));
+    return { ...p, iid };
+  };
+  const bar = () => within(screen.getByTestId('hand-card-buttons'));
+  afterEach(() => jest.restoreAllMocks());
+  test('engine on: Cast and More, in words, no bin; Discard is in More, after what the rules let you do, and not gold', async () => {
+    const p = await lift(true);
+    expect(bar().getByText('Cast')).toBeTruthy();
+    expect(bar().getByText('More')).toBeTruthy();
+    expect(screen.queryByLabelText('Discard')).toBeNull();
+    fireEvent.press(bar().getByLabelText('More for this card'));
+    const rows = sheetRows();
+    expect(rows.slice(0, 2)).toEqual(['Cast', 'Discard']);
+    expect(gold().map((b) => within(b).queryByText('Discard')).filter(Boolean)).toHaveLength(0);
+    press('Discard');
+    expect(p.events).toEqual([{ type: 'move', seat: 0, iids: [p.iid], to: 'graveyard', where: undefined }]);
+    expect(p.state().players[0].zones.graveyard).toContain(p.iid);
+    expect(screen.queryByTestId('hand-card-buttons')).toBeNull();
+  });
+  test('engine off: Play, More and Discard, in words, and Discard acts at once', async () => {
+    const p = await lift(false);
+    for (const w of ['Play', 'More', 'Discard']) expect(bar().getByText(w)).toBeTruthy();
+    fireEvent.press(bar().getByText('More'));
+    expect(sheetRows()).not.toContain('Discard');
+    fireEvent.press(screen.getAllByLabelText('Close')[0]);
+    fireEvent.press(bar().getByText('Discard'));
+    expect(p.state().players[0].zones.graveyard).toContain(p.iid);
+  });
+  test('320 wide: More keeps its icon, there is no room for the word', async () => {
+    await lift(true, 320);
+    expect(bar().queryByText('More')).toBeNull();
+    expect(bar().getByLabelText('More for this card')).toBeTruthy();
   });
 });
