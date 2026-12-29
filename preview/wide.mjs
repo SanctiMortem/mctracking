@@ -149,4 +149,40 @@ export async function wide(k) {
     await start('wa'); await sleep(500); await send1(['Centaur Courser', 'Giant Spider'], 1); await send1(['Serra Angel'], 2); await send1(['Hill Giant'], 3); await ev('window.__lag=250'); await run('ways-his', () => button('Attack with')); await words('declared'); await ev('window.__lag=0');
     await start('w'); await sleep(900); const L = JSON.stringify([['Wind Drake', 0], ['Hill Giant', 2], ['Craw Wurm', 3]]); let next = 250; await run('ways-watch', () => ev(`void __tp.game.anaNext(${L})`), async (ms) => { if (ms >= next && (await ev('__tp.asked(1)'))) { next += 250; await ev(`void __tp.game.anaNext(${L})`); } }); await words('Ana has declared');
   }
+  // ── The recheck of a80c6e57: totals beside their group, names, cards that fade where they stand ──
+  /** Every frame for 420 ms from a press: each word's left edge and how much it shows; his cards in the lane, grouped by whom they were sent at; what his rows show of them. */
+  const GROUPS = `(()=>{const n=(x)=>Math.round(x*10)/10,O=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},ink=(e)=>{const r=document.createRange();r.selectNodeContents(e);return n(r.getBoundingClientRect().left)};
+    const totals=[...document.querySelectorAll('[data-testid^="lane-total-"],[data-testid^="lane-all-"]')].map((e)=>{const all=[...e.querySelectorAll('[dir="auto"]')].find((x)=>/^\\+/.test(x.innerText)),b=e.getBoundingClientRect();return{k:e.dataset.testid.replace(/^lane-(total|all)-/,''),t:e.innerText.replace(/\\s+/g,' ').trim(),x:ink(e),box:n(b.x),y:n(b.y),plus:all?ink(all):null,o:O(e)}});
+    const cards=[...document.querySelectorAll('[data-testid^="stage-card-"]')].map((e)=>{const i=e.dataset.testid.slice(11).split('@')[0],c=__tp.view.cards[i];if(c?.controller!==0)return null;const b=(e.querySelector('img')??e).getBoundingClientRect();return{i:e.dataset.testid.slice(11),who:__tp.view.defs[c.defId]?.name,x:n(b.x),y:n(b.y),w:n(b.width),o:O(e)}}).filter(Boolean);
+    const line=__look().line,rows=Object.fromEntries(cards.map((c)=>{const r=__tp.elementOf(c.i.split('@')[0]);if(!r||r.closest('[data-testid="combat-lane"]'))return[c.i,'none'];const b=r.getBoundingClientRect();return[c.i,b.y>line?O(r):'none']}));
+    return{totals,cards,rows,line}})()`;
+  const SENT = { p1: ['Colossal Dreadmaw', 'Hill Giant', 'Centaur Courser'], p2: ['Serra Angel', 'Giant Spider'], p3: ['Boggart Brute'] };
+  const walk = async (label, act, until, shots = [0, 30, 60, 90, 180, 280]) => {
+    await ev('__clock.stop()'); const rows = [['before', await ev(GROUPS)]], frames = [['before', await grab()]]; let t = await ev('__clock.now()'); const t0 = t; await act();
+    if (until) { while (t < t0 + 9000 && !(await ev(until))) { const was = await ev(GROUPS); t = await ev(`__clock.to(${t}+1000/60,__others)`); rows[0] = ['before', was]; } } else t = await ev(`__clock.to(${t}+1)`);
+    for (let k = 0; k <= 26; k++) { const ms = Math.round((k * 1000) / 60); if (k) await ev(`__clock.to(${t}+${(k * 1000) / 60})`); rows.push([ms, await ev(GROUPS)]); if (shots.some((m) => Math.abs(m - ms) < 9)) { const d = await grab(); frames.push([String(ms), d]); keep(`${label}-${String(ms).padStart(4, '0')}`, d); } }
+    await ev(`__clock.to(${t + 1600})`); rows.push(['settled', await ev(GROUPS)]); const d = await grab(); frames.push(['settled', d]); keep(`${label}-settled`, d); await ev('__clock.go()'); await sleep(300);
+    say(`WALK ${label}`); const keys = [...new Set(rows.flatMap((r) => r[1].totals.map((q) => q.k)))], seen = (r) => typeof r[0] === 'string' || shots.some((m) => Math.abs(m - r[0]) < 9);
+    const group = (x, k) => { const l = x.cards.filter((c) => SENT[k]?.includes(c.who)); return l.length ? { x: Math.min(...l.map((c) => c.x)), mid: (Math.min(...l.map((c) => c.x)) + Math.max(...l.map((c) => c.x + c.w))) / 2, o: Math.max(...l.map((c) => c.o)) } : null; };
+    for (const k of keys) {
+      console.log(`    ${k}: ` + rows.filter(seen).map(([ms, x]) => { const q = x.totals.find((y) => y.k === k), g = group(x, k); return `${ms}: ${q ? `"${q.t}" ${q.x}${q.plus !== null ? ` (+All ${q.plus})` : ''} o${q.o}` : '-'} | group ${g ? `${g.x} o${g.o}` : '-'}`; }).join('\n        '));
+      let hop = [0]; for (let i = 1; i < rows.length - 1; i++) { const a = rows[i - 1][1].totals.find((y) => y.k === k), b = rows[i][1].totals.find((y) => y.k === k); if (a && b && Math.min(a.o, b.o) > 0.03 && Math.abs(a.x - b.x) > Math.abs(hop[0])) hop = [Math.round((b.x - a.x) * 10) / 10, rows[i - 1][0], rows[i][0], `shown ${a.o} -> ${b.o}`, `"${a.t}" -> "${b.t}"`]; }
+      let ghop = [0]; for (let i = 1; i < rows.length - 1; i++) { const a = group(rows[i - 1][1], k), b = group(rows[i][1], k); if (a && b && Math.min(a.o, b.o) > 0.03 && Math.abs(a.x - b.x) > Math.abs(ghop[0])) ghop = [Math.round((b.x - a.x) * 10) / 10, rows[i - 1][0], rows[i][0]]; }
+      console.log(`        largest step in one frame: the words ${hop.join(' ')}; the group ${ghop.join(' ')}`);
+    }
+    for (const n of Object.values(SENT).flat()) console.log(`    ${n}: ` + rows.filter(seen).map(([ms, x]) => { const c = x.cards.filter((q) => q.who === n); return `${ms}: ${c.map((q) => `${q.x},${q.y} w${q.w} o${q.o} row ${x.rows[q.i]}`).join(' & ') || 'none'}`; }).join(' | '));
+    fs.writeFileSync(path.join(out, `real-${real}-${label}.json`), JSON.stringify(rows)); grids.push([`real-${real}-${label}-steps`, frames]);
+  };
+  const threeWays = async (m = 'wa', at = SENT) => { await start(m); await sleep(500); for (const [k, l] of Object.entries(at)) await send1(l, Number(k[1])); };
+  if (want('re1')) {
+    await threeWays(); keep('re-start', await grab()); await walk('re-all-to-ana', async () => tapAt(await empty(1), 'Ana')); await walk('re-ana-to-beto', async () => tapAt(await name(2), "Beto's name")); await walk('re-beto-to-caro', async () => tapAt(await name(3), "Caro's name")); await walk('re-caro-to-all', async () => tapAt(await name('all'), 'All'));
+    await tapAt(await empty(1), 'Ana'); await sleep(900); await walk('re-ana-to-all', async () => tapAt(await name('all'), 'All'));
+  }
+  if (want('re2')) for (const seat of [1, 2]) { await declare(seat, SENT.p1, SENT.p2); if (!(await asked1()) || !(await anaBlocks([['Craw Wurm', 'Colossal Dreadmaw'], ['Boggart Brute', 'Hill Giant']]))) continue; await walk(`re-blocks-wide-${seat}`, betoNone, '!__tp.asked(2)'); }
+  if (want('re3')) for (const m of ['wa', 'wal', 'wall']) for (const [kind, at] of [['tens', { p1: ['Colossal Dreadmaw', 'Serra Angel'], p2: ['Boggart Brute', 'Centaur Courser', 'Hill Giant', 'Giant Spider'], p3: ['Grizzly Bears', 'Wind Drake', 'Vampire Nighthawk', 'Alaborn Grenadier', 'Youthful Knight'] }], ['all13', { p1: ALL }]]) {
+    if (m === 'wa' && kind === 'all13') continue; await threeWays(m, at);
+    for (const on of [3, 1]) { await tapAt((await name(on)) ?? (await empty(on)), `side ${on}`); await sleep(900); const x = await see(), label = `re-names-${m}-${kind}-${on === 1 ? 'ana' : 'caro'}`;
+      say(`  NAMES ${m} ${kind}, wide ${x.wide}:`, JSON.stringify(await ev(`[...document.querySelectorAll('[data-testid^="lane-name-"]')].map((e)=>{const n=(v)=>Math.round(v*10)/10,b=e.getBoundingClientRect();return{k:e.dataset.testid.slice(10),box:[n(b.x),n(b.width)],parts:[...e.querySelectorAll('[dir="auto"]')].map((q)=>{const w=q.getBoundingClientRect().width,full=q.scrollWidth,c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(q);c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;let k=q.innerText.length;if(full>q.clientWidth+1){while(k>0&&c.measureText(q.innerText.slice(0,k)+'\u2026').width>w)k--}return{t:q.innerText,font:parseFloat(s.fontSize),w:n(w),full,letters:full>q.clientWidth+1?k+' of '+q.innerText.length:'whole'}})}})`)));
+      keep(label, await grab()); keep(`${label}-crop`, (await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: (x.names[0]?.at[1] ?? 100) - 8, width, height: 38, scale: 4 } })).data); }
+  }
 }
