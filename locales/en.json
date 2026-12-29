@@ -3307,6 +3307,7 @@
       "faceUpStopped": "It can't be turned face up ({{name}})"
     },
     "sheets": {
+      "byHandHead": "By hand, when the game missed it",
       "emblemSub": "Emblem · stays for the rest of the game",
       "phaseInHint": "it comes back as it was; it would by itself in your untap step",
       "phaseOutHint": "with what's attached; back in your untap step",

@@ -3307,6 +3307,7 @@
       "faceUpStopped": "No se puede poner boca arriba ({{name}})"
     },
     "sheets": {
+      "byHandHead": "A mano, cuando el juego no lo hizo",
       "emblemSub": "Emblema · se queda el resto de la partida",
       "phaseInHint": "vuelve como estaba; lo haría sola en tu paso de enderezar",
       "phaseOutHint": "con lo que tenga anexado; vuelve en tu paso de enderezar",

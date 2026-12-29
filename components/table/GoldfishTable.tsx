@@ -1057,6 +1057,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const askNumber = (title: string, initial: number, onConfirm: (n: number) => void) =>
     setSheet({ kind: 'number', title, initial, max: libSize, onConfirm });
 
+  const searchRow = <SheetAction key="search" label={tw('sheets.search')} hint="tutor" disabled={libSize === 0 || mulligan} onPress={() => openPeek('all', { kind: 'zone', zone: 'library' })} />;
+  const topRow = <SheetAction key="look" label={tw('sheets.look')} hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.lookAsk'), 3, (n) => openPeek({ top: n }, { kind: 'look', count: n }))} />;
+  const lookRows = rules ? [searchRow, topRow] : [topRow, searchRow];
+
   const roll = (sides: number) => {
     const e = diceEvent(SEAT, sides);
     if (e.type === 'dice') {
@@ -1481,10 +1485,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
       <Sheet visible={sheet.kind === 'library'} title={tw('zone.library')} subtitle={tw(libSize === 1 ? 'sheets.cards_one' : 'sheets.cards', { n: libSize })} onClose={close}>
         {rules && !mulligan ? <TopOfLibrary state={state} rules={rules} onClose={close} /> : null}
-        <SheetAction primary label={tw('sheets.draw1')} disabled={libSize === 0 || mulligan} onPress={() => { dispatch({ type: 'draw', seat: SEAT, count: 1 }); close(); }} />
+        {/* Engine on: looking first; what the game does by itself is under its heading, and none of it is gold. */}
+        {rules ? <>{lookRows}<SectionLabel>{tw('sheets.byHandHead')}</SectionLabel></> : null}
+        <SheetAction primary={!rules} label={tw('sheets.draw1')} disabled={libSize === 0 || mulligan} onPress={() => { dispatch({ type: 'draw', seat: SEAT, count: 1 }); close(); }} />
         <SheetAction label={tw('sheets.draw')} disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.drawAsk'), 2, (n) => dispatch({ type: 'draw', seat: SEAT, count: n }))} />
-        <SheetAction label={tw('sheets.look')} hint="scry, surveil" disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.lookAsk'), 3, (n) => openPeek({ top: n }, { kind: 'look', count: n }))} />
-        <SheetAction label={tw('sheets.search')} hint="tutor" disabled={libSize === 0 || mulligan} onPress={() => openPeek('all', { kind: 'zone', zone: 'library' })} />
+        {rules ? null : lookRows}
         <SheetAction label={tw('lib.shuffle')} disabled={mulligan} onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
         <SheetAction label={tw('sheets.mill')} disabled={libSize === 0 || mulligan} onPress={() => askNumber(tw('sheets.millAsk'), 1, (n) => dispatch({ type: 'mill', seat: SEAT, count: n }))} />
         {rules ? <SheetAction label={tw('mayPlay.exileTop')} hint={tw('mayPlay.exileTopHint')} disabled={libSize === 0 || mulligan} onPress={() => setSheet({ kind: 'exile-top', seat: SEAT })} /> : null}
