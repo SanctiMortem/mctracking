@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -51,6 +51,7 @@ export class CombatGame {
     const extra = { recon: [0, 'Reconnaissance'], maze0: [0, 'Maze of Ith'], maze1: [1, 'Maze of Ith'] }[String(big)] as [number, string] | undefined;
     if (extra) SPECS[extra[0]] = { ...SPECS[extra[0]], field: [extra[1], ...SPECS[extra[0]].field] };
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
+    if (big === 'mana') SPECS[0] = { ...SPECS[0], field: ['Selesnya Signet', "Seer's Lantern", ...SPECS[0].field] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -182,6 +183,8 @@ const gap = (first: [string, number], blocks: [string, string][], more?: [string
 };
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
+  /** His first main phase, a Selesnya Signet ({1}) and a Seer's Lantern ({2}) on his board, nothing floating yet (preview/mana.mjs floats it). */
+  mana: () => new CombatGame(0, 'cards', 'mana'),
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   b: () => { const g = new CombatGame(1).anaAttacks(); return g.until(() => g.asked(0)); },
   /** Gabo's Dreadmaw at Ana, blocked by her Hill Giant and a Goblin; stopped where the blocks stand and nobody divides yet. */

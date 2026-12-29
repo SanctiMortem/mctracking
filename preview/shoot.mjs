@@ -6,6 +6,7 @@
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
  */
 import { CLOCK, lane } from './lane.mjs';
+import { mana } from './mana.mjs';
 import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const args = process.argv.slice(2);
@@ -176,6 +177,7 @@ for (const spec of sizes) {
     await open('b');
     await drag('block, onto Colossal Dreadmaw', 0, 'Grizzly Bears', await laneCard(1, 'Colossal Dreadmaw'), 'bdrag');
   }
+  if (only.includes('mana')) await mana({ size, open, ev, say, click, shot, sleep });
   // (`--only panel`: is the piles panel shut for a line, and open for a card on the move?)
   if (only.includes('panel')) {
     await open('a'); await drag('attack, onto Beto', 0, 'Serra Angel', '[data-testid="lane-place-p2"]', 'a2drag');

@@ -370,5 +370,27 @@
   "small": "https://cards.scryfall.io/small/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402",
   "normal": "https://cards.scryfall.io/normal/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402",
   "oracleId": "38a12bd7-4394-44a8-91a0-6a4ff7fa4f71"
+ },
+ "Selesnya Signet": {
+  "typeLine": "Artifact",
+  "manaCost": "{2}",
+  "power": null,
+  "toughness": null,
+  "text": "{1}, {T}: Add {G}{W}.",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/4/3/43b5b24f-316a-406d-b30a-0f6252f6590d.jpg?1793497998",
+  "normal": "https://cards.scryfall.io/normal/front/4/3/43b5b24f-316a-406d-b30a-0f6252f6590d.jpg?1793497998",
+  "oracleId": "1436dd81-496e-42a5-b210-fb5b9cdf073f"
+ },
+ "Seer's Lantern": {
+  "typeLine": "Artifact",
+  "manaCost": "{3}",
+  "power": null,
+  "toughness": null,
+  "text": "{T}: Add {C}.\n{2}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/0/9/09bcfd12-6b50-4fdf-9bda-6d52bba2f897.jpg?1783928748",
+  "normal": "https://cards.scryfall.io/normal/front/0/9/09bcfd12-6b50-4fdf-9bda-6d52bba2f897.jpg?1783928748",
+  "oracleId": "4b3dd7e5-e0b5-4773-bb16-37b757ae74d8"
  }
 }
