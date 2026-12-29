@@ -293,10 +293,10 @@ const hkOf = (as: 'hl' | 'hlland' | 'sr') => {
 };
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 /** His Craw Wurm at Ana, blocked by all her `n` Zombies (and by `other`); `hurt`: damage put on the first of them beforehand, by hand, as the builder's own test does. */
-const piled = (n: number, other?: string, hurt = 0) => {
+const piled = (n: number, other?: string, hurt = 0, /** Another of his that goes at Beto, who does not block. */ also?: string) => {
   const g = new CombatGame(0, false, `pile${n}`), wurm = g.field(0, 'Craw Wurm')[0], z = g.field(1, 'Zombie');
   if (z.length !== n) throw new Error(`${z.length} Zombies`);
-  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: wurm, defender: 1 }] } as RulesAction);
+  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: wurm, defender: 1 }, ...(also ? [{ iid: g.field(0, also)[0], defender: 2 }] : [])] } as RulesAction);
   g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
   g.anaBlocks([...z, ...(other ? [g.field(1, other)[0]] : [])].map((b) => [b, wurm]));
   if (hurt) { const s = g.snap; (g.engine as unknown as { state: TableState }).state = { ...g.t, rules: { ...s, overlay: { ...s.overlay, damage: { ...s.overlay.damage, [z[0]]: hurt } } } as unknown as TableState['rules'] }; }
@@ -304,6 +304,7 @@ const piled = (n: number, other?: string, hurt = 0) => {
 };
 export const MOMENTS: Record<string, () => CombatGame> = {
   z2: () => piled(2), z3: () => piled(3), z8: () => piled(8), z2x: () => piled(2, 'Hill Giant'), z14: () => piled(14, undefined, 1),
+  z8b: () => piled(8, undefined, 0, 'Centaur Courser'), z2b: () => piled(2, undefined, 0, 'Centaur Courser'), z3h: () => piled(3, undefined, 1),
   /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */
   ...Object.fromEntries(Object.keys(PAY).map((k) => [k, () => new CombatGame(0, 'cards', k as `pay${string}`)])),
   me: () => new CombatGame(0, false, 'menus'), mu: () => new CombatGame(0, false, 'unearth').unearths(), mr: () => new CombatGame(1).anaAttacks(), mb: () => new CombatGame(0, false, 'bolt'), mx: () => new CombatGame(0, false, 'mix'),
