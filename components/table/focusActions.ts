@@ -18,6 +18,9 @@ export const FOCUS_EXTRA = 3;
 /** Rows that are never a button here: the escape hatch, group tools and Mana (it has its own way in). */
 const NOT_BUTTON = /^(Put a trigger on the stack|Tap all|Untap all|Sacrifice some|Activate ×N|Mana)\b/;
 
+/** A pile of identical tokens' own rows, in its menu. */
+export const GROUP_ROW = /^(Tap all|Untap all|Sacrifice some|Activate ×N)/;
+
 const isMain = (label: string) => label === 'Cast' || label === 'Play land' || label.startsWith('Play as land') || (/^Cast /.test(label) && !label.startsWith('Cast ·') && !label.startsWith('Cast face down') && !label.startsWith('Cast fused'));
 
 /** The main engine action: plain Cast first, then a named face or door ("Cast Brightclimb Pathway"), then Play land. */

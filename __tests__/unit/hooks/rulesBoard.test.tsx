@@ -25,9 +25,11 @@ jest.mock('@/components/table/TableCamera', () => ({
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({
-  // The focus panel stands in as one button: its "More" (the card's full menu).
-  FocusPanel: ({ iid, onMore }: { iid: string; onMore: (iid: string) => void }) =>
-    require('react').createElement(require('react-native').Pressable, { testID: `focus-more-${iid}`, onPress: () => onMore(iid) }),
+  // The focus panel stands in as two buttons: its "More" (the card's full menu) and its "Fix this card…".
+  FocusPanel: ({ iid, onMore, onByHand }: { iid: string; onMore: (iid: string) => void; onByHand?: (iid: string) => void }) => {
+    const { createElement, Fragment } = require('react'), { Pressable } = require('react-native');
+    return createElement(Fragment, null, createElement(Pressable, { testID: `focus-more-${iid}`, onPress: () => onMore(iid) }), createElement(Pressable, { testID: `focus-fix-${iid}`, onPress: () => onByHand?.(iid) }));
+  },
 }));
 jest.mock('@/components/table/HandFan', () => ({
   HandFan: ({ state, seat, onMore }: { state: { players: { zones: { hand: string[] } }[] }; seat: number; onMore: (iid: string) => void }) => {
@@ -153,7 +155,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   fireEvent.press(screen.getByText('Cast'));
   fireEvent.press(screen.getByText('Resolve'));
   fireEvent.press(screen.getAllByTestId(/^card-/)[0]);
-  fireEvent.press(screen.getAllByTestId(/^focus-more-/)[0]);
+  fireEvent.press(screen.getAllByTestId(/^focus-fix-/)[0]);
   fireEvent.press(screen.getByText('Put a trigger on the stack'));
   expect(screen.getByText('Activated abilities')).toBeTruthy();
   const rows = screen.getAllByText('Pay 2 life: Draw a card.');

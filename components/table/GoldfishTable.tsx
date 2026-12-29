@@ -105,7 +105,7 @@ import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { type BoardShowMode, getAwayRecap, getBoardShow, nextBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
-import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
+import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction, GROUP_ROW } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { draftKeyOf, draftPicks } from './questionDraft';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
@@ -145,6 +145,7 @@ import { useTokenArt, type FindTokenArt } from './tokenArt';
 import { deckKey } from './tokenArtMemory';
 import {
   CardMenu,
+  changesArt,
   CountersSheet,
   DiceSheet,
   LogSheet,
@@ -1335,6 +1336,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onByHand={onByHand}
               engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
+              hasMore={rules ? (iid) => menuHolds(rules, state, iid, !!findTokenArt) : undefined}
               onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
               onRead={readCard}
               sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
@@ -1458,7 +1460,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} onFix={(id) => setSheet({ kind: 'hand-stack', id })} /> : null}
       {/* Mounted only while open: a table render stays as cheap as before. */}
-      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={commander.rules!} iid={sheet.iid} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={commander.rules!} iid={sheet.iid} onClose={close} dispatch={dispatch} commanderDefIds={commanderDefIds} onAttachPick={setAttachFrom} /> : null}
       {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={commander.rules!} seat={sheet.seat} onClose={close} /> : null}
       {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={commander.rules!} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} held={questionHeld} onBoard={onBoard} onTable={(iids) => {
@@ -1852,7 +1854,7 @@ function focusMain(rules: RulesControls, iid: string) {
  * The tap panel's other engine buttons (A-16, focusActions.ts): Turn face up, Unlock, Equip, Crew, a level…
  * after the main one; in a graveyard or exile every rules action first (flashback, unearth, a card you may play).
  */
-function focusMore(rules: RulesControls, state: TableState, iid: string) {
+function focusMore(rules: RulesControls, state: TableState, iid: string, max = FOCUS_EXTRA) {
   const actions = rules.cardActions(iid);
   const zone = locate(state, iid)?.zone;
   if (zone === 'graveyard' || zone === 'exile') return extraEngineActions(fromElsewhereFirst(actions), null, FOCUS_EXTRA + 1);
@@ -1860,7 +1862,17 @@ function focusMore(rules: RulesControls, state: TableState, iid: string) {
   // On the battlefield the main button is the {T} ability or Mana (focusMain): the rest, minus what it already covers.
   const taps = zone === 'battlefield' ? rules.tapAbilities(iid).map((t) => t.label) : [];
   const covered = (h: string) => taps.some((t) => t === h || (h.endsWith('…') && t.startsWith(h.slice(0, -1))));
-  return extraEngineActions(actions.filter((a) => !(a.label === 'Activate' && a.hint && covered(a.hint))), main);
+  return extraEngineActions(actions.filter((a) => !(a.label === 'Activate' && a.hint && covered(a.hint))), main, max);
+}
+
+/**
+ * Does a permanent's menu (More) hold anything its panel doesn't? More engine actions than it has buttons for, a pile of
+ * tokens' own rows, or a token's picture. Every repair is in "Fix this card…". A card elsewhere: as always.
+ */
+function menuHolds(rules: RulesControls, state: TableState, iid: string, art: boolean): boolean {
+  const zone = locate(state, iid)?.zone as string | undefined;
+  if (zone !== 'battlefield' && zone !== 'phased') return true;
+  return focusMore(rules, state, iid, Infinity).length > FOCUS_EXTRA || (art && zone === 'battlefield' && changesArt(state, iid)) || rules.cardActions(iid).some((a) => GROUP_ROW.test(a.label));
 }
 
 const FORWARD = { zIndex: 5 };
@@ -2128,7 +2140,7 @@ function Mat({
                 </View>
               );
             })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : (picking || (!!stackTokens && card.controller === SEAT)) && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </Seat>
         );
       })}
