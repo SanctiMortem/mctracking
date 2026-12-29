@@ -25,7 +25,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { setTelling } from './laneHold';
+import { setTelling, strike } from './laneHold';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import type { PtView } from './pt';
@@ -50,8 +50,6 @@ export interface Places {
   strip: number;
   /** The combat lane is open; and every card in sight now. */
   lane?: () => boolean;
-  /** …and where its top edge is. */
-  laneTop?: () => number | null;
   all?: () => Box[];
 }
 
@@ -516,6 +514,7 @@ function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Pl
         if (!r || !t) { doneRef.current(); return; }
         const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom: 0 });
         setScene(sc);
+        strike([...m.dies, ...m.leaves]);
         // (A spark takes about half a second to fly; several leave one after another.)
         const drawMs = sc.strokes.length ? 900 + Math.min(4, sc.strokes.length) * 130 : DRAW_MS;
         Animated.timing(enter, { toValue: 1, duration: calm ? 120 : 240, easing: calm ? Easing.linear : Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();

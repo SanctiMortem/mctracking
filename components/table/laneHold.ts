@@ -11,7 +11,7 @@ import type { StageFight, StageInput } from './stageLayout';
 
 type Input = Omit<StageInput, 'width' | 'height' | 'line'>;
 /** One such place: the card's key, whose id the show tells it by, and where among the others it was. */
-export interface HeldPlace { key: string; iids: string[]; at: { in: 'pictures'; seat: number; i: number } | { in: 'fight'; seat: number | null; group: string; g: number; i: number; /** As it was: who stood in front of it took room too. */ was: StageFight } | { in: 'blockers'; of: string; i: number } | { in: 'others'; key: string; i: number } }
+export interface HeldPlace { key: string; iids: string[]; /** The totals as they were while it lived, by their key: drawn until its death is seen (useSum). */ sums?: ReadonlyMap<string, number>; at: { in: 'pictures'; seat: number; i: number } | { in: 'fight'; seat: number | null; group: string; g: number; i: number; /** As it was: who stood in front of it took room too. */ was: StageFight } | { in: 'blockers'; of: string; i: number } | { in: 'others'; key: string; i: number } }
 
 const fightsOf = (o: Input) => [...o.parts.flatMap((p) => p.groups.flatMap((g) => g.fights)), ...(o.foes ?? [])];
 
@@ -62,7 +62,7 @@ export const tellsOf = (state: TableState, ids: readonly string[]): boolean => t
 /** It is telling something now, whether or not a card left for it. */
 let busy = false;
 export const isTelling = (): boolean => busy;
-export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; if (!now) arrived = new Set(); for (const f of [...tell]) f(); }
+export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; if (!now) { arrived = new Set(); struck = new Set(); } for (const f of [...tell]) f(); }
 /** Of these places, the ones to keep: all of them until the show has seen this table, then those it still tells. (Heard only by a lane that holds one.) */
 export function useStillTold(state: TableState, held: readonly HeldPlace[]): readonly HeldPlace[] {
   const keep = (h: HeldPlace) => tellsOf(state, h.iids);
@@ -70,6 +70,14 @@ export function useStillTold(state: TableState, held: readonly HeldPlace[]): rea
   if (!held.length) return held;
   const on = new Set(keys.split(' '));
   return held.every((h) => on.has(h.key)) ? held : held.filter((h) => on.has(h.key));
+}
+
+/** The cards whose death, or leaving, has been seen. */
+let struck: ReadonlySet<string> = new Set();
+export function strike(ids: readonly string[]): void { if (!ids.length) return; struck = new Set([...struck, ...ids]); for (const f of [...tell]) f(); }
+/** A total of the lane as it is to be drawn now: without the card that died only once its death was seen. Heard only by the number itself. */
+export function useSum(state: TableState, held: readonly HeldPlace[], key: string, now: number): number {
+  return useSyncExternalStore(listen, () => held.find((h) => h.sums && tellsOf(state, h.iids) && !h.iids.every((x) => struck.has(x)))?.sums?.get(key) ?? now);
 }
 
 /** The bounced cards whose picture has reached the hand. */

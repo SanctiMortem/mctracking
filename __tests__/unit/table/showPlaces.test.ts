@@ -26,18 +26,13 @@ it('one place, 96 wide: its foot 56 above the gold line; the same at the result'
   expect(stageOf(show(M({ dies: ['a'] })), places({ strip: 200 }), new Map(), at(), s).spot).toEqual(s.spot);
 });
 
-it('the lane open: spell and plate never on it: over it when both fit there whole with two lines of words, else below the gold line', () => {
-  const lane = (top: number, strip = 300, bottom = 58, height = 700) => stageOf(stop(M()), places({ strip, laneTop: () => top }), new Map(), { ...at(375, height), bottom });
-  // Track and all: the lane's top edge less 10; the plate's foot 8 over that.
-  const high = lane(260, 460);
-  expect(high.plate.y + 31).toBeCloseTo(60 + 260 - 10 - 8);
-  expect(high.plate.foot).toBe(60 + 260 - 10 - 8);
-  expect(high.spot.y - 17).toBeGreaterThanOrEqual(60);
-  const low = lane(112);
+it('the lane open: spell and plate never on it: below the gold line, over your own rows', () => {
+  const lane = (height = 700, strip = 300, bottom = 58) => stageOf(stop(M()), places({ strip, lane: () => true }), new Map(), { ...at(375, height), bottom });
+  const low = lane();
   expect(low.spot.y).toBe(60 + 300 + 12);
-  expect([low.plate.y, low.plate.foot, low.spot.width]).toEqual([low.spot.y + low.spot.height + 9, null, high.spot.width]);
+  expect([low.plate.y, low.plate.foot, low.spot.width]).toEqual([low.spot.y + low.spot.height + 9, null, 96]);
   // A low screen: up to the gold line and no further, so the words clear the line of what is happening.
-  const tight = lane(112, 300, 58, 530);
+  const tight = lane(530);
   expect(tight.spot.y).toBeLessThan(60 + 312);
   expect(tight.spot.y).toBeGreaterThanOrEqual(60 + 300);
 });
