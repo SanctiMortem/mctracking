@@ -28,7 +28,7 @@ export async function numbers(k) {
     const l = await look(`numbers-lane-${what}`); await crops(`numbers-lane-${what}`, l.filter((c) => /stage|lane/.test(c.who))); }
   if (want('tiles')) { await start('nt'); await sleep(1200); const l = await look('numbers-tiles'); await crops('numbers-tiles', l.filter((c) => c.font < 9.6)); }
   if (want('list')) { await start('nb'); await sleep(900);
-    const r = await ev(`(()=>{const e=[...document.querySelectorAll('[role="button"]')].filter((x)=>x.getBoundingClientRect().width&&/^•••$|^···$|^⋯$/.test(x.innerText.trim())).at(-1);if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})()`); if (!r) return say('  no menu'); await click(r.x, r.y); await sleep(900);
+    const r = await ev(`(()=>{const e=[...document.querySelectorAll('[role="button"]')].filter((x)=>x.getBoundingClientRect().width&&(/^•••$|^···$|^⋯$/.test(x.innerText.trim())||/^(Table menu|More|Menu)/.test(x.getAttribute('aria-label')??''))).at(-1);if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})()`); if (!r) return say('  no menu'); await click(r.x, r.y); await sleep(900);
     const s = await ev(`(()=>{const e=[...document.querySelectorAll('*')].filter((x)=>/^Show the board as a list/.test((x.innerText??'').trim())).at(-1);if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return{x:b.x+20,y:b.y+b.height/2}})()`); if (!s) return say('  no list row'); await click(s.x, s.y); await sleep(1200);
     const l = await look('numbers-list'); await crops('numbers-list', l.filter((c) => /row/.test(c.who)).slice(0, 14)); }
   for (const [what, m] of [['blow', 'nw'], ['blowfs', 'nf']]) if (want(what)) {
