@@ -121,7 +121,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
       <View style={styles.top}>
         {/* The pill under the turn, as on the drawn table: beside it, it took the room the next step is read in. */}
         <View style={styles.now}>
-          <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.turn} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
           {onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null}
         </View>
         <Pressable onPress={onTable} accessibilityRole="button" accessibilityLabel={tw('list.tableA11y')} testID="list-to-table" style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
