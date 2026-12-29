@@ -3448,7 +3448,7 @@
       "nothingNow": "nothing now"
     },
     "modify": {
-      "title": "Modify creatures",
+      "title": "Change many creatures at once",
       "sub": "By hand, through the engine: counters trigger what cares about them",
       "mine": "My creatures ({{n}})",
       "all": "All creatures ({{n}})",

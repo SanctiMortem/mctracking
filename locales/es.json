@@ -3448,7 +3448,7 @@
       "nothingNow": "nada por ahora"
     },
     "modify": {
-      "title": "Modificar criaturas",
+      "title": "Cambiar muchas criaturas a la vez",
       "sub": "A mano, con el motor: los contadores disparan lo que se fija en ellos",
       "mine": "Mis criaturas ({{n}})",
       "all": "Todas las criaturas ({{n}})",
