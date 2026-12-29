@@ -63,7 +63,7 @@ it("an Equipment's Equip is a button named by what it does", () => {
   const more = extraEngineActions(acts, null);
   expect(more.map(buttonLabel).some((l) => /Equip/.test(l))).toBe(true);
   // The escape hatch stays under More.
-  expect(more.map((a) => a.label)).not.toContain('Add a missed trigger or ability…');
+  expect(more.map((a) => a.label)).not.toContain('Put a trigger on the stack');
 });
 
 it('in the graveyard the rules action (flashback) comes first, before the by-hand moves', () => {

@@ -68,7 +68,7 @@ it('a sheet of the engine left open as the engine goes off draws nothing: it is 
   const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
   fireEvent.press(screen.getByLabelText('More'));
   wait(1000);
-  fireEvent.press(screen.getByText('The stack'));
+  fireEvent.press(screen.getByText('Stack and history'));
   wait(1000);
   rerender(board(false));
   wait(SHEET_IN_MS + 100);

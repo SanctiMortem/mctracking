@@ -82,7 +82,8 @@ it('blitz granted by the commander: on the hand menu, {1} less per commander cas
   const t = table(['Wastes', 'Wastes', 'Wastes', 'Wastes', 'Wastes'], ['Brute'], [BOSS]);
   const boss = t.g().state.players[0].zones.command[0];
   // Cast the commander from the command zone once ({2}).
-  act(() => { t.r().castOrActivate({ kind: 'cast', iid: boss }); }); // (five of the same land: paid at once)
+  act(() => { t.r().castOrActivate({ kind: 'cast', iid: boss }); });
+  act(() => { t.r().pay(t.r().payAsk!, { sources: t.r().payAsk!.suggested! }); });
   t.resolve();
   expect(t.g().state.players[0].zones.battlefield).toContain(boss);
   const brute = t.inHand[0];

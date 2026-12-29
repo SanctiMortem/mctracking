@@ -268,8 +268,7 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
           {event.detail ? <ManaText style={styles.detail} numberOfLines={event.kind === 'recap' ? 3 : 2}>{event.detail}</ManaText> : null}
         </View>
       </Pressable>}
-      {/* From the first item on: a lone wrong one is taken off, or aimed elsewhere, from there. */}
-      {n > 0 ? (
+      {n > 1 ? (
         <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n })} testID="event-stack" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>{tw('event.stack', { n })}</Text>
         </Pressable>

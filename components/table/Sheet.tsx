@@ -167,14 +167,12 @@ export function ChipRow({ children }: { children: ReactNode }) {
   return <View style={styles.chipRow}>{children}</View>;
 }
 
-export function Chip({ label, onPress, active, hint, testID }: { label: string; onPress: () => void; active?: boolean; /** Read out by a screen reader. */ hint?: string; testID?: string }) {
+export function Chip({ label, onPress, active }: { label: string; onPress: () => void; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityHint={hint}
-      testID={testID}
       style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.actionPressed]}
     >
       <Text style={[styles.chipText, active && styles.actionTextPrimary]}>{label}</Text>
