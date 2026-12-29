@@ -1045,8 +1045,6 @@
       "plainHint": "no picture",
       "subtitleKept": "This deck remembers your choice",
       "inUse": "In use",
-      "use": "Use this art",
-      "useHint": "touch one to choose",
       "default": "Default art",
       "offer": "{{name}} token",
       "offerLink": "choose its art"
@@ -5069,8 +5067,6 @@
     "count_one": "{{count}} printing",
     "count_other": "{{count}} printings",
     "inUse": "In use",
-    "use": "Use this art",
-    "useHint": "touch one to choose",
     "default": "Default art",
     "allDecks": "Also in my other decks",
     "kind": {

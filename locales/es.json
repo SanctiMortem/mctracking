@@ -1045,8 +1045,6 @@
       "plainHint": "sin imagen",
       "subtitleKept": "Este mazo recuerda tu elección",
       "inUse": "En uso",
-      "use": "Usar este arte",
-      "useHint": "toca uno para elegir",
       "default": "Arte por defecto",
       "offer": "Ficha de {{name}}",
       "offerLink": "elige su arte"
@@ -5060,8 +5058,6 @@
     "count_one": "{{count}} edición",
     "count_other": "{{count}} ediciones",
     "inUse": "En uso",
-    "use": "Usar este arte",
-    "useHint": "toca una para elegir",
     "default": "Arte por defecto",
     "allDecks": "También en mis otros mazos",
     "kind": {
