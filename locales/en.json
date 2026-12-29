@@ -3529,7 +3529,6 @@
     "onCard": {
       "faceDown": "Face-down creature",
       "also": "{{name}} is also: {{types}}",
-      "dmg": "{{n}} dmg",
       "sick": "{{name}}: summoning sick, can't attack or tap yet"
     },
     "pips": {
@@ -4057,6 +4056,11 @@
       "dragTo": "Drag a creature to a player",
       "wouldBe": "You would be at {{life}}",
       "drawLine": "draw a line to block",
+      "everybody": "All",
+      "everybodyA11y": "All players side by side",
+      "wideA11y": "{{name}}’s side at full width",
+      "wideHint": "With nothing lifted, shows this side at full width",
+      "sentA11y": "{{n}} sent at them",
       "moreA11y": "{{n}} more. Show the whole table",
       "drawYours": "Draw your blocks",
       "dragYours": "Drag your attackers",
