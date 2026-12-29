@@ -42,6 +42,7 @@ export const triggerOrder: Check = {
     for (let k = 0; k + 1 < items.length; k++) {
       const a = items[k], b = items[k + 1];
       if (had.has(a.id) || had.has(b.id) || a.kind !== 'triggered' || b.kind !== 'triggered' || a.controller !== b.controller) continue;
+      if (heardItGoOn(b, items.slice(0, k + 1).filter((i) => !had.has(i.id)), s.action, s.behaviourOf, s.after)) continue;
       // (With the top ones taken off: what lies above them resolves first either way.)
       const table = (pair: StackItem[]): TableState => ({ ...s.after, rules: { ...s.now!, pending: undefined, private: {}, stack: { ...s.now!.stack, items: [...items.slice(0, k), ...pair], passed: [], pendingTriggers: [], priority: s.after.activeSeat } } as unknown as TableState['rules'] });
       // (Targets not chosen yet: the question comes for each as it is.)
@@ -54,6 +55,15 @@ export const triggerOrder: Check = {
       }
     }
   },
+};
+
+/** The modes of a trigger are chosen as it is put on the stack (603.3c), and "whenever you face a dilemma" hears that: it triggers then, and goes above with the next batch (603.3b). Nobody orders those two. */
+const heardItGoOn = (b: StackItem, below: StackItem[], action: RulesAction, behaviourOf: BehaviourOf, t: TableState): boolean => {
+  const ability = (i: StackItem) => { const c = i.source.iid ? t.cards[i.source.iid] : undefined, x = c && i.ability ? behaviourOf(c.copyOf ?? c.defId)?.faces[i.ability.face]?.abilities[i.ability.index] : undefined; return x?.kind === 'triggered' ? x : undefined; };
+  const on = ability(b)?.event;
+  // (A modal spell or ability of this very step is a dilemma too, and what hears that one is of the first batch.)
+  return on?.on === 'keyword_action' && (on as { name?: string }).name === 'face a dilemma' && action.kind !== 'cast' && action.kind !== 'activate'
+    && below.some((i) => i.kind === 'triggered' && !!ability(i)?.effects.some((e) => e.kind === 'choose_modes'));
 };
 
 /** The battlefield laid out the other way round: nothing in the rules reads it (what entered first is kept apart, 613.7). */
