@@ -43,7 +43,7 @@ import { BoardCard, CardBack, CARD_RATIO, CardRing, drawnAlike, faceOf } from '.
 import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
 import { CombatLook, FloatingHits, useCombatLookSetting } from './combatLook';
-import { ptOf, type PtView } from './pt';
+import { ptOf, ptSaid, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { Foot, type Lift, useFoot, useLift } from './foot';
@@ -2106,7 +2106,7 @@ const FIELD_GHOST_WIDTH = 84;
 /** "Bear, tapped, 2/2, attacking → you, ×3": a battlefield card for a screen reader. */
 function cardLabel(card: CardInstance, def: TableState['defs'][string] | undefined, on: { pt?: PtView | null; combat?: CombatMark; count?: number; sick?: 'sick' | 'fresh'; peekName?: string }): string {
   const name = card.faceDown ? on.peekName ?? tw('card.isFaceDown') : faceOf(def, card.faceIndex ?? 0).name;
-  return [name, on.count && on.count > 1 ? `×${on.count}` : '', card.tapped ? tw('card.tapped') : '', on.pt ? `${on.pt.power}/${on.pt.toughness}` : '', on.combat ? (on.combat.role === 'attacker' ? tw('card.attacking', { what: on.combat.label }) : on.combat.label) : '', on.sick === 'sick' ? tw('card.sick') : ''].filter(Boolean).join(', ');
+  return [name, on.count && on.count > 1 ? `×${on.count}` : '', card.tapped ? tw('card.tapped') : '', on.pt ? ptSaid(on.pt) : '', on.combat ? (on.combat.role === 'attacker' ? tw('card.attacking', { what: on.combat.label }) : on.combat.label) : '', on.sick === 'sick' ? tw('card.sick') : ''].filter(Boolean).join(', ');
 }
 
 /**

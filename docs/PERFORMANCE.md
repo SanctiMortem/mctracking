@@ -18,6 +18,7 @@ three, 88 at a table of four.
 | The gold line's handle and its padlock drawn for a card selected or tapped | the handle, each time | not at all; turning the padlock draws the handle only | not at all | `splitTable.test.tsx`, `combatRedraws.test.tsx` |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
 | Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
+| … when four are hurt and live (their numbers go red): small cards in the lane as it lands, then cards of the table as it closes | | 4 and 0, then 4 | the hurt ones, each once | `combatRedraws.test.tsx` |
 | One blocker picked, by a line or by taps: cards drawn (same table) | 15 to 17 | 0 | 1 | `combatRedraws.test.tsx`, `combatLaneScreen.test.tsx` |
 | A combat starting: cards drawn | 18 | 2 | 4 | `combatRedraws.test.tsx` |
 | Attackers sent (a drag, a tap, "+ All here" with 14 creatures), moved, taken home: cards drawn | 26 | 0 | 0 | `combatLaneAttackScreen.test.tsx` |

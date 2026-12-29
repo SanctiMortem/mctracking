@@ -33,7 +33,7 @@ import { withGrantedAbilities } from '@/rules/engine/statics';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard, otherSide } from './BoardCard';
-import { ptOf, type PtEngine } from './pt';
+import { ptOf, type PtEngine, ptText } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import type { SpendAsk } from '@/rules/engine/manaLeft';
 import { canTap, poolOfWay, spendTotal, spentAnswer, surelySpent, tapped, unitsOf, willHave } from './spendMana';
@@ -1654,7 +1654,7 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
         <View style={styles.plainCardText}>
           <ManaText style={styles.plainCardName}>{o.label}</ManaText>
           {stateWords(state, o.iid, engine) ? <Text style={styles.choiceNow}>{stateWords(state, o.iid, engine)}</Text> : null}
-          {def?.typeLine ? <Text style={styles.hint}>{def.typeLine}{pt ? ` · ${pt.power}/${pt.toughness}` : ''}</Text> : null}
+          {def?.typeLine ? <Text style={styles.hint}>{def.typeLine}{pt ? ` · ${ptText(pt)}` : ''}</Text> : null}
           {owner ? <Text style={styles.hint}>{owner}</Text> : null}
         </View>
       </Pressable>

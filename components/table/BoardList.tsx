@@ -16,7 +16,7 @@ import type { KeywordIcon, TypeChip } from './cardIcons';
 import { cardName, type CombatMark, combatMarks } from './combatMarks';
 import type { CreatureNow } from './creatureNow';
 import { seesFace } from './linked';
-import type { PtView } from './pt';
+import { ptSaid, ptText, type PtView } from './pt';
 import { tableStyles } from './Sheet';
 import { turnLabelWords } from './TurnLabel';
 import { tw } from './words';
@@ -147,7 +147,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
                     const fight = mark ? (r.ids.length > 1 && !mark.pile ? `${mark.label} · ${going.length}` : mark.label) : null;
                     const some = r.ids.length > 1 ? r.ids.filter((i) => chosen?.has(i)).length : 0;
                     const words = [...(some ? [tw('ask.pileChosen', { n: some, total: r.ids.length })] : []), ...(r.tapped ? [tw('list.tapped')] : []), ...r.words];
-                    const label = [name, pt ? `${pt.power}/${pt.toughness}` : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
+                    const label = [name, pt ? ptSaid(pt) : null, fight, ...words, can ? tw('list.canPick') : null].filter(Boolean).join(', ');
                     return (
                       <Pressable key={r.iid} testID={`row-${r.iid}`} onPress={() => (lane === 'land' && p.seat === SEAT && onLand && !r.phased ? onLand : onTap)(r.iid)} onLongPress={() => onRead(r.iid)}
                         accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!picks && going.some((i) => picks.has(i)) }}
@@ -157,7 +157,7 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
                           {fight ? <Text style={styles.fight}>{fight}</Text> : null}
                           {words.length ? <Text style={styles.words}>{words.join(' · ')}</Text> : null}
                         </View>
-                        {pt ? <Text style={styles.pt}>{`${pt.power}/${pt.toughness}`}</Text> : null}
+                        {pt ? <Text style={[styles.pt, pt.damage > 0 && styles.ptHurt]}>{ptText(pt)}</Text> : null}
                       </Pressable>
                     );
                   })}
@@ -194,5 +194,6 @@ const createStyles = tableStyles((T) => ({
   fight: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
   words: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   pt: { fontFamily: T.fontMedium, color: T.text, fontSize: 16 },
+  ptHurt: { color: T.onAccent, backgroundColor: T.danger, paddingHorizontal: 5, borderRadius: 5, overflow: 'hidden' as const },
   pressed: { opacity: 0.6 },
 }));

@@ -26,7 +26,7 @@ import { cardName } from './combatMarks';
 import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
 import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
-import type { PtView } from './pt';
+import { ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { Z } from './layers';
 import { useBlowNow } from './blowClock';
@@ -213,6 +213,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     return label(`dead:${key}`, at.x + at.w / 2, at.y + (18 * at.w) / 44, <Ionicons name="skull" size={size} color={T.text} accessibilityLabel={gone ? undefined : tw('pick.dies')} testID={`lane-${gone ? 'fading' : 'fell'}-${key}`} />, { w: size + 4, z: 30, gone });
   };
 
+  /** Its numbers: while the lane holds for the blow, less the damage it has by the beat that landed (its table is still the one before). */
+  const ptNow = (id: string): PtView | null => { const pt = p.ptFor?.(id) ?? null, n = landed?.hurt[id]; return pt && n && n !== pt.damage ? { ...pt, damage: n } : pt; };
   const kwsOf = (id: string) => { const k = p.kwFor?.(id); return k?.length ? k.slice(0, 3) : undefined; };
   const unseen = new Set(l.more.flatMap((x) => x.ids));
   const things: ReactNode[] = [];
@@ -228,7 +230,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const dead = !!landed && c.role !== 'picture' && c.iids.every((x) => landed.dead.has(x));
       if (dead) things.push(skull(key, spot));
       things.push(
-        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : geo.fold || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={p.ptFor?.(id) ?? null}
+        <Standing key={`c:${key}:${drop?.n ?? 0}`} iid={key} role={c.role} aim={c.mine && c.role !== 'picture'} x={spot.x} y={spot.y} scale={spot.w / base} opacity={dead ? DEAD : geo.fold || unseen.has(key) ? 0 : 1} z={spot.z} base={base} from={from} card={card} def={shownDef(state, card)} pt={ptNow(id)}
           kws={kwsOf(id)} count={c.iids.length} tapped={c.role === 'picture' && !!card.tapped} ring={(!!p.selected && c.role !== 'picture' && c.iids.includes(p.selected)) || (c.role === 'picture' && m.picking === 'attack' && m.totals.some((t) => t.planeswalker === key))}
           touch={!geo.fold && !unseen.has(key)} onTap={p.onCard} onRead={p.onRead} name={cardName(state, id)} />,
       );
@@ -383,7 +385,7 @@ interface StandingProps { iid: string; role: 'picture' | 'attacker' | 'blocker';
 const Standing = memo(function Standing({ iid, role, aim, turned = false, x, y, scale, opacity = 1, z, base, from, card, def, pt, kws, count, tapped, ring, touch, onTap, onRead, name }: StandingProps) {
   const tapped0 = useCallback((id: string) => onTap?.(id.slice(LANE_ID.length)), [onTap]);
   const read0 = useCallback((id: string) => onRead?.(id.slice(LANE_ID.length)), [onRead]);
-  const says = `${name}${count > 1 ? ` ×${count}` : ''}${pt ? `, ${pt.power}/${pt.toughness}` : ''}${tapped ? `, ${tw('card.tapped')}` : ''}`;
+  const says = `${name}${count > 1 ? ` ×${count}` : ''}${pt ? `, ${ptSaid(pt)}` : ''}${tapped ? `, ${tw('card.tapped')}` : ''}`;
   const light = <LightCard card={card} def={def} pt={pt} kws={kws} width={base} count={count} tapped={tapped} ring={ring} />;
   // (Tapped on the board as it leaves for the lane, when the phone comes in the middle of a combat: it turns the other way.)
   const began = useRef(role !== 'picture' && !!card.tapped).current;
@@ -412,7 +414,7 @@ export const LightCard = memo(function LightCard({ card, def, pt, kws, width, co
         {card.faceDown ? <CardBack width={width} /> : face.imageSmall || face.imageNormal ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width, height, borderRadius: 3 }} words={words} /> : words()}
       </View>
       {kws?.length ? <View style={[styles.kws, { top: height * 0.22 }]} pointerEvents="none">{kws.map((x) => <Text key={x.key} style={[styles.kw, { fontSize: 7.5 * k, width: 12 * k, lineHeight: 12 * k, borderRadius: 6 * k }, isManaGlyph(x.glyph) && { fontFamily: MANA_FONT }]}>{x.glyph}</Text>)}</View> : null}
-      {pt ? <View style={styles.pt} pointerEvents="none"><Text style={[styles.ptText, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{pt.power}/{pt.toughness}</Text></View> : null}
+      {pt ? <View style={[styles.pt, pt.damage > 0 && styles.ptHurt]} pointerEvents="none"><Text style={[styles.ptText, pt.damage > 0 && styles.ptTextHurt, { fontSize: 12 * k, lineHeight: 14 * k }]} allowFontScaling={false}>{ptText(pt)}</Text></View> : null}
       {ring ? <View style={styles.ring} pointerEvents="none" /> : null}
       {count > 1 ? <View style={styles.pill} pointerEvents="none"><Text style={[styles.pillText, { fontSize: 11 * k, lineHeight: 15 * k }]} allowFontScaling={false}>×{count}</Text></View> : null}
     </View>
@@ -502,7 +504,9 @@ const createStyles = tableStyles((T) => ({
   kws: { position: 'absolute' as const, left: 1, gap: 1 },
   kw: { color: T.text, backgroundColor: T.panel, textAlign: 'center' as const, overflow: 'hidden' as const },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, backgroundColor: T.panel, paddingHorizontal: 3, borderTopLeftRadius: 3 },
+  ptHurt: { backgroundColor: T.danger },
   ptText: { fontFamily: T.fontNumber, color: T.text },
+  ptTextHurt: { color: T.onAccent },
   ring: { position: 'absolute' as const, left: -1, top: -1, right: -1, bottom: -1, borderWidth: 1, borderColor: T.accent, borderRadius: 4 },
   pill: { position: 'absolute' as const, right: -6, top: -7, borderRadius: 8, paddingHorizontal: 4, backgroundColor: T.accent },
   pillText: { fontFamily: T.fontMedium, color: T.onAccent },
