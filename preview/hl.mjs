@@ -76,7 +76,7 @@ export async function highlights(k) {
   };
   const SW = ['Swamp', 'Swamp', 'Swamp'];
   if (want('last')) await inLane('lane-last', 'hk', 'Murder', SW, [[0, 'Serra Angel']]);
-  if (want('wide')) await inLane('lane-wide', 'hb', 'Murder', SW, [[0, 'Centaur Courser']], { before: async () => { const p = await ev(`(()=>{const b=document.querySelector('[data-testid="lane-name-2"]')?.getBoundingClientRect();return b&&{x:b.x+b.width/2,y:b.y+b.height/2}})()`); say('  Beto\'s name:', JSON.stringify(p)); if (p) await click(p.x, p.y); await sleep(1200); } });
+  if (want('wide')) await inLane('lane-wide', 'hb', 'Murder', SW, [[0, 'Centaur Courser']], { before: async () => { const p = await ev(`(()=>{for(const id of ['lane-place-p2','lane-side-2']){const e=document.querySelector('[data-testid="'+id+'"]');if(!e)continue;const b=e.getBoundingClientRect(),at=[];for(let y=b.bottom-4;y>b.y+30;y-=6)for(let x=b.x+8;x<b.right-8;x+=6)if(document.elementFromPoint(x,y)===e)at.push({x,y,id});if(at.length)return at[Math.floor(at.length/2)]}return null})()`); say('  an empty spot of Beto:', JSON.stringify(p)); if (p) await click(p.x, p.y); await sleep(1200); say('  wide:', (await ev(LANE)).on); } });
   if (want('small')) await inLane('lane-small', 'hk', 'Murder', SW, [[1, 'Youthful Knight']], { all: true });
   if (want('land')) await inLane('lane-land', 'hc', 'Boomerang', ['Island', 'Island'], [[1, 'Mountain']], { all: true });
   if (want('blow')) { await start('hk'); await sleep(1000); await on(); await film(height < 500 ? 'sideways-blow' : 'lane-blow', () => button('Next step'), { until: 12000, quiet: 5000 }); await sleep(500); keep('hl-lane-blow-after', await grab()); }
