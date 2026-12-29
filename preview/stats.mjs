@@ -46,17 +46,20 @@ export async function stats(k) {
   const b = await ev(`(()=>{const b=${id('fact-pager-decks')}.getBoundingClientRect();return{x:b.x+b.width*.85,y:b.y+30,w:b.width}})()`);
   await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   const finger = (type, x) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: b.y }] });
+  const under = async (l) => console.log(`    page under it, ${l}:`, await ev(`${PAGE}.scrollTop`), JSON.stringify((await parts()).parts.slice(4, 7)));
+  await still('st5-at-rest-on-1'); await show('at rest on 1', 'fact-pager-decks'); await under('at rest on 1');
   await finger('touchStart', b.x); for (let i = 1; i <= 12; i++) { await finger('touchMove', b.x - (b.w * 0.55 * i) / 12); await sleep(16); }
-  await sleep(150); await still('st5-half-way'); await show('half way', 'fact-pager-decks');
+  await sleep(150); await still('st5-half-way'); await show('half way', 'fact-pager-decks'); await under('half way');
   for (let i = 1; i <= 6; i++) { await finger('touchMove', b.x - b.w * (0.55 + 0.04 * i)); await sleep(16); } await finger('touchEnd'); await sleep(1500);
   await still('st5-let-go'); await show('let go', 'fact-pager-decks');
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   // (A browser has no snapping and never says a swipe has ended: the list is put where the phone's snap would leave it, and told so.)
   const r = await ev(`(()=>{const p=${id('fact-pager-decks')},c=[...p.querySelectorAll('[data-testid="fact-card"]')],step=c[1].getBoundingClientRect().x-c[0].getBoundingClientRect().x,s=[...p.querySelectorAll('*')].find((e)=>/auto|scroll/.test(getComputedStyle(e).overflowX)&&e.scrollWidth>e.clientWidth+2);s.scrollLeft=step;let f=s[Object.keys(s).find((k)=>k.startsWith('__reactFiber$'))];for(;f;f=f.return)if(typeof f.memoizedProps?.onMomentumScrollEnd==='function'&&f.memoizedProps.data){f.memoizedProps.onMomentumScrollEnd({nativeEvent:{contentOffset:{x:step,y:0}}});return'told, '+step}return'no list'})()`);
   await sleep(700); say('  at rest on the second (by hand):', r); await still('st5-at-rest-on-2'); await show('at rest', 'fact-pager-decks');
+  const told = (g, i) => ev(`(()=>{const p=${id('fact-pager-' + g)},s=[...p.querySelectorAll('*')].find((e)=>/auto|scroll/.test(getComputedStyle(e).overflowX)&&e.scrollWidth>e.clientWidth+2);let f=s[Object.keys(s).find((k)=>k.startsWith('__reactFiber$'))];for(;f;f=f.return)if(typeof f.memoizedProps?.onMomentumScrollEnd==='function'&&f.memoizedProps.data){f.memoizedProps.onMomentumScrollEnd({nativeEvent:{contentOffset:{x:${i}*351,y:0}}});return}})()`);
   const page = async (g, i) => { await ev(`(()=>{const p=${id('fact-pager-' + g)},s=[...p.querySelectorAll('*')].find((e)=>/auto|scroll/.test(getComputedStyle(e).overflowX)&&e.scrollWidth>e.clientWidth+2);s.scrollLeft=${i}*351})()`); await sleep(500); };
-  await page('decks', 2); await page('decks', 4); await still('st5-three-line-fact'); console.log('    ', JSON.stringify((await parts()).parts));
-  await to('fact-pager-games', 300); await page('games', 1); await still('st5-play-time-fact');
+  await page('decks', 2); await page('decks', 4); await told('decks', 4); await sleep(400); await still('st5-three-line-fact'); await show('three lines', 'fact-pager-decks'); await under('three lines'); console.log('    ', JSON.stringify((await parts()).parts));
+  await to('fact-pager-games', 300); await page('games', 1); await told('games', 1); await sleep(400); await still('st5-play-time-fact'); await show('play time', 'fact-pager-games');
   if (process.env.STATS_SWIPE) return;
   for (const g of ['decks', 'players', 'games']) await every(`fact-pager-${g}`);
   await open('none'); console.log('    ', JSON.stringify(await parts())); for (const g of ['decks', 'players', 'games']) await show(g, `fact-pager-${g}`);
