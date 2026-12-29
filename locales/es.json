@@ -2161,6 +2161,8 @@
       "ontoStack": "va a la pila",
       "special": "sucede de inmediato",
       "question": "Primero contesta la pregunta pendiente",
+      "blocksFirst": "Primero elige tus bloqueos, o no declares ninguno. Después puedes responder.",
+      "attackersFirst": "Primero elige tus atacantes, o no ataques con nadie. Después puedes responder.",
       "priority": "Espera a que te toque actuar",
       "yourTurn": "Solo en tu turno",
       "mainPhase": "Solo en una fase principal",
