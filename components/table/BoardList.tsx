@@ -119,8 +119,11 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
   return (
     <View style={[styles.root, { marginBottom: under }]} testID="board-list">
       <View style={styles.top}>
-        <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
-        {onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null}
+        {/* The pill under the turn, as on the drawn table: beside it, it took the room the next step is read in. */}
+        <View style={styles.now}>
+          <Text style={styles.turn} numberOfLines={2} accessibilityLiveRegion="polite">{[turn?.turn, turn?.acting, turn?.step].filter(Boolean).join(' · ')}</Text>
+          {onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null}
+        </View>
         <Pressable onPress={onTable} accessibilityRole="button" accessibilityLabel={tw('list.tableA11y')} testID="list-to-table" style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
           <Text style={styles.backText}>{tw('list.back')}</Text>
         </Pressable>
@@ -178,7 +181,8 @@ export const BoardList = memo(function BoardList({ state, focused, choices, chos
 const createStyles = tableStyles((T) => ({
   root: { flex: 1 },
   top: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
-  turn: { flex: 1, fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
+  now: { flex: 1, minWidth: 0, alignItems: 'flex-start' as const, gap: 6 },
+  turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13 },
   back: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, justifyContent: 'center' as const, alignItems: 'center' as const, borderRadius: 8, borderWidth: 1, borderColor: T.line },
   backText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   head: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 4 },
