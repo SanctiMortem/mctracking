@@ -48,7 +48,7 @@ export function ComingUpPill({ state, onPress }: { state: TableState; onPress: (
   const n = pendingAll(state, SEAT).length;
   if (!n) return null;
   return (
-    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('pending.pillLabel', { n })} testID="coming-up-pill" style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} hitSlop={{ top: 9, bottom: 9, left: 6, right: 6 }} accessibilityRole="button" accessibilityLabel={tw('pending.pillLabel', { n })} testID="coming-up-pill" style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}>
       <Text style={styles.pillText}>⏳ {tw('pending.pill', { n })}</Text>
     </Pressable>
   );

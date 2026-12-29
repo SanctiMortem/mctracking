@@ -1,0 +1,299 @@
+/**
+ * "Show what happens" while the combat lane is open, on the real table screen with the real engine: what it points at is lit
+ * where the card is drawn (its copy in the lane, not its empty place on the board), and what dies in the lane is shown where
+ * it stood there, never over another card. With one side wide, with "Whole table", with the board as a list.
+ */
+import { drawn } from '../../helpers/renders';
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
+const mockTaps: Record<string, (iid: string) => void> = {};
+jest.mock('@/components/table/DragLayer', () => ({
+  DragProvider: ({ children }: { children: unknown }) => children,
+  DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap: (iid: string) => void }) => { mockTaps[iid] = onTap; return children; },
+  useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
+}));
+jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
+jest.mock('@/components/table/TableCamera', () => ({
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: () => {}, glide: () => {} }),
+  TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
+}));
+jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+// (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
+jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); const all = async () => ({ x: 0, y: 0, width: 750, height: 640 }); return { ...real, measured: all, playerBox: async () => null, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
+const mockMode = { now: 'all' };
+jest.mock('@/services/labs/boardShow', () => ({ ...jest.requireActual('@/services/labs/boardShow'), getBoardShow: async () => mockMode.now }));
+const mockStore = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => mockStore.get(k) ?? null, setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); }, deleteItemAsync: async () => {} }));
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { CARD_RATIO } from '@/components/table/BoardCard';
+import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
+import { AliasedTable } from '@/game/alias';
+import type { ServerMessage } from '@/game/engine';
+import type { TableState } from '@/game/types';
+import { applyPatch, swapSeats } from '@/game/view';
+import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { rngOf } from '@/rules/ai/types';
+import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { JudgeTable, type Spec } from '../rules/judgeSimTable';
+
+jest.setTimeout(60_000);
+beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; });
+afterEach(() => { jest.useRealTimers(); });
+const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
+const ME = 0, W = 750;
+const MINE = ['Bear 0', 'Bear 1', 'Bear 2'], HERS = ['Wolf 0', 'Wolf 1', 'Wolf 2'];
+const CARDS: Record<string, Spec> = {
+  ...Object.fromEntries([...MINE, ...HERS].map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']])),
+  'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
+};
+const none = async () => [];
+const DECK = { name: 'D', commanders: [] };
+const undo = () => {};
+const dispatch = () => true;
+
+function phone() {
+  for (const id of Object.keys(mockTaps)) delete mockTaps[id];
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Forest'] })));
+  const gate = new AliasedTable(t.engine, rngOf(9));
+  for (const s of [1, 2, 3]) gate.welcome(s);
+  let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
+  let shown: TableState = view;
+  function Phone() {
+    const s = swapSeats(view, ME, 0), snap = snapshotOf(s);
+    const state = snap ? { ...s, rules: swapSnapshotSeats(snap, ME, 0) as unknown as TableState['rules'] } : s;
+    shown = state;
+    const game: BoardGame = { state, log: [], canUndo: false, undo, dispatch };
+    const { game: wrapped, rules } = useRulesEngine(game, t.catalog);
+    return <TableBoard game={wrapped} deck={DECK} onExit={undo} searchTokens={none} rules={rules} />;
+  }
+  const s = render(<Phone />);
+  const p = {
+    t,
+    get shown() { return shown; },
+    get snap() { return t.t.rules as unknown as RulesSnapshot; },
+    async settle() { await act(async () => {}); fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { height: 640, width: W, x: 0, y: 0 } } }); },
+    send(seat: number, action: RulesAction) {
+      const names = gate.book[String(seat)];
+      const said = JSON.parse(JSON.stringify({ kind: 'rules', action }).replace(/"(c\d+)"/g, (_m, id: string) => `"${names[id]?.name ?? id}"`));
+      const { messages } = gate.handle(seat, said);
+      const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
+      if (rej) throw new Error(`${rej.reason}: ${JSON.stringify(action)}`);
+      const m = messages.get(ME);
+      if (m?.t === 'update') act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); });
+    },
+    /** This card in the table's own ids, and in the phone's. */
+    real: (seat: number, name: string, zone: 'battlefield' | 'hand' = 'battlefield') => t.t.players[seat].zones[zone].find((x) => t.t.defs[t.t.cards[x].defId].name === name)!,
+    seen: (seat: number, name: string) => shown.players[seat].zones.battlefield.find((x) => shown.defs[shown.cards[x].defId]?.name === name)!,
+    /** Everybody passes, and answers with `answer`, until `there`. */
+    until(there: () => boolean, answer: (seat: number) => unknown = () => []) {
+      for (let i = 0; i < 40; i++) {
+        if (there()) return;
+        const q = p.snap.pending;
+        if (q) p.send(q.seat, { kind: 'answer', seat: q.seat, answer: answer(q.seat) } as RulesAction);
+        else p.send(p.snap.stack.priority!, { kind: 'pass', seat: p.snap.stack.priority! });
+      }
+      throw new Error(`never: ${JSON.stringify(p.snap.pending)}`);
+    },
+  };
+  return p;
+}
+type P = ReturnType<typeof phone>;
+
+/** Bear 0 and Bear 1 at Ana, Bear 2 at the next; Ana blocks Bear 0 with two of hers, one of them the first. */
+async function fight() {
+  const p = phone();
+  await p.settle();
+  p.send(ME, { kind: 'advance', seat: ME, until: 'declare_attackers' } as RulesAction);
+  p.until(() => p.snap.pending?.kind === 'combat' && p.snap.pending.seat === ME);
+  p.send(ME, { kind: 'answer', seat: ME, answer: MINE.map((n) => p.real(0, n)) } as RulesAction);
+  const first = () => p.snap.overlay.combat?.attackers.find((x) => x.iid === p.real(0, 'Bear 0'));
+  p.until(() => first()?.blockedBy?.length === 2 && !p.snap.pending && p.snap.stack.priority === ME, (seat) => {
+    const q = p.t.question as unknown as { kind: string; options: string[]; text: string }, pick = (re: RegExp) => Math.max(0, q.options.findIndex((o) => re.test(o)));
+    if (seat === ME) return q.options.some((o) => /Split/.test(o)) ? pick(/Split/) : pick(new RegExp(p.t.t.players[q.text.includes('Bear 2') ? 2 : 1].name));
+    if (seat !== 1) return [];
+    return q.kind === 'choose_objects' ? [p.real(1, 'Wolf 0'), p.real(1, 'Wolf 1')] : pick(/^Bear 0/);
+  });
+  await pass(4000);
+  return p;
+}
+/** `seat` casts Test Murder at this card; `resolve`: and it resolves. */
+function murder(p: P, seat: number, target: string, resolve = false) {
+  p.until(() => !p.snap.pending && p.snap.stack.priority === seat);
+  p.send(seat, { kind: 'cast', seat, iid: p.real(seat, 'Test Murder', 'hand') } as RulesAction);
+  for (let i = 0; i < 4 && p.snap.pending?.seat === seat; i++) p.send(seat, { kind: 'answer', seat, answer: p.t.question?.kind === 'choose_option' ? 0 : [target] } as unknown as RulesAction);
+  expect(p.snap.stack.items).toHaveLength(1);
+  p.until(() => (resolve ? !p.snap.stack.items.length : p.snap.stack.priority === ME));
+}
+interface R { x: number; y: number; w: number; h: number }
+const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style) as { left: number; top: number; width: number; height: number; opacity?: number };
+const picture = (id: string): R => { const s = styleOf(id); return { x: s.left + s.width / 2, y: s.top + s.height / 2, w: s.width, h: s.height }; };
+/** A card of the lane, as it is drawn: Standing's scaled box. */
+const inLane = (id: string): R => { const g = screen.getByTestId(`stage-card-${id}`, { includeHiddenElements: true }), s = styleOf(`stage-card-${id}`), w = (g.props as { at: { scale: number } }).at.scale * laneW(); return { x: s.left + w / 2, y: s.top + (w * CARD_RATIO) / 2, w, h: w * CARD_RATIO }; };
+const laneW = () => 40 * 1.7;
+const near = (a: R, b: R) => { expect(Math.abs(a.x - b.x)).toBeLessThan(1); expect(Math.abs(a.y - b.y)).toBeLessThan(1); };
+const covers = (a: R, b: R) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1;
+const wideNow = () => [1, 2, 3].find((s) => screen.queryByTestId(`lane-name-${s}`)?.props.accessibilityState.selected) ?? null;
+const others = (p: P, not: string) => p.shown.players.flatMap((q) => q.zones.battlefield).filter((x) => x !== not && screen.queryByTestId(`stage-card-${x}`)).map(inLane);
+
+it('a spell at an attacker of yours: it is lit in the lane, where it stands', async () => {
+  const p = await fight(), bear = p.seen(0, 'Bear 0');
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  near(picture(`show-hit-${bear}`), inLane(bear));
+});
+
+it('a creature of theirs that does not fight: it is lit in its small picture', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 2');
+  murder(p, 2, p.real(1, 'Wolf 2'));
+  await pass(1200);
+  near(picture(`show-hit-${wolf}`), inLane(wolf));
+});
+
+it('a blocker that dies: shown where it stood, under its attacker, and over nobody', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 0'), stood = inLane(wolf);
+  const mate = p.seen(1, 'Wolf 1'), was = inLane(mate);
+  murder(p, 0, p.real(1, 'Wolf 0'), true);
+  await pass(1200);
+  const at = picture(`show-dead-${wolf}`);
+  near(at, stood);
+  expect(others(p, wolf).filter((o) => covers(at, o))).toEqual([]);
+  // The other blocker stays where it is until that was told; then it closes up.
+  near(inLane(mate), was);
+  for (let i = 0; i < 5; i++) await pass(1000);
+  expect(screen.queryByTestId(`show-dead-${wolf}`)).toBeNull();
+  expect(inLane(mate).x).not.toBeCloseTo(was.x, 0);
+});
+
+it.each([1, 2])('one side wide (%i): lit where it is drawn; out of sight, everybody comes back for it', async (seat) => {
+  const p = await fight(), bear = p.seen(0, 'Bear 0');
+  fireEvent.press(screen.getByTestId(`lane-side-${seat}`));
+  await pass(1000);
+  expect(wideNow()).toBe(seat);
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  expect(wideNow()).toBe(seat === 1 ? 1 : null);
+  expect(styleOf(`stage-card-${bear}`).opacity).toBe(1);
+  near(picture(`show-hit-${bear}`), inLane(bear));
+});
+
+it.each([1, 2])('a blocker dies with a side wide (%i)', async (seat) => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 0'), stood = inLane(wolf);
+  fireEvent.press(screen.getByTestId(`lane-side-${seat}`));
+  await pass(1000);
+  const wide = seat === 1 ? inLane(wolf) : stood;
+  murder(p, 0, p.real(1, 'Wolf 0'), true);
+  await pass(1200);
+  expect(wideNow()).toBe(seat === 1 ? 1 : null);
+  const at = picture(`show-dead-${wolf}`);
+  near(at, wide);
+  expect(others(p, wolf).filter((o) => covers(at, o)).length).toBe(0);
+});
+
+it('"Whole table": whoever fights is at home, and is lit there', async () => {
+  const p = await fight(), bear = p.seen(0, 'Bear 0'), lane = inLane(bear);
+  fireEvent.press(screen.getByTestId('whole-table'));
+  await pass(1500);
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(2500);
+  const at = picture(`show-hit-${bear}`);
+  expect(at.y).toBeGreaterThan(lane.y + lane.h / 2);
+});
+
+it('the lane closed since: on their board again', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 2'), lane = inLane(wolf);
+  p.until(() => !p.snap.overlay.combat && !p.snap.pending, () => { const q = p.t.question as { all?: { preset: number[] }[]; preset?: number[] }; return q.all?.map((x) => x.preset) ?? q.preset ?? []; });
+  // (The blow, then the close: second by second, so that each is drawn.)
+  for (let i = 0; i < 6; i++) await pass(1000);
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  murder(p, 2, p.real(1, 'Wolf 2'));
+  await pass(1500);
+  const at = picture(`show-hit-${wolf}`);
+  expect(Math.hypot(at.x - lane.x, at.y - lane.y)).toBeGreaterThan(5);
+});
+
+it('the show costs the table nothing: no card of the lane or the boards is drawn again as it begins', async () => {
+  const p = await fight();
+  murder(p, 1, p.real(0, 'Bear 0'));
+  const all = await (async () => { let r!: Promise<void>; const n = drawn(() => { r = pass(1200) as Promise<void>; }); await r; return n; })();
+  expect(all.by.LightCard ?? 0).toBe(0);
+});
+
+it('the board a list: there is no lane to look in, and the show stays away', async () => {
+  mockStore.set('table_board_as_list', '1');
+  const p = await fight();
+  expect(screen.getByTestId('board-list')).toBeTruthy();
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1500);
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  expect(screen.queryByTestId(`show-hit-${p.seen(0, 'Bear 0')}`)).toBeNull();
+});
+
+it('the show off: a wide side stays wide, whatever a spell is aimed at and whoever dies out of sight', async () => {
+  mockMode.now = 'off';
+  const p = await fight();
+  fireEvent.press(screen.getByTestId('lane-side-2'));
+  await pass(1000);
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  expect(wideNow()).toBe(2);
+  p.until(() => !p.snap.stack.items.length);
+  await pass(1200);
+  expect(p.seen(0, 'Bear 0')).toBeUndefined();
+  expect(wideNow()).toBe(2);
+});
+
+it.each([
+  ['the last of your attackers at a player', 0, 'Bear 2'], ['one of two attackers at a player', 0, 'Bear 1'],
+  ['a blocked attacker', 0, 'Bear 0'], ['a creature of hers that does not fight', 1, 'Wolf 2'], ['another player\'s', 3, 'Wolf 1'],
+])('%s dies: shown exactly where it stood, and nobody closes up into it meanwhile', async (_what, seat, name) => {
+  const p = await fight(), id = p.seen(seat, name), stood = inLane(id);
+  const fights = [p.seen(0, 'Bear 0'), p.seen(0, 'Bear 1'), p.seen(0, 'Bear 2'), p.seen(1, 'Wolf 0')].filter((x) => x !== id && (name !== 'Bear 0' || x !== p.seen(1, 'Wolf 0'))), were = fights.map(inLane);
+  murder(p, 0, p.real(seat, name), true);
+  await pass(1200);
+  const at = picture(`show-dead-${id}`);
+  near(at, stood);
+  fights.forEach((x, i) => near(inLane(x), were[i]));
+  expect(others(p, id).filter((o) => covers(at, o))).toEqual([]);
+});
+
+it('a touch cuts it short: the others close up at once; with the show off they never waited', async () => {
+  for (const mode of ['all', 'off']) {
+    mockMode.now = mode;
+    const p = await fight(), mate = p.seen(0, 'Bear 0'), was = inLane(mate);
+    murder(p, 0, p.real(0, 'Bear 1'), true);
+    await pass(1200);
+    if (mode === 'all') {
+      near(inLane(mate), was);
+      // (A finger comes down: everybody over the table hears of it.)
+      act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId('table-wrap'); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchStart?: (e: unknown) => void }).onTouchStart?.({ nativeEvent: { touches: [{}], pageX: 5, pageY: 5 } }); });
+      await pass(100);
+    }
+    expect([mode, Math.abs(inLane(mate).x - was.x) > 5]).toEqual([mode, true]);
+    screen.unmount();
+  }
+});
+
+it.each(['Bear 0', 'Bear 2'])('the combat ends while a place is still held: the lane closes as ever, and %s closes up once at most (Bear 2 lives, and walks home)', async (name) => {
+  const p = await fight(), mate = p.seen(0, name), stood = inLane(mate);
+  murder(p, 0, p.real(0, 'Bear 1'), true);
+  await pass(300);
+  near(inLane(mate), stood);
+  p.until(() => !p.snap.overlay.combat && !p.snap.pending, () => { const q = p.t.question as { all?: { preset: number[] }[]; preset?: number[] }; return q.all?.map((x) => x.preset) ?? q.preset ?? []; });
+  // Where it is on its way to, every 100 ms, for as long as the lane is there.
+  const went: number[] = [Math.round(stood.x)];
+  for (let i = 0; i < 80; i++) {
+    await pass(100);
+    if (!screen.queryByTestId('combat-lane')) break;
+    if (!screen.queryByTestId(`stage-card-${mate}`)) continue;
+    const x = Math.round(inLane(mate).x);
+    if (x !== went[went.length - 1]) went.push(x);
+  }
+  expect(screen.queryByTestId('combat-lane')).toBeNull();
+  // (Closing up once, then home.)
+  expect({ went, ok: went.length <= (name === 'Bear 2' ? 3 : 2) }).toEqual({ went, ok: true });
+  expect(p.shown.players[0].zones.battlefield.includes(mate)).toBe(name === 'Bear 2');
+});

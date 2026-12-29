@@ -243,11 +243,18 @@ export const placeSecret: Check = {
       const down = t.cards ? Object.values(t.cards).filter((c) => c.owner === p.seat && c.faceDown && !p.zones.battlefield.includes(c.iid) && !used.includes(`"${c.iid}"`) && !p.zones.library.includes(c.iid) && !p.zones.hand.includes(c.iid)).map((c) => c.iid) : [];
       if (down.length) tries.push(['another card face down', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(down.map((x) => [x, { ...t.cards[x], defId: id }])) } }, down]);
       for (const [what, table, ids, swap] of tries) {
-        const two = play(table, a, behaviourOf), set = new Set(ids);
+        let two = play(table, a, behaviourOf);
+        const set = new Set(ids);
         if (two.error) continue;
-        // (Answered in the shape the real card gives the question, "it is a land and can't be played: leave it" or yes and no: the other card's player is asked the same in the same words, and would answer in its own shape. Not the same play.)
+        // (The real card gives its question another shape, "it is a land that can't be played: leave it" for yes and no: the player of the other
+        // card is asked in the same words and says the same thing, "no", in the shape of theirs. What the others are sent has to be the same.)
         const still = snapshotOf(two.tables[two.tables.length - 1]), q = still?.pending && still.private[String(still.pending.seat)]?.question;
-        if (a.kind === 'answer' && q && still?.pending?.seat === a.seat && still.pending.ask?.key !== undefined && still.pending.ask.key === s.was?.pending?.ask?.key && !answerFits(q, a.answer)) continue;
+        if (a.kind === 'answer' && q && still?.pending?.seat === a.seat && still.pending.ask?.key !== undefined && still.pending.ask.key === s.was?.pending?.ask?.key && !answerFits(q, a.answer)) {
+          const no: Answer | null = q.kind === 'may' && a.answer === 0 ? false : q.kind === 'choose_option' && q.options.length === 1 && a.answer === false ? 0 : null;
+          if (no === null) continue;
+          two = play(table, { ...a, answer: no }, behaviourOf);
+          if (two.error) continue;
+        }
         for (const v of viewers(t)) if (v !== p.seat) {
           if (shownTo(one, v, set) || shownTo(two, v, set)) continue;
           if (!compare(one, two, v, what, say, `with ${p.name}'s ${what.replace(/^(the|a|another) /, '')} changed`, { ids: set, b: s.behaviourOf, b2: behaviourOf })) return;

@@ -27,6 +27,8 @@ import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
 import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
 import { allWidth, NAME_SCALE, nameFit } from './laneNames';
+import { type HeldPlace, placeIn, useStillTold, withHeld } from './laneHold';
+import { laneView, type LaneView, seatOfCard } from './laneSpots';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { Z } from './layers';
@@ -44,8 +46,8 @@ export interface StageHit { /** Whom a drop here attacks (an engine target's key
 export interface StageHandle {
   hit: (x: number, y: number) => StageHit;
   finish: () => void;
-  /** Where one of its cards stands, and which of them a drag was from (`lane:` its id). */
-  boxOf: (key: string) => Box | null;
+  /** Where its cards stand (laneSpots.ts): as it was drawn for this table, or, of one it did not draw, as it is on screen. Null: closed or folded. */
+  view: (state: TableState) => LaneView | null;
   /** At whom, or in front of whom, this card of yours stands. */
   placeOf: (key: string) => string | null;
   /** A card was let go there: it goes on from there to its new place, in the lane or at home. */
@@ -68,6 +70,8 @@ export interface StageProps {
   /** Where a card lies on its own board now, in points of the table. */
   homeOf: (iid: string) => Box | null;
   handle?: MutableRefObject<StageHandle | null>;
+  /** The live show is on, and points at these: they are never out of sight. */
+  shows?: ReadonlySet<string> | null;
   /** The pile whose count is set now. */
   selected?: string | null;
   /** The answer to a gesture at the wrong step, in the middle of the lane for a moment. */
@@ -112,21 +116,39 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   const { state, width, height, line, measured = true } = p;
   // The damage moment: the fight as it stood, on the table as it was drawn (blowClock.ts). The table that comes after ends it.
   const told = useBlowNow(), blow = told?.blow.before === state ? told : null, landed = blow ? beatAt(blow.blow, blow.landed) : null;
-  const folded = useMemo(() => (p.whole && p.model ? foldOf(p.model) : null), [p.whole, p.model]);
+  /** What was drawn for this table and the one before, newest first. */
+  const views = useRef<{ state: TableState; model: StageModel | null; raw: StageModel | null; layout: StageLayout | null; opened: StageLayout | null }[]>([]);
+  const lastRaw = views.current[0]?.state === state ? null : views.current[0]?.raw ?? null;
+  // One that died here keeps its place, empty, until the live show has told it (laneHold.ts).
+  const [holding, setHeld] = useState<readonly HeldPlace[]>([]);
+  let held = useStillTold(state, holding);
+  if (lastRaw && p.model && p.shows) {
+    const lie = (x: string) => state.players.some((q) => q.zones.battlefield.includes(x)), here = new Set([...p.model.cards.values()].flatMap((c) => c.iids));
+    const left = [...lastRaw.cards.values()].filter((c) => !c.iids.some((x) => here.has(x) || lie(x)));
+    if (left.length) held = [...held, ...left.map((c) => ({ key: c.key, iids: c.iids }))].flatMap((h) => { const at = placeIn(lastRaw.input, h.key); return at ? [{ key: h.key, iids: h.iids, at }] : []; });
+  }
+  if (held.length && (!p.model || !p.shows)) held = [];
+  if (held !== holding && (held.length || holding.length)) setHeld(held);
+  /** The lane as it is to be laid out: with those places. */
+  const raw = useMemo(() => (p.model && held.length ? { ...p.model, input: withHeld(p.model.input, held) } : p.model), [p.model, held]);
+  const folded = useMemo(() => (p.whole && raw ? foldOf(raw) : null), [p.whole, raw]);
   // One opponent's part at the full width: this phone's own look at the lane, for this combat only. (Kept here: a tap
   // on a name draws the lane again, not the table.) Nothing happens out of sight: blocks arriving and the damage, dealt or
   // divided at somebody else, bring everybody back. (In this very drawing: one motion with the row the blocks need.)
   const [chosen, setLook] = useState<number | null>(null), blocksIn = !!p.model?.blocked, [blocksWere, setBlocksWere] = useState(blocksIn);
-  const over = chosen !== null && (!!blow || (blocksIn && !blocksWere) || !p.model || p.model.kind !== 'attack' || !p.model.input.parts.some((q) => q.seat === chosen));
+  // (Nor what the live show is about: a card it points at in another part, or one that left the table from there.)
+  const other = (at: StageModel | null, iid: string) => { const seat = at && seatOfCard(at, iid); return seat !== null && seat !== chosen; };
+  const pointed = chosen !== null && !!p.shows && ([...p.shows].some((x) => other(p.model, x)) || (!!lastRaw && [...lastRaw.cards.values()].some((c) => c.iids.some((x) => other(lastRaw, x) && !state.players.some((q) => q.zones.battlefield.includes(x))))));
+  const over = chosen !== null && (!!blow || pointed || (blocksIn && !blocksWere) || !p.model || p.model.kind !== 'attack' || !p.model.input.parts.some((q) => q.seat === chosen));
   const look = over ? null : chosen;
   if (over) setLook(null);
   if (blocksIn !== blocksWere) setBlocksWere(blocksIn);
   const elsewhere = look !== null && !!p.dividing && !!p.model?.input.parts.some((q) => q.seat !== look && q.groups.some((g) => g.fights.some((f) => p.model!.fights.get(f.key)?.attacker.iids.some((x) => p.dividing!.has(x)))));
-  const widened = useMemo(() => (p.model ? wideOf(p.model, elsewhere ? null : look) : null), [p.model, look, elsewhere]);
+  const widened = useMemo(() => (raw ? wideOf(raw, elsewhere ? null : look) : null), [raw, look, elsewhere]);
   const model = blow?.model ?? folded ?? widened;
   const wide = model?.input.wide;
   /** Where the pictures stand when it is not folded, and everybody's cards when no part is wide. */
-  const opened = useMemo(() => ((folded || wide !== undefined) && p.model ? stageLayout({ ...p.model.input, width, height, line }) : null), [folded, wide === undefined, p.model, width, height, line]); // eslint-disable-line react-hooks/exhaustive-deps
+  const opened = useMemo(() => ((folded || wide !== undefined) && raw ? stageLayout({ ...raw.input, width, height, line }) : null), [folded, wide === undefined, raw, width, height, line]); // eslint-disable-line react-hooks/exhaustive-deps
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const reduce = useReduceMotion();
@@ -178,14 +200,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   }, [kept.n, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setHoming(new Set()), []);
 
+  // (And the table before this one: whoever left it is asked for by the table it stood on.)
+  if (views.current[0]?.state === state) views.current.shift();
+  views.current = [{ state, model, raw, layout, opened }, ...views.current.slice(0, 1)];
   const drawn = useRef({ model, layout, p });
   drawn.current = { model, layout, p };
   const handle = useMemo<StageHandle>(() => ({
     finish: () => finishMotions(motions),
-    boxOf: (iid) => {
-      const { model: m, layout: l } = drawn.current, c = m && [...(m.cards.has(iid) ? [m.cards.get(iid)!] : []), ...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid)), s = c && l?.spots.get(c.key);
-      return s ? { x: s.x, y: s.y, width: s.w, height: s.w * CARD_RATIO } : null;
-    },
+    view: (at) => { const v = views.current.find((x) => x.state === at) ?? views.current[0]; return v ? laneView(v.model, v.layout, v.opened) : null; },
     placeOf: (iid) => {
       const m = drawn.current.model, c = m && [...(m.cards.has(iid) ? [m.cards.get(iid)!] : []), ...m.cards.values()].find((x) => x.role !== 'picture' && x.iids.includes(iid));
       if (!m || !c) return null;
@@ -200,10 +222,11 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const own = card && m.totals.find((t) => t.planeswalker === card.key || m.input.parts.some((q) => q.groups.some((g) => g.key === t.key && t.planeswalker && g.fights.some((f) => f.key === card.key))));
       const seat = m.input.parts[partAt(l.geo.dx, x)]?.seat;
       const target = own?.key ?? m.totals.find((t) => t.part === seat && !t.planeswalker)?.key ?? null;
-      return { target, attacker: y > l.geo.far - 20 ? fightAt(l.columns, x) : null, inside: true };
+      return { target, attacker: y > l.geo.far - 20 ? fightAt(new Map([...l.columns].filter(([k]) => m.cards.has(k))), x) : null, inside: true };
     },
   }), [motions]);
   if (p.handle) p.handle.current = handle;
+  useEffect(() => () => { if (p.handle?.current === handle) p.handle.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = !!layout;
   /** Where a tap gives a part the whole width: each side, down to just above the step track. */
@@ -349,7 +372,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         const need = p.needs?.get(f.attacker.iids[0]);
         if (need) things.push(label(`word:${key}`, c.x, c.word, <Text style={styles.word} testID={`lane-needs-${key}`}>{tw('stage.needs', { n: need })}</Text>, { w: 90 }));
       // (Not over those who fell there, while they fade.)
-      } else if (m.blocked && !f.blockers.length && f.through !== null && !going.some((g) => !g.home && Math.abs(g.spot.x + g.spot.w / 2 - c.x) < g.spot.w + 10 && Math.abs(g.spot.y - c.place) < g.spot.w * CARD_RATIO)) {
+      } else if (m.blocked && !f.blockers.length && f.through !== null && !held.some((h) => h.at.in === 'blockers' && h.at.of === key) && !going.some((g) => !g.home && Math.abs(g.spot.x + g.spot.w / 2 - c.x) < g.spot.w + 10 && Math.abs(g.spot.y - c.place) < g.spot.w * CARD_RATIO)) {
         things.push(label(`thr:${key}`, c.x, c.place, <View style={styles.through}><Text style={styles.arrow}>↑</Text><Text style={styles.throughN} testID={`lane-through-${key}`}>{f.blocked ? 0 : f.through}</Text></View>, { w: 60 }));
       }
     }

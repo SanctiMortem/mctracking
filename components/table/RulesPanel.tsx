@@ -334,16 +334,20 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
           <SectionLabel>{tw('pass.onceHead')}</SectionLabel>
           <PassRow box on={next} label={tw('pass.next')} hint={next ? tw('pass.nextHint') : undefined} full={tw('pass.nextHint')} onPress={chooseNext} />
           {/* Apart from the standing choice below, whatever is picked there. It stays open: the check shows what was set. */}
-          <View style={styles.passRow}>
+          <View style={styles.passCaption}>
             <View style={{ flex: 1 }}>
               <Text style={styles.passRowText}>{tw('pass.end')}</Text>
               <Text style={styles.hint}>{tw(end && ending ? 'pass.endPausedHint' : 'pass.endHint')}</Text>
             </View>
           </View>
+          {/* Side by side, so that every row can be 44 tall and nothing scrolls at 375 x 812. */}
+          <View style={styles.passPair}>
           {(['once', 'always'] as const).map((when) => (
-            <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={end === when ? tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint') : undefined} full={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
+            <PassRow key={when} half box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} full={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
               onPress={() => rules.act({ kind: 'hold_end', seat: SEAT, when: end === when ? 'off' : when })} />
           ))}
+          </View>
+          {end ? <Text style={[styles.hint, styles.passPairHint]}>{tw(end === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')}</Text> : null}
           {/* The standing choice, one of these. */}
           <SectionLabel>{tw('pass.alwaysHead')}</SectionLabel>
           {standing.map((m) => {
@@ -353,7 +357,7 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
           })}
           <SectionLabel>{tw('pass.asksHead')}</SectionLabel>
           {/* What to do with a question nothing in the hand can answer (rules/engine/asks.ts). */}
-          <View style={styles.passRow}>
+          <View style={styles.passCaption}>
             <View style={{ flex: 1 }}>
               <Text style={styles.passRowText}>{tw('pass.asks')}</Text>
             </View>
@@ -379,12 +383,12 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
 }
 
 /** One line of the pass settings: a round mark for one of the list, a box for what goes on top of it. */
-function PassRow({ on, box, label, hint, full = hint, warn, a11y, onPress }: { on: boolean; box?: boolean; label: string; /** Under the label. */ hint?: string; /** Read out by a screen reader, also when it isn't shown. */ full?: string; warn?: boolean; a11y?: string; onPress: () => void }) {
+function PassRow({ on, box, half, label, hint, full = hint, warn, a11y, onPress }: { on: boolean; box?: boolean; /** Two of them share the line. */ half?: boolean; label: string; /** Under the label. */ hint?: string; /** Read out by a screen reader, also when it isn't shown. */ full?: string; warn?: boolean; a11y?: string; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a11y ?? label} accessibilityHint={full}
-      style={({ pressed }) => [styles.passRow, on && styles.passRowOn, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.passRow, half && styles.fill, on && styles.passRowOn, pressed && styles.pressed]}>
       <Feather name={on ? (box ? 'check-square' : 'check') : box ? 'square' : 'circle'} size={14} color={on ? theme.colors.accent.primary : theme.colors.text.muted} />
       <View style={{ flex: 1 }}>
         <Text style={styles.passRowText}>{label}</Text>
@@ -418,11 +422,11 @@ export function ManaButton({ rules, state, tall }: { rules: RulesControls; /** F
 }
 
 /** One of the bottom bar's two turn buttons (also the by-hand Next turn / Draw with the engine off). */
-export function TurnButton({ label, sub, onPress, big, primary, called, disabled, a11y, active, compact, stacked }: { label: string; /** A few words under the label: where Next step goes. */ sub?: string; /** The landscape column: fills its row. */ stacked?: boolean; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+export function TurnButton({ label, sub, onPress, big, primary, called, disabled, a11y, active, compact, stacked, roomy }: { /** A narrow bar with room to spare: a long word is not cut ("bloquear"). */ roomy?: boolean; label: string; /** A few words under the label: where Next step goes. */ sub?: string; /** The landscape column: fills its row. */ stacked?: boolean; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }} accessibilityHint={sub}
-      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
+      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), roomy && compact && !stacked && styles.turnBtnRoomy, stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big && sub ? 1 : 2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</Text>
       {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={compact ? 2 : 1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
     </Pressable>
@@ -2184,6 +2188,7 @@ const createStyles = (t: AppTheme) => ({
   // (It takes the free room before the bar's spacer does, and Mana gives way before it.)
   turnCompact: { flexShrink: 0, flexGrow: 100, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
+  turnBtnRoomy: { maxWidth: 62 },
   turnBtnTextCompact: { fontSize: 11 },
   // The main button never gives way to its neighbours (UX-06: it read "N…").
   // From 84 it grows into the room there is, whatever it says: asking for its words' width, it pushed the bar off the screen.
@@ -2208,8 +2213,12 @@ const createStyles = (t: AppTheme) => ({
   passPopTitle: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passPopHead: { flexDirection: 'row' as const, alignItems: 'center' as const, flexShrink: 0 },
   passPopClose: { width: 44, height: 44, margin: -4, alignItems: 'center' as const, justifyContent: 'center' as const },
-  passPopList: { gap: 4 },
-  passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10 },
+  // (The rows touch: each is a whole touch target.)
+  passPopList: { gap: 0 },
+  passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10, minHeight: 44 },
+  passCaption: { flexDirection: 'row' as const, padding: 8 },
+  passPair: { flexDirection: 'row' as const, gap: 4 },
+  passPairHint: { paddingHorizontal: 8, paddingBottom: 4 },
   passRowOn: { backgroundColor: t.colors.background.secondary },
   passRowText: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   turnBtnBig: { minWidth: 104, maxWidth: 180, paddingHorizontal: 10, borderRadius: 14 },
