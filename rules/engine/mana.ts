@@ -176,22 +176,6 @@ export function parseCost(cost: string, x = 0, extraGeneric = 0): CostParts {
   return out;
 }
 
-/** The colours of a Phyrexian symbol, as the player's choice names it: "B" for {B/P}, "G/U" for {G/U/P}. Null: not one. */
-export const phyrexianKey = (h: string[]): string | null => (h.includes('life') ? h.filter((x) => x !== 'life').join('/') : null);
-/** How many Phyrexian symbols of each kind a cost has (107.4f). */
-export function phyrexianIn(c: CostParts): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const h of c.hybrid) { const k = phyrexianKey(h); if (k) out[k] = (out[k] ?? 0) + 1; }
-  return out;
-}
-/** A cost with so many of each kind of its Phyrexian symbols paid with 2 life (107.4f), and how many those are. */
-export function paidByLife(c: CostParts, byLife: Record<string, number>): { parts: CostParts; symbols: number } {
-  const left = { ...byLife };
-  let symbols = 0;
-  const hybrid = c.hybrid.filter((h) => { const k = phyrexianKey(h); if (!k || !(left[k] > 0)) return true; left[k] -= 1; symbols += 1; return false; });
-  return { parts: symbols ? { ...c, hybrid } : c, symbols };
-}
-
 /** "{3}{G}" from a cost's parts (generic, then colours, then hybrid). */
 export function partsText(c: CostParts): string {
   const col = Object.entries(c.colored).flatMap(([k, n]) => Array.from({ length: n ?? 0 }, () => `{${k}}`)).join('');
