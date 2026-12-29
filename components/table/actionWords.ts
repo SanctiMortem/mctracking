@@ -4,6 +4,7 @@
  * so they never change with the language (UX-12: a translated label cost Spanish players the Play button
  * of two-sided lands).
  */
+import { costInWords } from './askData';
 import { plainWords } from './askWords';
 import { refusalWords } from './refusalWords';
 import { tw } from './words';
@@ -23,11 +24,20 @@ const SHAPES: [RegExp, string][] = [
   [/^Untap all (\d+)$/, 'card.untapAll'],
 ];
 
+/** What sets a way to cast apart ("Without paying its mana cost (…)", "For {W} and pay 2 life (…)"), rules/engine/altCosts.ts: the card that says so keeps its name. */
+export function wayWords(way: string): string {
+  const free = way.match(/^Without paying its mana cost(?: \((.+?)(, once each turn)?\))?$/);
+  if (free) return `${tw('cast.wayFree')}${free[1] ? ` (${free[1]}${free[2] ? `, ${tw('cast.wayOnce')}` : ''})` : ''}`;
+  const mana = way.match(/^For ((?:\{[^}]+\})+)(?: and (.+?))?( \([^()]+\))?$/);
+  if (mana) return `${tw(!mana[2] ? 'cast.wayFor' : mana[2].startsWith('pay ') ? 'cast.wayForPay' : 'cast.wayForAnd', { mana: mana[1], cost: mana[2] ? costInWords(mana[2]).words : '' })}${mana[3] ?? ''}`;
+  return way;
+}
+
 export function actionWords(label: string): string {
   if (EXACT[label]) return tw(EXACT[label]);
   for (const [re, key] of SHAPES) {
     const m = label.match(re);
-    if (m) return tw(key, { name: m[1] });
+    if (m) return tw(key, { name: key === 'card.castVia' ? wayWords(m[1]) : m[1] });
   }
   return label;
 }

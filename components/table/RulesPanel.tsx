@@ -552,7 +552,7 @@ function WordsRow({ label, hint, onPress, selected, danger, primary, disabled, g
   return (
     <Pressable onPress={press} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
-      <ManaText style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</ManaText>
+      <ManaText style={[styles.rowText, label.length === 1 && styles.rowSign, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</ManaText>
       {hint ? <ManaText style={[styles.hint, selected && styles.hintOn, primary && styles.btnTextPrimary]}>{hint}</ManaText> : null}
     </Pressable>
   );
@@ -1018,6 +1018,8 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
   const wayOf = ask?.kind === 'cast' && ask.way ? ask.iid : null;
   const { cardActions } = rules;
   const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
+  const { payableWays } = rules;
+  const canPay = useMemo(() => (ways.length >= 2 ? payableWays?.(ways) ?? [] : []), [ways, payableWays]);
   if (!ask || held) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
@@ -1038,6 +1040,8 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
   // What the button does, in the words of what is happening: "anyway" is only for paying less than the rules ask.
   const confirm = picked.length ? tw(`pay.tap${kind}`, { n: picked.length }) : !ask.total && life ? twn(`pay.life${kind}`, life) : !ask.total ? tw(ask.free ? 'pay.freeCast' : (ask.tied ?? []).some((t) => t.used) ? `pay.floating${kind}` : `pay.nothing${kind}`)
     : floating && paid ? tw(`pay.floating${kind}`) : helped ? tw('pay.helpCast', { how: helpWords(ask.helps!) }) : tw(`pay.anyway${kind}`);
+  // Too little for this way while another on the sheet can be paid: what to do is said, not "anyway".
+  const elsewhere = short && !helped && canPay.some((w) => w !== ask.way);
   const go = () => rules.pay(ask, { sources: picked, colors });
   // (The plain way is told apart by the card's own cost, as the others are by theirs.)
   const printed = ways.length ? state.defs[state.cards[ask.iid]?.defId]?.manaCost ?? '' : '';
@@ -1130,7 +1134,7 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
         const sym = `{${r.key}/P}`;
         return r.max === 1 ? <Row key={`life-${r.key}`} selected={!!r.count} label={`${r.count ? '✓ ' : ''}${tw('pay.withLife', { sym })}`} hint={r.count ? tw('pay.withMana', { sym: `{${r.key}}` }) : tw('pay.instead', { sym: `{${r.key}}` })} onPress={() => rules.setPayLife(r.key, r.count ? 0 : 1)} /> : (
           <View key={`life-${r.key}`} style={styles.payLine} accessibilityLabel={tw('pay.lifeTimes', { sym, n: r.count, of: r.max })}>
-            <ManaText style={styles.payNames} numberOfLines={1}>{tw('pay.withLifeEach', { sym })}</ManaText>
+            <ManaText style={styles.rowText} numberOfLines={1}>{tw('pay.withLifeEach', { sym })}</ManaText>
             <Row label="−" disabled={r.count <= 0} onPress={() => rules.setPayLife(r.key, r.count - 1)} />
             <Text style={styles.payCount}>{`× ${r.count}`}</Text>
             <Row label="+" disabled={r.count >= r.max} onPress={() => rules.setPayLife(r.key, r.count + 1)} />
@@ -1151,16 +1155,18 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
+      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{ask.helps?.length ? tw('pay.cantCoverWith', { how: helpWords(ask.helps) }) : tw('pay.cantCover')}</Text> : null}
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
-      <View style={styles.payLine}>
+      {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} countStyle={styles.hint} />
-      </View>
+      </View> : null}
       {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />
+      ) : elsewhere ? (
+        <Row primary disabled label={autoPay === null ? tw('pay.otherWay') : tw('pay.of', { n: paid, total: ask.total })} hint={autoPay === null ? tw('pay.otherWayWhy', { n: ask.total }) : tw('pay.orOtherWay')} onPress={() => {}} />
       ) : confirmShort ? (
         <>
           <Text style={styles.warn}>{tw('pay.shortAsk', { n: paid, total: ask.total })}</Text>
@@ -2243,9 +2249,10 @@ const createStyles = (t: AppTheme) => ({
   scroller: { flexGrow: 0, flexShrink: 1 },
   footer: { paddingHorizontal: 16, paddingTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: t.colors.border.strong },
   body: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  row: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
+  row: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   rowSelected: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.accent.primaryContainer },
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  rowSign: { textAlign: 'center' as const },
   hint: { color: t.colors.text.secondary, fontSize: 12 },
   danger: { color: t.colors.status.error },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },

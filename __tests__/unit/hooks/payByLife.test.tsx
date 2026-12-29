@@ -8,6 +8,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { actionWords, wayWords } from '@/components/table/actionWords';
 import { PaySheet } from '@/components/table/RulesPanel';
 import i18n from '@/services/i18n';
 import { def, game, SWAMP } from './countedManaTable';
@@ -120,6 +121,7 @@ it('convoke covers what the mana doesn\'t: no "anyway" and no "Paid 0 of 3", the
   open(t, t.iid);
   expect(screen.getByText('Cast with convoke')).toBeTruthy();
   expect(screen.getByText('3 left to pay with convoke, asked next')).toBeTruthy();
+  expect(screen.queryByText(/by hand\.$/)).toBeNull();
   press(t, 'Cast with convoke');
   expect(screen.queryByText(/Continue anyway/)).toBeNull();
   const q = t.r().snap.private['0']!.question as { among: string[]; text: string };
@@ -171,4 +173,101 @@ it('pay at once (payAtOnce.ts) keeps off a spell life can pay for: its sheet ope
   cast(plain);
   expect(plain.r().payAsk).toBeNull();
   expect([tapped(plain), plain.r().snap.stack.items.length, life(plain)]).toEqual([2, 1, was]);
+});
+
+/**
+ * The way the sheet opens on (the owner's report, 2026-12-29: with Dracogenesis it opened on "Cast anyway · 0 of 6"): one that can
+ * be paid; and with a way unchosen that can be, the button says to choose it, never "anyway".
+ */
+const MOUNTAIN = def('Mountain', 'Basic Land — Mountain', '({T}: Add {R}.)', null, '');
+const FREE = 'Cast · Without paying its mana cost (Dracogenesis)';
+
+it.each([['none', 0], ['too little', 3], ['one less than enough', 5]])('free by a rule, mana: %s: the sheet opens on the free way, and casts it', async (_, lands) => {
+  const t = await table([DRAGON, DRACO, MOUNTAIN], ['Dracogenesis', ...Array<string>(lands).fill('Mountain')], 'Test Dragon');
+  open(t, t.iid);
+  expect(t.r().payAsk!.way).toBe(FREE);
+  expect(screen.getByText('Cast without paying')).toBeTruthy();
+  expect(screen.queryByText(/anyway/)).toBeNull();
+  expect(screen.queryByText(/by hand\.$/)).toBeNull();
+  // Nothing was done by looking at the ways.
+  expect([tapped(t), t.r().snap.stack.items.length, t.r().snap.pending]).toEqual([0, 0, undefined]);
+  press(t, 'Cast without paying');
+  resolve(t);
+  expect([t.g().state.players[0].zones.battlefield.includes(t.iid), tapped(t)]).toEqual([true, 0]);
+});
+
+it('exactly enough mana: it opens on the paid way; the free one is a tap away', async () => {
+  const t = await table([DRAGON, DRACO, MOUNTAIN], ['Dracogenesis', ...Array<string>(6).fill('Mountain')], 'Test Dragon');
+  open(t, t.iid);
+  expect(t.r().payAsk!.way).toBe('Cast');
+  expect(screen.getByText('Tap 6 and cast')).toBeTruthy();
+  press(t, /Without paying its mana cost \(Dracogenesis\)/);
+  expect(screen.getByText('Cast without paying')).toBeTruthy();
+});
+
+it('the paid way picked with too little: the button says to pick another way, and does nothing', async () => {
+  const t = await table([DRAGON, DRACO, MOUNTAIN], ['Dracogenesis', 'Mountain'], 'Test Dragon');
+  open(t, t.iid);
+  press(t, /^○ Cast/);
+  expect(t.r().payAsk!.way).toBe('Cast');
+  expect(screen.queryByText(/anyway|by hand\.$/)).toBeNull();
+  expect(screen.getByText("your mana can't pay 6 this way")).toBeTruthy();
+  fireEvent.press(screen.getByText('Pick another way to cast it above'));
+  expect([t.r().payAsk !== null, t.r().snap.stack.items.length]).toEqual([true, 0]);
+  await act(async () => { await i18n.changeLanguage('es'); });
+  show(t);
+  expect(screen.getByText('Elige arriba otra forma de lanzarlo')).toBeTruthy();
+  // The free way's row, in Spanish, the card's name as it is.
+  expect(screen.getByText(/^○ Sin pagar su costo de maná \(Dracogenesis\)$/)).toBeTruthy();
+  expect(screen.getAllByText('en vez de su costo de maná').length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Without paying|instead of its/)).toBeNull();
+});
+
+it('"pay 4 life rather than its mana cost" with no mana for it: opens on the life', async () => {
+  const t = await table([SNUFF, SWAMP], ['Swamp', 'Grizzly Bears'], 'Snuff Out');
+  const was = life(t);
+  open(t, t.iid);
+  expect(screen.getByText('Pay 4 life and cast')).toBeTruthy();
+  expect(life(t)).toBe(was);
+  expect(screen.queryByText(/anyway/)).toBeNull();
+  // Not when that life isn't there: then no way can be paid.
+  await act(async () => { t.r().closePay(); });
+  screen.unmount();
+  act(() => { t.g().dispatch({ type: 'life', seat: 0, delta: 3 - life(t) }); });
+  expect(t.r().payableWays!(t.r().cardActions(t.iid).filter((a) => a.label.startsWith('Cast')))).toEqual([]);
+});
+
+it('convoke with some lands: the lands are proposed, the creatures pay the rest, and one sentence says so', async () => {
+  const t = await table([HOST], ['Forest', 'Grizzly Bears', 'Grizzly Bears'], 'Test Host');
+  open(t, t.iid);
+  expect(screen.getByText('Tap 1 and cast')).toBeTruthy();
+  expect(screen.getByText('2 left to pay with convoke, asked next')).toBeTruthy();
+  expect(screen.queryByText(/can't cover it all|anyway/)).toBeNull();
+  press(t, 'Tap 1 and cast');
+  const q = t.r().snap.private['0']!.question as { among: string[] };
+  act(() => { t.r().act({ kind: 'answer', seat: 0, answer: q.among }); });
+  resolve(t);
+  expect([t.g().state.players[0].zones.battlefield.includes(t.iid), tapped(t)]).toEqual([true, 3]);
+});
+
+it('convoke that is not enough: only then "by hand", and it names both', async () => {
+  const t = await table([HOST], ['Grizzly Bears'], 'Test Host');
+  act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.iid }); });
+  render(<PaySheet state={t.g().state} rules={t.r()} />);
+  expect(screen.getByText("Your untapped sources and convoke can't cover it all: pay the rest by hand.")).toBeTruthy();
+  expect(screen.queryByText(/asked next/)).toBeNull();
+});
+
+it('nothing but life or nothing at all paid: no lone "Paying"', async () => {
+  const t = await table([DRAGON, DRACO], ['Dracogenesis'], 'Test Dragon');
+  open(t, t.iid);
+  expect(screen.queryByText('Paying')).toBeNull();
+});
+
+it('the ways to cast in Spanish: the frame is translated, the card that says so keeps its name; in English nothing changes', async () => {
+  const ways = ['Without paying its mana cost', 'Without paying its mana cost (Dracogenesis)', 'Without paying its mana cost (Omen Machine, once each turn)', 'For {1}{W}', 'For {0} and pay 4 life', 'For {W}{U} (Fist of Suns)', 'Overload {6}{U}'];
+  expect(ways.map(wayWords)).toEqual(ways);
+  await act(async () => { await i18n.changeLanguage('es'); });
+  expect(ways.map(wayWords)).toEqual(['Sin pagar su costo de maná', 'Sin pagar su costo de maná (Dracogenesis)', 'Sin pagar su costo de maná (Omen Machine, una vez por turno)', 'Por {1}{W}', 'Por {0} y pagar 4 vidas', 'Por {W}{U} (Fist of Suns)', 'Overload {6}{U}']);
+  expect(actionWords('Cast · Without paying its mana cost (Dracogenesis)')).toContain('Sin pagar su costo de maná (Dracogenesis)');
 });

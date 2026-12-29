@@ -9,7 +9,7 @@
 import type { Feather } from '@expo/vector-icons';
 
 import type { CardAction } from '@/hooks/useRulesEngine';
-import { actionWords, hintWords } from './actionWords';
+import { actionWords, wayWords, hintWords } from './actionWords';
 import { tw } from './words';
 
 /** How many engine buttons besides the main one. */
@@ -88,6 +88,6 @@ export function castWays<A extends Pick<CardAction, 'label'>>(actions: A[]): A[]
 
 /** A way's words on the mana sheet: "Cast", or what sets it apart ("Overload {6}{U}", "Cast Stomp"). */
 export function wayLabel(a: Pick<CardAction, 'label'>): string {
-  return a.label.startsWith('Cast · ') ? a.label.slice('Cast · '.length) : actionWords(a.label);
+  return a.label.startsWith('Cast · ') ? wayWords(a.label.slice('Cast · '.length)) : actionWords(a.label);
 }
 
