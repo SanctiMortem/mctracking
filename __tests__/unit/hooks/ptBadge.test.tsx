@@ -10,10 +10,12 @@ const card: CardInstance = { iid: 'c1', defId: 'sk', owner: 0, controller: 0, ta
 
 it('shows the total and keeps other counters as chips', () => {
   render(<BoardCard def={def} card={card} width={80} pt={{ power: 3, toughness: 3, tone: 'up', damage: 1 }} />);
-  expect(screen.getByLabelText('3/3')).toBeTruthy();
+  // One damage on it: what is left of its toughness, and no label beside it.
+  expect(screen.getByText('3/2')).toBeTruthy();
+  expect(screen.getByLabelText('3/2, 1 damage marked this turn')).toBeTruthy();
   expect(screen.queryByText('+1×2')).toBeNull();
   expect(screen.getByText(`${MANA_GLYPHS['counter-charge']}1`)).toBeTruthy();
   // The total is the one number on the card: no "+2/+2" pill beside it (it would read as extra).
     expect(screen.queryByText('+2/+2')).toBeNull();
-  expect(screen.getByText('1 dmg')).toBeTruthy();
+  expect(screen.queryByText(/dmg/)).toBeNull();
 });

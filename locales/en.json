@@ -3529,7 +3529,6 @@
     "onCard": {
       "faceDown": "Face-down creature",
       "also": "{{name}} is also: {{types}}",
-      "dmg": "{{n}} dmg",
       "sick": "{{name}}: summoning sick, can't attack or tap yet"
     },
     "pips": {

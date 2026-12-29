@@ -3529,7 +3529,6 @@
     "onCard": {
       "faceDown": "Criatura boca abajo",
       "also": "{{name}} también es: {{types}}",
-      "dmg": "{{n}} daño",
       "sick": "{{name}}: recién llegada, aún no puede atacar ni girarse"
     },
     "pips": {
