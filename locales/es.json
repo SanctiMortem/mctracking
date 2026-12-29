@@ -1045,8 +1045,6 @@
       "plainHint": "sin imagen",
       "subtitleKept": "Este mazo recuerda tu elección",
       "inUse": "En uso",
-      "use": "Usar este arte",
-      "useHint": "toca uno para elegir",
       "default": "Arte por defecto",
       "offer": "Ficha de {{name}}",
       "offerLink": "elige su arte"
@@ -3531,7 +3529,6 @@
     "onCard": {
       "faceDown": "Criatura boca abajo",
       "also": "{{name}} también es: {{types}}",
-      "dmg": "{{n}} daño",
       "sick": "{{name}}: recién llegada, aún no puede atacar ni girarse"
     },
     "pips": {
@@ -4059,6 +4056,11 @@
       "dragTo": "Arrastra una criatura hacia un jugador",
       "wouldBe": "Quedarías en {{life}}",
       "drawLine": "traza una línea para bloquear",
+      "everybody": "Todos",
+      "everybodyA11y": "Todos los jugadores, uno junto a otro",
+      "wideA11y": "El lado de {{name}} a todo lo ancho",
+      "wideHint": "Sin nada levantado, muestra este lado a todo lo ancho",
+      "sentA11y": "{{n}} contra esa persona",
       "moreA11y": "{{n}} más. Mostrar la mesa completa",
       "drawYours": "Traza tus bloqueos",
       "dragYours": "Arrastra tus atacantes",
@@ -5055,8 +5057,6 @@
     "count_one": "{{count}} edición",
     "count_other": "{{count}} ediciones",
     "inUse": "En uso",
-    "use": "Usar este arte",
-    "useHint": "toca una para elegir",
     "default": "Arte por defecto",
     "allDecks": "También en mis otros mazos",
     "kind": {

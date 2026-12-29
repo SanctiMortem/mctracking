@@ -52,8 +52,9 @@ const DECK = { name: 'D', commanders: [] };
 const undo = () => {};
 const dispatch = () => true;
 
-function phone() {
-  const t = new JudgeTable(CARDS, [0, 1, 2].map(() => ({ battlefield: [...NAMES, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
+/** `tough`: they all live through a fight. */
+function phone(tough = false) {
+  const t = new JudgeTable(tough ? Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '5'], '']])) : CARDS, [0, 1, 2].map(() => ({ battlefield: [...NAMES, 'Forest', 'Forest', 'Forest', 'Island', 'Island'], hand: ['Forest', 'Island'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [0, 2]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -166,4 +167,44 @@ it('a combat of yours: the start and the end draw your own cards once; a blocker
   expect(lock.held.value).toBe(true);
   // eslint-disable-next-line no-console
   console.log('REDRAWS', JSON.stringify(log));
+});
+
+it('damage that nobody dies of: in the lane only the hurt cards are drawn, as it lands; on the table each once, at the close', async () => {
+  const p = phone(true);
+  await p.settle();
+  const snap = () => p.t.t.rules as unknown as RulesSnapshot;
+  const field = (seat: number) => p.t.t.players[seat].zones.battlefield.filter((id) => /Beast/.test(p.t.t.defs[p.t.t.cards[id].defId].name)).slice(0, 2);
+  p.send(0, { kind: 'advance', seat: 0, attackers: field(0).map((iid) => ({ iid, defender: ME })) } as RulesAction);
+  let blocked = false;
+  for (let i = 0; i < 60 && !Object.keys(snap().overlay.damage).length; i++) {
+    const q = snap().pending;
+    if (!q) { p.send(snap().stack.priority!, { kind: 'pass', seat: snap().stack.priority! }); continue; }
+    const answer = (x: unknown) => p.send(q.seat, { kind: 'answer', seat: q.seat, answer: x } as RulesAction);
+    // (Both blockers go in; "which attacker?" for each: the first, then the second.)
+    if (q.seat === ME && q.kind === 'combat' && !blocked) { blocked = true; answer(field(ME)); continue; }
+    try { answer([]); } catch { answer(/Beast 1/.test(q.text) ? 1 : 0); }
+  }
+  const hurt = Object.keys(snap().overlay.damage).length;
+  expect(hurt).toBeGreaterThanOrEqual(3);
+  expect(screen.getByTestId('combat-lane')).toBeTruthy();
+  const reds = () => screen.queryAllByText('2/3', { includeHiddenElements: true }).length;
+  expect(reds()).toBe(0);
+  const log: Record<string, number> = { hurt };
+  mockDrawn.cards = 0;
+  await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + 20);
+  drawn(() => {});
+  await pass(COMBAT_TIMES.blow);
+  // As it lands: their numbers in the lane, and not one card of the table.
+  // (A remembered card is two in React's own count: its shell and itself.)
+  log.lane = seen().of('LightCard') / 2; log.held = mockDrawn.cards;
+  expect(reds()).toBe(hurt);
+  expect([log.lane, log.held]).toEqual([hurt, 0]);
+
+  drawn(() => {});
+  await pass(COMBAT_TIMES.hold);
+  log.close = mockDrawn.cards; log.table = seen().of('TableBoard');
+  expect(log.table).toBe(1);
+  expect(log.close).toBeLessThanOrEqual(hurt);
+  // eslint-disable-next-line no-console
+  console.log('HURT', JSON.stringify(log));
 });

@@ -118,7 +118,7 @@ New tools:
 - **What:** tokens made without a picture (by the rules engine, or "make one" by hand) get their printed token's art. The engine step stays pure: `mintTokens` (rules/stack/resolve.ts) only writes `madeBy` (the creating card's name, skipped when the source is face down) on the def.
 - **Lookup:** the phone of the player who controls the token calls `GET /api/table/token-art` (`findTokenArt` in services/scryfall.ts; ranking in services/tokenArt.ts). Preference: the creating card's own linked token (`all_parts`, component "token") with the same name, then any print with the same name, power/toughness and colours; keywords break ties. No default when size or colours don't fit. Cached on the phone (retry after a minute when offline) and on the server; one retry on Scryfall 429.
 - **Event:** `token_art { seat, defId, imageNormal, imageSmall }` sets the picture on the def, so every token of that kind at the table shows it and piles are untouched. Validated: only Scryfall card image URLs, only by a seat with a face-up, non-copy token of that def. No log line, never an undo step (server `lastGroup` skips it; solo paints the earlier states too). `diffView` now re-sends defs that changed. A replayed `token_art` for a def that no longer exists does nothing.
-- **Change art…:** on a token's card menu (controller only): the same-name prints, the ones that fit first, plus "Plain card".
+- **Change art…:** on a token's card menu (controller only): the same-name prints, the ones that fit first, plus "Plain card". A tap chooses and closes.
 - **Tests:** `__tests__/unit/game/tokenArt.test.ts`; smoke has two `[token art]` checks.
 
 ## New decks push, 2026-12-10 (night 2)
