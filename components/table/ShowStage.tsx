@@ -15,6 +15,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { aimWords, Glow, Mark, momentWords, type Places, type Shown, type Stood } from './BoardShow';
 import { COMBAT_EASE } from './combatTimes';
+import { arrive } from './laneHold';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
@@ -25,6 +26,8 @@ import { BlowLines } from './stageBlow';
 const EASE = Easing.bezier(...COMBAT_EASE);
 /** The board follows its cards as they come and go (TableCamera FLY_MS): the first picture waits for it. */
 const SETTLE_MS = 300;
+/** Two lines of words end evenly: no word alone on the second. */
+const WHOLE = { textBreakStrategy: 'balanced', lineBreakStrategyIOS: 'push-out' } as const;
 
 export interface Told {
   key: string;
@@ -57,10 +60,10 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const [stage, setStage] = useState<Stage | null>(null);
   const [landed, setLanded] = useState(false), [beat, setBeat] = useState(-1);
   const value = (n = 0) => new Animated.Value(n);
-  const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), land: value(), fly: value(), here: value(1) }));
+  const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), land: value(), fly: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
-  const now = useRef({ places, gone, onDone, onAway, ptFor });
-  now.current = { places, gone, onDone, onAway, ptFor };
+  const now = useRef({ places, gone, bottom, onDone, onAway, ptFor });
+  now.current = { places, gone, bottom, onDone, onAway, ptFor };
   const spoken = useMemo(() => (open.aim ? aimWords(open.aim, open.after) : null), [open]);
   const ended = useMemo(() => { if (!result) return null; const w = momentWords(result.moment, result), came = cameWords(result); return came ? { ...w, rest: came } : w; }, [result]);
   const will = useMemo(() => willOf(open), [open]);
@@ -71,7 +74,17 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const look = async (s: Shown, before: Stage | null) => {
     const { moment: m } = s, seats = [...new Set([0, ...s.after.players.map((p) => p.seat)])];
     const [r, t, ...boxes] = await Promise.all([measured(root.current), measured(tableRef.current), ...seats.map(playerBox)]);
-    return r && t ? stageOf({ ...s, moment: m }, now.current.places, now.current.gone, { root: r, table: t, boxes: new Map(seats.map((x, i) => [x, boxes[i]])) }, before) : null;
+    return r && t ? stageOf({ ...s, moment: m }, now.current.places, now.current.gone, { root: r, table: t, boxes: new Map(seats.map((x, i) => [x, boxes[i]])), bottom: now.current.bottom }, before) : null;
+  };
+
+  // Words of two lines: spell and plate go up together, so the plate stays off the gold line. (Not down again: one place.)
+  const lifted = useRef(0), tall = useRef(0);
+  const lift = (height: number, at = stage) => {
+    tall.current = height;
+    const by = at && at.plate.foot !== null ? at.plate.y + height - at.plate.foot : 0;
+    if (by <= lifted.current) return;
+    lifted.current = by;
+    if (up && !calm) run(v.lift, -by, SHOW.words); else v.lift.setValue(-by);
   };
 
   // In: from its caster, with the dim. (A table still being laid out can't be measured yet: tried again.)
@@ -100,7 +113,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     if (first.current) { first.current = false; return; }
     if (hidden) { v.here.stopAnimation(); v.here.setValue(0); return; }
     let live = true;
-    void look(open, null).then((s) => { if (!live) return; if (s) setStage(s); run(v.here, 1, SHOW.back); });
+    void look(open, null).then((s) => { if (!live) return; if (s) { setStage(s); lifted.current = 0; v.lift.setValue(0); lift(tall.current, s); } run(v.here, 1, SHOW.back); });
     return () => { live = false; };
   }, [hidden, again]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -112,13 +125,15 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     const timers: ReturnType<typeof setTimeout>[] = [], wait = (ms: number, f: () => void) => { timers.push(setTimeout(() => { if (live) f(); }, ms)); };
     void look(result, stage).then((s) => {
       if (!live) return;
-      if (s) { setStage(s); if (s.lines.length && !calm) setBeat((n) => n + 1); }
+      if (s) { setStage(s.source ? s : { ...s, lines: s.lines.map((l) => ({ ...l, y1: l.y1 - lifted.current })) }); if (s.lines.length && !calm) setBeat((n) => n + 1); }
       // (Nothing true to say of it: the sentence goes as it hits.)
       if (!words) run(v.words, 0, SHOW.words);
       wait(calm ? 0 : SHOW.land, () => {
         setLanded(true);
         run(v.land, 1, SHOW.words);
         run(v.fly, 1, SHOW.go, EASE);
+        // (The hand takes it as it arrives.)
+        if (s) wait(calm ? 0 : SHOW.go, () => arrive(s.lit.filter((k) => k.fate === 'hand').map((k) => k.iid)));
         wait(SHOW.hold, () => now.current.onDone());
       });
     });
@@ -135,7 +150,9 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const harm = will?.tone === 'bad', dies = !!spoken?.dies || will?.word === 'destroy' || will?.word === 'sacrifice';
-  const mark = dies ? 'dies' as const : harm ? null : will?.tone === 'good' ? 'good' as const : 'aim' as const;
+  /** It would be left with no toughness. */
+  const shrunk = (iid: string) => { const p = pts.current.get(iid); return !!will?.shrinks?.toughness && !!p && p.toughness - p.damage <= will.shrinks.toughness; };
+  const markOf = (iid: string) => (dies || shrunk(iid) ? 'dies' as const : harm ? null : will?.tone === 'good' ? 'good' as const : 'aim' as const);
   const card = (k: Lit, source: boolean) => {
     const s = k.from === 'before' && result ? result.before : (result ?? open).after, c = s.cards[k.iid] ?? open.after.cards[k.iid];
     const lost = landed && k.fate !== 'here', dead = landed && k.fate === 'dead';
@@ -147,7 +164,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     const fly = k.to && !calm ? [{ translateX: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.x - left - width / 2] }) }, { translateY: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.y - top - height / 2] }) }] : [];
     // (What went to a hand is gone when it arrives; what died stays, pale, with its skull.)
     const pale = k.fate === 'dead' || k.fate === 'gone' ? v.land.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }) : k.fate === 'hand' ? v.fly.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }) : 1;
-    const shown = lost && dead ? 'dies' as const : source || (landed && k.fate === 'here') ? null : mark;
+    const shown = lost && dead ? 'dies' as const : source || (landed && k.fate === 'here') ? null : markOf(k.iid);
     return (
       <Animated.View key={k.iid} testID={`show-${source ? 'did' : dead ? 'dead' : lost ? 'left' : 'hit'}-${k.iid}`} style={[styles.at, { left, top, width, height, opacity: v.fade, transform: [...fly, { scale }] }]}>
         <Animated.View style={[styles.at, { left: -px, right: -px, top: -py, bottom: -py, opacity: source ? 1 : pale }]}><Glow color={source ? T.muted : bad ? T.danger : T.priority} /></Animated.View>
@@ -172,6 +189,12 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
           {stage.source ? card(stage.source, true) : null}
           {stage.lit.map((k) => card(k, false))}
           <BlowLines paths={stage.lines} beat={beat} color={T.accent} light={T.text} />
+          {stage.nums.map((n) => (
+            <Animated.View key={n.key} style={[styles.at, styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: v.land }]} testID={`show-${n.key}`}>
+              <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
+            </Animated.View>
+          ))}
+          <Animated.View style={[styles.root, { transform: [{ translateY: v.lift }] }]} testID="show-lift">
           {spell && stage.spell ? (
             <Animated.View testID={`show-spell-${stage.spell}`} style={[styles.at, styles.spell, { left: stage.spot.x, top: stage.spot.y, width: stage.spot.width, height: stage.spot.height, opacity: v.fade, transform: calm ? [] : [
               { translateX: v.go.interpolate({ inputRange: [0, 1], outputRange: [stage.home.x - stage.spot.x - stage.spot.width / 2, 0] }) },
@@ -182,19 +205,15 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
               <View style={styles.gold} />
             </Animated.View>
           ) : null}
-          {stage.nums.map((n) => (
-            <Animated.View key={n.key} style={[styles.at, styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: v.land }]} testID={`show-${n.key}`}>
-              <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
-            </Animated.View>
-          ))}
           {words || (spoken && !(result && landed)) ? (
-            <Animated.View style={[styles.at, styles.plateAt, { top: stage.plate.y, left: stage.plate.left, width: stage.plate.width, opacity: v.words }]}>
+            <Animated.View onLayout={(e) => lift(e.nativeEvent.layout.height)} style={[styles.at, styles.plateAt, { top: stage.plate.y, left: stage.plate.left, width: stage.plate.width, opacity: v.words }]}>
               <View style={styles.plate}>
-                {words ? <Text style={styles.say} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.name}>{words.name}</Text>{words.name && words.rest ? ' ' : ''}{words.rest}</Text>
-                  : <Text style={styles.say} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">{spoken!.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.name}>{part}</Text> : part))}</Text>}
+                {words ? <Text style={styles.say} {...WHOLE} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.name}>{words.name}</Text>{words.name && words.rest ? ' ' : ''}{words.rest}</Text>
+                  : <Text style={styles.say} {...WHOLE} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">{spoken!.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.name}>{part}</Text> : part))}</Text>}
               </View>
             </Animated.View>
           ) : null}
+          </Animated.View>
         </Animated.View>
       ) : null}
     </View>

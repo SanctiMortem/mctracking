@@ -133,7 +133,8 @@ ever adds.
 - **The show as a story** (`ShowStage.tsx`): one more full-table layer (the dim) while it is up, and at most four things moving,
   each by transform and opacity on the native driver: the spell, the lit cards (one clock), the words' plate, the lines (one
   clock). It draws itself at most 5 times to the stop and 8 from the result to its end (measured: 2 and 3); `showInLane.test.tsx`
-  "BUDGET, the show itself". Should the dim stutter on an old phone: switch it without a fade; then the spell without its growth.
+  "BUDGET, the show itself". A card bounced to
+  your own hand is drawn there only as it arrives: one more drawing of the closed hand, none of a board (`useOnTheWay`, `laneHold.ts`). Should the dim stutter on an old phone: switch it without a fade; then the spell without its growth.
 
 ## Over budget, known
 

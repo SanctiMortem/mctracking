@@ -27,7 +27,7 @@ jest.mock('@/services/labs/boardShow', () => ({ ...jest.requireActual('@/service
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => mockStore.get(k) ?? null, setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); }, deleteItemAsync: async () => {} }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Animated, StyleSheet } from 'react-native';
 
 import { CARD_RATIO } from '@/components/table/BoardCard';
@@ -55,6 +55,8 @@ const CARDS: Record<string, Spec> = {
   'Test Balm': ['Instant', '{0}', null, 'You gain 3 life.'],
   'Test Recall': ['Instant', '{0}', null, 'Return target creature to its owner\'s hand.'],
   'Test Growth': ['Instant', '{0}', null, 'Target creature gets +3/+3 until end of turn.'],
+  'Test Wither': ['Instant', '{0}', null, 'Target creature gets -3/-3 until end of turn.'],
+  'Test Dull': ['Instant', '{0}', null, 'Target creature gets -1/-0 until end of turn.'],
   'Test Freeze': ['Instant', '{0}', null, 'Tap target creature.'],
   'Test Exile': ['Instant', '{0}', null, 'Exile target creature.'],
   'Test Wings': ['Instant', '{0}', null, 'Target creature gains flying until end of turn.'],
@@ -68,7 +70,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -495,7 +497,7 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryByTestId('show-stage')).toBeNull();
   });
 
-  it.each([['Test Recall', true, null], ['Test Bolt', true, null], ['Test Growth', false, 'show-mark-good'], ['Test Murder', true, 'show-mark-dies']])('%s at your creature: harm has the red edge (%s), and its mark is %s', async (card, harm, mark) => {
+  it.each([['Test Recall', true, null], ['Test Bolt', true, null], ['Test Growth', false, 'show-mark-good'], ['Test Dull', true, null], ['Test Wither', true, 'show-mark-dies'], ['Test Murder', true, 'show-mark-dies']])('%s at your creature: harm has the red edge (%s), and its mark is %s', async (card, harm, mark) => {
     const p = await start(), bear = p.seen(0, 'Bear 0');
     murder(p, 1, p.real(0, 'Bear 0'), false, card);
     await pass(1200);
@@ -528,7 +530,7 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryByTestId('event-stack-item')).toBeNull();
   });
 
-  it.each([['Test Recall', 'left', 'Bear 0 returns to its owner\'s hand'], ['Test Bolt', 'hit', 'Bear 0 takes 1 damage'], ['Test Growth', 'hit', 'Bear 0 gets +3/+3'], ['Test Freeze', 'hit', 'Bear 0 is tapped'], ['Test Exile', 'left', 'Bear 0 is exiled'], ['Test Wings', 'hit', null]])('%s resolves: the same picture tells what came of it, with one line to the card', async (card, now, says) => {
+  it.each([['Test Recall', 'left', 'Bear 0 returns to its owner\'s hand'], ['Test Bolt', 'hit', 'Bear 0 takes 1 damage'], ['Test Growth', 'hit', 'Bear 0 gets +3/+3'], ['Test Dull', 'hit', 'Bear 0 gets −1/−0'], ['Test Freeze', 'hit', 'Bear 0 is tapped'], ['Test Exile', 'left', 'Bear 0 is exiled'], ['Test Wings', 'hit', null]])('%s resolves: the same picture tells what came of it, with one line to the card', async (card, now, says) => {
     const p = await start(), bear = p.seen(0, 'Bear 0');
     murder(p, 1, p.real(0, 'Bear 0'), false, card);
     await pass(1200);
@@ -542,6 +544,56 @@ describe('one story, from the stop to its result', () => {
     if (says) expect(screen.getByTestId('show-words')).toHaveTextContent(new RegExp(`${says.replace(/\+/g, '\\+')}$`)); else expect(screen.queryByTestId('show-words')).toBeNull();
     await pass(2200);
     expect(screen.queryByTestId('show-stage')).toBeNull();
+  });
+
+  it('bounced to your hand: the hand takes the card as it arrives, not before', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'), false, 'Test Recall');
+    await pass(1200);
+    const count = () => Number(/(\d+)/.exec(within(screen.getByTestId('hand-row')).getByText(/^Hand · \d+$/).props.children as string)![1]), had = count();
+    p.until(() => !p.snap.stack.items.length);
+    expect(count()).toBe(had);
+    await pass(400);
+    expect(count()).toBe(had);
+    // (It lands 330 after, and is 420 on its way.)
+    await pass(600);
+    expect(count()).toBe(had + 1);
+    expect(screen.getByTestId('show-stage')).toBeTruthy();
+  });
+
+  it('a finger while it is on its way: the hand has it at once', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'), false, 'Test Recall');
+    await pass(1200);
+    const n = screen.getByTestId('hand-arc').children.length;
+    p.until(() => !p.snap.stack.items.length);
+    await pass(300);
+    expect(screen.getByTestId('hand-arc').children).toHaveLength(n);
+    touch('table-wrap');
+    await pass(100);
+    expect(screen.getByTestId('hand-arc').children).toHaveLength(n + 1);
+  });
+
+  it('words of two lines: spell and plate go up together, and the plate stays 8 over the gold line', async () => {
+    const p = await start();
+    murder(p, 1, p.real(0, 'Bear 0'));
+    await pass(1200);
+    const plate = screen.getByTestId('show-aim').parent!.parent!.parent!, top = () => drawnAs('show-lift').transform[0].translateY;
+    expect(top()).toBe(0);
+    let n: typeof plate | null = screen.getByTestId('show-aim');
+    while (n && !n.props.onLayout) n = n.parent;
+    const laidOut = (height: number) => act(() => { (n!.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height, width: 359, x: 0, y: 0 } } }); });
+    laidOut(31);
+    await pass(300);
+    const one = top();
+    laidOut(48);
+    await pass(300);
+    expect(top()).toBeLessThanOrEqual(one);
+    // (One place: not down again when the next words are shorter.)
+    const two = top();
+    laidOut(31);
+    await pass(300);
+    expect(top()).toBe(two);
   });
 
   it('reduce motion: nothing travels or grows, the same picture fades in', async () => {

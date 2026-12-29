@@ -3,7 +3,7 @@
  * (BoardShow.tsx): nobody closes up into it, so what is shown of it lies exactly where it stood and over nobody. Then the
  * others close up as they always did. Without the show nothing is held.
  */
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 
 import type { TableState } from '@/game';
 
@@ -62,7 +62,7 @@ export const tellsOf = (state: TableState, ids: readonly string[]): boolean => t
 /** It is telling something now, whether or not a card left for it. */
 let busy = false;
 export const isTelling = (): boolean => busy;
-export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; for (const f of [...tell]) f(); }
+export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; if (!now) arrived = new Set(); for (const f of [...tell]) f(); }
 /** Of these places, the ones to keep: all of them until the show has seen this table, then those it still tells. (Heard only by a lane that holds one.) */
 export function useStillTold(state: TableState, held: readonly HeldPlace[]): readonly HeldPlace[] {
   const keep = (h: HeldPlace) => tellsOf(state, h.iids);
@@ -70,4 +70,31 @@ export function useStillTold(state: TableState, held: readonly HeldPlace[]): rea
   if (!held.length) return held;
   const on = new Set(keys.split(' '));
   return held.every((h) => on.has(h.key)) ? held : held.filter((h) => on.has(h.key));
+}
+
+/** The bounced cards whose picture has reached the hand. */
+let arrived: ReadonlySet<string> = new Set();
+export function arrive(ids: readonly string[]): void { if (!ids.length) return; arrived = new Set([...arrived, ...ids]); for (const f of [...tell]) f(); }
+
+interface Coming { /** In the hand. */ id: string; /** As it was called on the table (a card has a new name in a hidden zone). */ was: string }
+/** What came to your hand from the table between these two. */
+function cameHome(before: TableState, after: TableState, seat: number): Coming[] {
+  const old = before.players[seat]?.zones.hand, hand = after.players[seat]?.zones.hand;
+  if (!old || !hand || old === hand || after.seq <= before.seq) return [];
+  const had = new Set(old), fresh = hand.filter((x) => !had.has(x));
+  if (!fresh.length) return [];
+  const here = new Set(after.players.flatMap((p) => p.zones.battlefield));
+  const left = before.players.flatMap((p) => p.zones.battlefield).filter((x) => !here.has(x) && before.cards[x]?.owner === seat);
+  return fresh.flatMap((id) => { const k = left.findIndex((x) => x === id || before.cards[x].defId === after.cards[id]?.defId); return k < 0 ? [] : [{ id, was: left.splice(k, 1)[0] }]; });
+}
+/** The cards of your hand that are still on their way there: the live show carries them (ShowStage.tsx), the hand takes each as it arrives. */
+export function useOnTheWay(state: TableState, seat: number, on: boolean): ReadonlySet<string> {
+  const seen = useRef<{ state: TableState; coming: Coming[] }>({ state, coming: [] });
+  const still = (c: Coming) => !arrived.has(c.was) && tellsOf(seen.current.state, [c.was]);
+  if (seen.current.state !== state) {
+    const { state: was, coming } = seen.current, kept = coming.filter((c) => !arrived.has(c.was) && telling.ids.has(c.was));
+    seen.current = { state, coming: on ? [...kept, ...cameHome(was, state, seat)] : [] };
+  }
+  const ids = useSyncExternalStore(listen, () => seen.current.coming.filter(still).map((c) => c.id).join(' '));
+  return new Set(ids ? ids.split(' ') : []);
 }

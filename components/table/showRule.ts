@@ -50,7 +50,7 @@ export function stopOf(state: TableState, passing = false): Stop | null {
 }
 
 /** What it is about to do, in one or two words for the arrow's end. `word`: a key under table.show.will; `n`: its number. */
-export interface Will { word: string; n?: number; tone: 'bad' | 'good' | 'aim'; /** No target: "each creature", "each opponent"… a key under table.show.each. */ each?: string; /** …and nothing else is asked of them ("each creature", not "each creature with flying"): the board can mark them. */ whole?: boolean }
+export interface Will { word: string; n?: number; tone: 'bad' | 'good' | 'aim'; /** No target: "each creature", "each opponent"… a key under table.show.each. */ each?: string; /** …and nothing else is asked of them ("each creature", not "each creature with flying"): the board can mark them. */ whole?: boolean; /** It makes them smaller ('−3/−3'; '': by a number not known yet), and by how much of their toughness (0: not known, or none). */ shrinks?: { what: string; toughness: number } }
 
 const HARM = ['exile', 'destroy', 'damage', 'counter_spell', 'bounce', 'return_to_hand', 'tap', 'sacrifice', 'gain_control', 'fight', 'discard', 'mill', 'lose_life', 'phase_out', 'remove_counters'];
 const HELP = ['pump', 'add_counters', 'put_counters', 'gain_life', 'untap', 'regenerate', 'draw'];
@@ -58,12 +58,24 @@ const HELP = ['pump', 'add_counters', 'put_counters', 'gain_life', 'untap', 'reg
 const WORDS = [...HARM, ...HELP, 'attach', 'transform', 'copy_spell', 'change_targets', 'create_token', 'search_library', 'scry', 'surveil'];
 const EACH: Record<string, string> = { creature: 'creature', permanent: 'permanent', artifact: 'artifact', enchantment: 'enchantment', land: 'land' };
 
+/** A change with a negative number in it (−3/−3, −1/−0, a −1/−1 counter) is harm. */
+function shrinksBy(e: Effect): Will['shrinks'] {
+  const X = (a: unknown) => { const by = (a as { by?: number })?.by; return typeof by === 'number' && by < 0 ? ((a as { multiply?: unknown }).multiply === 'X' ? '−X' : '?') : null; };
+  if (e.kind === 'pump' && (X(e.power) || X(e.toughness))) { const p = X(e.power) ?? '−0', t = X(e.toughness) ?? '−0'; return { what: `${p}${t}`.includes('?') ? '' : `${p}/${t}`, toughness: 0 }; }
+  const signed = (n: number, like: number) => `${n < 0 || (n === 0 && like < 0) ? '−' : '+'}${Math.abs(n)}`;
+  if (e.kind === 'pump' && typeof e.power === 'number' && typeof e.toughness === 'number' && (e.power < 0 || e.toughness < 0)) return { what: `${signed(e.power, e.toughness)}/${signed(e.toughness, e.power)}`, toughness: Math.max(0, -e.toughness) };
+  const m = e.kind === 'add_counters' ? /^-(\d+)\/-(\d+)$/.exec(e.counter) : null;
+  if (!m || e.kind !== 'add_counters') return undefined;
+  const n = typeof e.amount === 'number' ? e.amount : 1;
+  return { what: `−${+m[1] * n}/−${+m[2] * n}`, toughness: +m[2] * n };
+}
+
 export function willDo(item: StackItem): Will | null {
   const aimed = Object.values(item.targets).flat().length > 0;
   const flat = (es: Effect[]): Effect[] => es.flatMap((e) => { const inner = (e as { effects?: Effect[] }).effects; return e.kind === 'may' || e.kind === 'if' || e.kind === 'target' ? (Array.isArray(inner) ? flat(inner) : [e]) : [e]; });
   const e = flat(item.effects ?? []).find((x) => WORDS.includes(x.kind) || x.kind === 'keyword_action');
   if (!e) return aimed ? { word: 'targets', tone: 'aim' } : null;
-  const tone = HARM.includes(e.kind) ? 'bad' as const : HELP.includes(e.kind) ? 'good' as const : 'aim' as const;
+  const shrinks = shrinksBy(e), tone = shrinks || HARM.includes(e.kind) ? 'bad' as const : HELP.includes(e.kind) ? 'good' as const : 'aim' as const;
   const amount = (e as { amount?: unknown }).amount;
   const n = (e.kind === 'damage' || e.kind === 'lose_life' || e.kind === 'gain_life' || e.kind === 'draw' || e.kind === 'mill') && typeof amount === 'number' ? amount : undefined;
   const spec = ((e as { to?: unknown; what?: unknown; who?: unknown }).to ?? (e as { what?: unknown }).what ?? (e as { who?: unknown }).who) as { quantifier?: string; types?: string[] } | string | undefined;
@@ -73,7 +85,7 @@ export function willDo(item: StackItem): Will | null {
   const whole = !!each && typeof spec === 'object' && Object.keys(spec).every((k) => k === 'quantifier' || k === 'types') && (spec.types?.length ?? 0) <= 1;
   if (e.kind === 'keyword_action') return { word: `kw:${String((e as { name?: string }).name ?? '')}`, tone: 'aim', each };
   const kind: string = e.kind;
-  return { word: kind === 'bounce' ? 'return_to_hand' : kind === 'put_counters' ? 'add_counters' : kind, ...(n !== undefined ? { n } : {}), tone, each, ...(whole ? { whole } : {}) };
+  return { word: kind === 'bounce' ? 'return_to_hand' : kind === 'put_counters' ? 'add_counters' : kind, ...(n !== undefined ? { n } : {}), tone, each, ...(whole ? { whole } : {}), ...(shrinks ? { shrinks } : {}) };
 }
 
 /** Is this moment acted out as it happens? Otherwise it goes by, into the turn's recap. `seen`: the stack items this player was stopped for. */

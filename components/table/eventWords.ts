@@ -149,7 +149,7 @@ function abilityWords(state: TableState, rules: RulesControls, item: StackItem, 
   return plainWords(words);
 }
 
-function stackEvent(state: TableState, rules: RulesControls, item: StackItem, called: boolean, why?: string): TableEvent {
+function stackEvent(state: TableState, rules: RulesControls, item: StackItem, called: boolean, why?: string, fits: (s: string) => boolean = () => true): TableEvent {
   const { snap } = rules;
   const mine = item.controller === SEAT;
   const who = nameOf(state, item.controller);
@@ -165,15 +165,23 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   const how = info ? stackInfoLine(info) : '';
   const aim = aimWords(state, item);
   const base = { kind: 'stack' as const, hold: true, ...(mine && !choosing && (acting === null || acting === SEAT) && !snap.pending && snap.stack.items.length === 1 ? { soon: true } : {}), tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
+  /** At a stop the reason is read whole: without the step (the table's label says it) if that is what it takes, then without who and at what (the words over the table say both), last without what you can do (the buttons say it). */
+  const stopWords = (...heads: string[]): string => {
+    const ask = tw('passingOn.ask'), then = passWords(state, true).split(tw('passingOn.ask'))[1] ?? '';
+    const ways = [join(heads[0], ask + then, why), ...heads.map((h) => join(h, ask, why)), join(ask, why)];
+    // (On the narrowest phone the longest reason alone still runs over: then only what comes after "Stopped for you:".)
+    return ways.find(fits) ?? (fits(why!) ? why! : capital(why!.slice(why!.indexOf(': ') + 2)));
+  };
+  const stops = called && !choosing && !!why;
   if (item.kind === 'spell') {
     const cast = mine ? tw('event.youCast') : tw('event.theyCast', { name: who });
-    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, called && !choosing && next, called && why, how, !called && !choosing && next) };
+    return { ...base, detail: stops ? join(stopWords(aim ? `${cast} ${aim}` : cast, aim), how) : join(aim ? `${cast} ${aim}` : cast, choosing, called && !choosing && next, called && why, how, !called && !choosing && next) };
   }
   const cause = causeWords(state, rules, item);
   const life = lifeWords(state, item);
-  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, called && !choosing && next, called && why, how) };
+  if (life) return { ...base, detail: stops ? join(stopWords(cause ? tw('event.so', { cause, what: life }) : life, life), how) : join(cause ? tw('event.so', { cause, what: life }) : life, choosing, called && !choosing && next, called && why, how) };
   const words = abilityWords(state, rules, item, info?.words ?? null);
-  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), called && !choosing && next, called && why, choosing ?? words, how, !called && !choosing && !words && next) };
+  return { ...base, detail: stops ? join(stopWords([mine ? '' : who, aim].filter(Boolean).join(' '), aim), words, how) : join([mine ? '' : who, aim].filter(Boolean).join(' '), called && !choosing && next, called && why, choosing ?? words, how, !called && !choosing && !words && next) };
 }
 
 /** The combat going on or just over, when it isn't one against you: grey. */
@@ -215,7 +223,7 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
 }
 
 /** The line now. Null: nothing to say, no line. */
-export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string } = {}): TableEvent | null {
+export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string; /** Whether these words can be read whole on the line. */ fits?: (s: string) => boolean } = {}): TableEvent | null {
   if (state.phase !== 'playing') return null;
   const { play, gone, recap, passing } = news;
   const others = state.players.length > 1;
@@ -227,7 +235,7 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
       return { kind: 'ask', hold: true, tone: 'act', title, detail: tw('bar.tapAnswer'), iid: null };
     }
     const top = snap.stack.items[snap.stack.items.length - 1];
-    if (top) return stackEvent(state, rules, top, called, news.why);
+    if (top) return stackEvent(state, rules, top, called, news.why, news.fits);
   }
   const goneEvent: TableEvent | null = gone && !(gone.mine && !gone.stopped) ? { kind: 'gone', hold: true, tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
   if (goneEvent && gone!.stopped) return goneEvent;

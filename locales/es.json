@@ -2350,6 +2350,7 @@
         "fight": "luchará con",
         "pump": "aumentará",
         "add_counters": "pondrá contadores en",
+        "shrink": "dará {{what}} a",
         "lose_life": "quitará vidas a",
         "lose_lifeN": "quitará {{n}} vidas a",
         "gain_life": "dará vidas a",

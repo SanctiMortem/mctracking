@@ -73,7 +73,6 @@ const MAX_ARROWS = 8;
 const CAST_W = 76;
 /** The words keep clear of the hand at the table's foot. */
 const HAND_ROOM = 118;
-const MAX_SWEPT = 16;
 
 /** The stop as a picture: the item, what it is aimed at. */
 export function aimOf(stop: Stop, state: TableState): Shown {
@@ -84,7 +83,7 @@ export function aimOf(stop: Stop, state: TableState): Shown {
   // No target, and it says "each creature" and no more: those are marked (no arrows: there may be twenty).
   const w = all.length ? null : willDo(item);
   const kind = w?.whole && w.each && w.each !== 'opponent' && w.each !== 'player' ? w.each : null;
-  const swept = kind ? [...on].filter((i) => i !== src && (kind === 'permanent' || new RegExp(`\\b${kind}\\b`, 'i').test((shownDef(state, state.cards[i])?.typeLine ?? '').split(' — ')[0]))).slice(0, MAX_SWEPT) : [];
+  const swept = kind ? [...on].filter((i) => i !== src && (kind === 'permanent' || new RegExp(`\\b${kind}\\b`, 'i').test((shownDef(state, state.cards[i])?.typeLine ?? '').split(' — ')[0]))) : [];
   const name = src ? viewerName(state, src, item.source.name).split(' // ')[state.cards[src]?.faceIndex ?? 0] ?? item.source.name : item.source.name;
   const moment: Moment = {
     id: `aim:${item.id}`, kind: item.kind === 'spell' ? 'spell' : item.kind === 'triggered' ? 'triggered' : 'activated', items: [item.id],
@@ -287,7 +286,7 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
   const target = at.length > 2 ? tw('event.andMore', { names: at.slice(0, 2).join(', '), n: at.length - 2 }) : at.length ? at.join(', ') : w?.each ? tw(`show.each.${w.each}`) : '';
   const src = (item.source.iid && state.cards[item.source.iid] ? card(item.source.iid) : '') || item.source.name;
   const key = w && !w.word.startsWith('kw:') ? `show.verb.${w.word}${w.n !== undefined ? 'N' : ''}` : '';
-  const verb = target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
+  const verb = target && w?.shrinks ? (w.shrinks.what ? tw('show.verb.shrink', { what: w.shrinks.what }) : tw('show.verb.targets')) : target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
   const after = verb && key && twHas(`show.after.${w!.word}`) ? tw(`show.after.${w!.word}`) : '';
   const text = verb ? tw('show.say', { who, name: src, verb, target, after }) : [tw('show.sayBare', { who, name: src }), will, !at.length && w?.each ? tw(`show.each.${w.each}`) : ''].filter(Boolean).join(' · ');
   return { text, will, tone: w?.tone ?? 'aim', dies: w?.word === 'destroy' || w?.word === 'sacrifice', why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
