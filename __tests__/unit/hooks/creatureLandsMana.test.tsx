@@ -33,7 +33,9 @@ it('the pay sheet suggests the other Forests; the earthbent one only when it tak
   act(() => { t.r().closePay(); });
   const druid = t.card('Elvish Archdruid');
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: druid }); });
-  expect(t.r().payAsk?.suggested?.slice().sort()).toEqual(t.forests.slice().sort());
+  // (All three are needed: paid with them at once, no sheet.)
+  expect(t.r().payAsk).toBeNull();
+  expect(t.forests.every((f) => t.g().state.cards[f].tapped)).toBe(true);
 });
 
 it('the Mana sheet: the earthbent Forest is a row of its own after the plain ones, so it is tapped last', async () => {

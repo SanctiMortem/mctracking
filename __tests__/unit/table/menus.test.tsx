@@ -306,3 +306,18 @@ describe('the pass setting in a combat', () => {
     expect(screen.getByTestId('pass-setting-name')).toBeTruthy();
   });
 });
+
+describe('casting from the hand', () => {
+  test('nothing to choose: one press, no sheet, and the table hears one cast with its payment; the button\'s words as before', async () => {
+    const t = new JudgeTable(CARDS, [{ battlefield: ['Forest', 'Forest', 'Forest'], hand: ['Quiet Bear'] }, { battlefield: ['Forest'] }]), p = menuPhone(t);
+    await p.settle();
+    fireEvent.press(screen.getByLabelText('Zoom into your hand'));
+    const iid = t.hand(0, 'Quiet Bear');
+    fireEvent.press(screen.getByTestId(`fan-${iid}`));
+    fireEvent.press(within(screen.getByTestId('hand-card-buttons')).getByText('Cast'));
+    expect(p.sent).toEqual([{ kind: 'cast', seat: 0, iid, pay: { sources: [{ iid: expect.any(String), index: expect.any(Number) }, { iid: expect.any(String), index: expect.any(Number) }] } }]);
+    expect(screen.queryByText(/^Pay to cast/)).toBeNull();
+    expect((t.t.rules as unknown as RulesSnapshot).stack.items.map((x) => x.source.name)).toEqual(['Quiet Bear']);
+    expect(t.t.players[0].zones.battlefield.filter((x) => t.t.cards[x].tapped)).toHaveLength(2);
+  });
+});
