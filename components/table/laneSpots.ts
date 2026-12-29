@@ -15,6 +15,8 @@ export interface LaneView {
   side: (iid: string) => { x: number; width: number };
   /** An opponent's side of it: their board is out of sight meanwhile. */
   board: (seat: number) => Box | null;
+  /** Its top edge. */
+  top: number;
   /** Every card in sight in it. */
   all: () => Box[];
 }
@@ -47,6 +49,7 @@ export function laneView(model: StageModel | null, layout: StageLayout | null, o
     card: (iid) => { const key = infoOf(model, iid)?.key; return key === undefined ? null : boxOf(layout.spots.get(key) ?? opened?.spots.get(key)); },
     side: (iid) => { const seat = seatOfCard(model, iid), b = seat === null || model.kind === 'defend' ? null : board(seat); return b ? { x: b.x, width: b.width } : { x: 0, width: layout.track.x * 2 }; },
     board,
+    top: layout.geo.far,
     all: () => [...model.cards.keys()].flatMap((key) => { const b = unseen.has(key) ? null : boxOf(layout.spots.get(key)); return b ? [b] : []; }),
   };
 }

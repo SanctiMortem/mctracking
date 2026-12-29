@@ -125,6 +125,16 @@ ever adds.
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's
   spark is moved by the app's own thread: see below.
 
+- State of the live show in the table screen. What is on is kept beside it (`ShowQueue` in `BoardShow.tsx`): entering at a stop,
+  entering with a result and leaving draw nothing of the table. It used to be 183 components each time it left. A budget of
+  zero, with a combat and without, `showInLane.test.tsx` "BUDGET"; with the lane open the lane itself then closes a dead card's gap.
+  One exception, allowed 2026-12-29: when a card left the table its board closes up only once the show has told it (`rowHold.ts`),
+  so that player's board, and no other, is drawn once then. No card on it is. It used to be part of the drawing the news makes.
+- **The show as a story** (`ShowStage.tsx`): one more full-table layer (the dim) while it is up, and at most four things moving,
+  each by transform and opacity on the native driver: the spell, the lit cards (one clock), the words' plate, the lines (one
+  clock). It draws itself at most 5 times to the stop and 8 from the result to its end (measured: 2 and 3); `showInLane.test.tsx`
+  "BUDGET, the show itself". Should the dim stutter on an old phone: switch it without a fade; then the spell without its growth.
+
 ## Over budget, known
 
 - **Many triggers in one step.** Two steps of the 300 games are over the budget of 500 ms, for two reasons. A land entering

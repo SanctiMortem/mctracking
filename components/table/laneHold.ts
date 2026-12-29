@@ -56,10 +56,16 @@ export function withHeld<I extends Input>(input: I, held: readonly HeldPlace[]):
 let telling: { state: TableState | null; ids: ReadonlySet<string> } = { state: null, ids: new Set() };
 const tell = new Set<() => void>();
 const listen = (f: () => void) => { tell.add(f); return () => { tell.delete(f); }; };
-export function setTelling(state: TableState, ids: ReadonlySet<string>): void { telling = { state, ids }; for (const f of [...tell]) f(); }
+export const onTelling = listen;
+/** The show has not seen this table yet, or it tells of one of these. */
+export const tellsOf = (state: TableState, ids: readonly string[]): boolean => telling.state !== state || ids.some((x) => telling.ids.has(x));
+/** It is telling something now, whether or not a card left for it. */
+let busy = false;
+export const isTelling = (): boolean => busy;
+export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0): void { telling = { state, ids }; busy = now; for (const f of [...tell]) f(); }
 /** Of these places, the ones to keep: all of them until the show has seen this table, then those it still tells. (Heard only by a lane that holds one.) */
 export function useStillTold(state: TableState, held: readonly HeldPlace[]): readonly HeldPlace[] {
-  const keep = (h: HeldPlace) => telling.state !== state || h.iids.some((x) => telling.ids.has(x));
+  const keep = (h: HeldPlace) => tellsOf(state, h.iids);
   const keys = useSyncExternalStore(listen, () => held.filter(keep).map((h) => h.key).join(' '));
   if (!held.length) return held;
   const on = new Set(keys.split(' '));

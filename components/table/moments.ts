@@ -92,7 +92,7 @@ const KEPT = 40;
  * is not written down, so "nothing else could have done it" proves nothing: only what is said outright, or adds up
  * exactly, gets a cause.
  */
-export function momentsBetween(before: TableState, after: TableState, { long = false }: { long?: boolean } = {}): Moment[] {
+export function momentsBetween(before: TableState, after: TableState, { long = false, stopped }: { long?: boolean; /** What this player was stopped for: told to its end, whatever came of it. */ stopped?: ReadonlySet<string> } = {}): Moment[] {
   // Undone, another game, or away for more than a turn: nothing here to act out.
   if (before === after || after.seq <= before.seq || after.phase !== 'playing' || before.phase !== 'playing') return [];
   if (after.turn < before.turn || after.turn - before.turn > 1 || after.players.length < 2 || before.players.length !== after.players.length) return [];
@@ -113,8 +113,10 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
   const known = new Set(was.stack.history.map((h) => h.item.id));
   const groups: Group[] = [];
   const byKey = new Map<string, Group>();
-  for (const { item: i, outcome } of now.stack.history) {
-    if (known.has(i.id) || outcome !== 'resolved') continue;
+  for (const { item, outcome } of now.stack.history) {
+    if (known.has(item.id) || outcome !== 'resolved') continue;
+    // (Aimed as this seat saw it on the stack: a card that went to a hand has another id by now, and nobody may know which.)
+    const i = was.stack.items.find((x) => x.id === item.id) ?? item;
     const key = i.kind === 'triggered' ? `t|${i.controller}|${i.source.name}|${i.ability?.face ?? ''}:${i.ability?.index ?? i.text}` : i.id;
     let g = byKey.get(key);
     if (g) g.times++;
@@ -211,7 +213,7 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
   const castAt = (g: Group) => events.findIndex((e) => e.kind === 'cast' && !!e.iid && e.iid === g.items[0]?.source.iid);
   const first = long && fight.length ? groups.reduce((n, g, k) => (g.kind === 'spell' && castAt(g) < struck ? k + 1 : n), 0) : 0;
   const out = (long ? [...groups.slice(0, first), ...fight, ...groups.slice(first), ...others, ...dead] : [...fight, ...dead, ...groups, ...others])
-    .filter((g) => g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind === 'combat' && g.strikes?.length) || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
+    .filter((g) => (g.aims.length > 0 && g.items.some((i) => stopped?.has(i.id))) || g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind === 'combat' && g.strikes?.length) || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
       // A trigger with nothing to point at is still told, unless it is yours on your own turn: you did it.
       || (g.kind === 'triggered' && !(g.by === ME && after.activeSeat === ME)));
   return out.map(({ items, ...m }) => ({ ...m, items: items.map((i) => i.id), life: m.life.filter((l) => l.n) }));
