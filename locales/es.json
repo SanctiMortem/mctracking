@@ -1400,7 +1400,7 @@
     "pass": {
       "title": "Cuándo el juego pasa por ti",
       "onceHead": "Solo una vez",
-      "alwaysHead": "Siempre",
+      "alwaysHead": "Cada vez",
       "asksHead": "Preguntas",
       "casts": "Pasar todo, aunque me apunte",
       "castsHint": "Para solo en tu turno y cuando el juego te pregunta algo, como los bloqueos",
