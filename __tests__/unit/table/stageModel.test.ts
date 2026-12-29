@@ -108,3 +108,14 @@ describe('a combat: two at Ana, one at Cara', () => {
     expect([0, 1, 2].map((s) => seen(t, s).open)).toEqual([false, false, false]);
   });
 });
+
+it('attackers are named and the engine asks at whom they go: the lane stays open for everybody, still their attack', () => {
+  const t = table();
+  t.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' } as RulesAction);
+  for (let i = 0; i < 12 && t.snap.pending?.kind !== 'combat'; i++) step(t);
+  t.act(0, { kind: 'answer', seat: 0, answer: t.t.players[0].zones.battlefield.slice(0, 2) } as RulesAction);
+  expect(t.snap.pending!.text).toMatch(/attack whom/);
+  for (const seat of [0, 1, 2]) expect([seat, seen(t, seat).open]).toEqual([seat, true]);
+  expect(seen(t, 0).model().kind).toBe('attack');
+  expect(seen(t, 1).model()).toMatchObject({ kind: 'defend', step: 0, attacker: 1, choosing: 1 });
+});

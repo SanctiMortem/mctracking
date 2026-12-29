@@ -40,7 +40,7 @@ A **stop** is a point where your phone asks you instead of passing for you. Each
 | beginning of combat | Never | If I can act |
 | declare attackers | Never | If I'm attacked, or if I can act |
 | declare blockers | If I can act | If I'm in this combat and can act |
-| combat damage, end of combat | If an ability of mine on the table needs this combat and could be used now, while a creature is still attacking (2026-12-28, `rules/engine/needsCombat.ts`; at end of combat only if something has happened since my pass after the damage, or there is something new to use, `letGo` in `live.ts`) | The same, if I'm attacked |
+| combat damage, end of combat | If an ability of mine on the table needs this combat and could be used now, while a creature is still attacking (2026-12-28, `rules/engine/needsCombat.ts`) | The same, if I'm attacked |
 | main 2 | Always | Never |
 | end step | If I have a trigger | If I can act |
 

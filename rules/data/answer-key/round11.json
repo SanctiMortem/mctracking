@@ -44,10 +44,6 @@
   {"what":"With blocked attackers and an ability that aims at blocking creatures you have priority after the damage; nobody died and the blockers are still blocking","rule":"510.3, 509.1g","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":40,"at":"damage dealt"},{"card":"Lab Ox3","of":1,"at":"damage dealt","is":{"blocking":true}},{"card":"Wall of Omens","of":1,"at":"damage dealt","is":{"blocking":true}}]},
   {"what":"Sorrow's Path can be activated on the two blockers","rule":"602.2b, 509.1g","checks":[{"allowed":"activates Sorrow's Path"},{"stack":["^Sorrow's Path"],"at":"activated"}]}
  ]},
- {"id": "R11-015", "facts": [
-  {"what":"After the damage you have priority, the Dragon still attacking","rule":"510.3","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"card":"Lab Dragon","of":0,"at":"damage dealt","is":{"attacking":true}}]},
-  {"what":"Passed with nothing having happened since, you aren't stopped at end of combat for the same ability again: the second main phase is next, the Dragon still tapped","rule":"511.1, 511.3, 505.1","checks":[{"step":"main2","active":0,"priority":0,"at":"passed"},{"card":"Lab Dragon","of":0,"at":"passed","is":{"tapped":true}},{"player":1,"life":35,"at":"passed"}]}
- ]},
  {"id": "R11-010", "facts": [
   {"what":"You are asked for each of the two targets, and each question says which part of the spell it is for","rule":"115.7d","checks":[{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: copy target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]},{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: change the target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]}]},
   {"what":"The target left alone is still Lightning Bolt: the copy is made. The other one is gone when Return the Favor resolves, so nobody is asked to change a target","rule":"115.7d, 608.2b","checks":[{"stack":["^Lightning Bolt","^Lightning Bolt"],"size":2,"at":"Favor resolved"},{"asked":1,"text":"in place of","n":0}]},

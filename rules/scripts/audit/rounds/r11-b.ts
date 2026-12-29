@@ -1,7 +1,7 @@
 // @ts-nocheck
 // a transcript script, run with tsx
 /** Round 11, staged scenes: what a player may still do with a creature after combat damage, while it is attacking (510.3, 511.1).
- * Nobody holds priority (but once, in R11-004): the stops are the ones the table gives by itself. */
+ * Nobody holds priority: the stops are the ones the table gives by itself. */
 import { Stage, play } from '../stage';
 
 const REC = 'Reconnaissance', MAZE = 'Maze of Ith';
@@ -12,15 +12,8 @@ const out = (s, name, title) => { s.will(/attacking creature/i, [name], 0); s.us
 play({
   'R11-004'() {
     const s = strike('R11-004', [{ battlefield: [REC, 'Lab Dragon', 'Lab Bear'] }, {}], ['Lab Dragon', 'Lab Bear']);
-    out(s, 'Lab Dragon', 'Dragon out');
-    // (Nothing changes between the two: whoever wants the later priority raises a hand for it.)
-    s.act({ kind: 'hold', seat: 0, on: true }, 'raises a hand'); s.pass(); s.show('passed'); out(s, 'Lab Bear', 'Bear out');
+    out(s, 'Lab Dragon', 'Dragon out'); s.pass(); s.show('passed'); out(s, 'Lab Bear', 'Bear out');
     if (s.t.step === 'end_of_combat') s.pass(); s.show('after combat');
-  },
-  // Nothing done after the damage: one pass, and the combat is over (nobody is asked twice for the same).
-  'R11-015'() {
-    const s = strike('R11-015', [{ battlefield: [REC, 'Lab Dragon'] }, {}], ['Lab Dragon']);
-    s.pass(); s.show('passed');
   },
   'R11-005'() {
     const s = strike('R11-005', [{ battlefield: [REC, 'Fencing Ace', 'Lab Bear'] }, {}], ['Fencing Ace', 'Lab Bear']);

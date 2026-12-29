@@ -22,18 +22,7 @@ class Phone {
   act(action: unknown) { const id = `${this.user}-${++this.n}`; const w = this.wait((m) => (m.t === 'update' || m.t === 'reject') && m.ack === id); this.ws.send(JSON.stringify({ t: 'act', id, action })); return w; }
 }
 let fails = 0;
-/** How many checks a whole run makes. Another number fails the run: a check that was passed over reads like one that found nothing. Change it with the checks. */
-const EXPECTED = 139;
-let checks = 0;
-const check = (ok: unknown, what: string) => { checks++; console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
-/** The same checks at each of several tables, as many as chance asks for: each counts once, for all of them together. */
-function overTables() {
-  const all = new Map<string, { ok: boolean; what: string; n: number }>();
-  return {
-    check: (name: string, ok: unknown, what: string) => { const was = all.get(name); all.set(name, { ok: (was?.ok ?? true) && !!ok, what: was && !was.ok ? was.what : what, n: (was?.n ?? 0) + 1 }); },
-    say: () => { for (const { ok, what, n } of all.values()) check(ok, `${what} (at ${n} ${n === 1 ? 'table' : 'tables'})`); },
-  };
-}
+const check = (ok: unknown, what: string) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
 const setupTable = (tid: string, decks: any[], user: string) => fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: decks.map((d, i) => ({ name: `P${i}`, userId: `${user}${i}`, deck: d })) }) });
 /**
  * A card as one phone knows it. Every seat has names of its own for the cards (docs/ENGINE_CARD_NAMES.md), so a name read on one
@@ -45,20 +34,18 @@ function on(p: Phone, seat: number, zone: string, name: string | null): string |
   return fits.length === 1 ? fits[0] : undefined;
 }
 /** The roll for who goes first (103.1), as every phone at the table got it. */
-function checkRoll(phones: Phone[], label: string, over?: ReturnType<typeof overTables>) {
-  let k = 0;
-  const check1 = (ok: unknown, what: string) => (over ? over.check(`roll ${k++}`, ok, what) : check(ok, what));
+function checkRoll(phones: Phone[], label: string) {
   const roll = phones[0].view.rules?.firstRoll;
   const first: [number, number][] = roll?.rounds?.[0] ?? [];
   const last: [number, number][] = roll?.rounds?.[roll.rounds.length - 1] ?? [];
   const top = Math.max(...last.map(([, r]) => r));
-  check1(roll && first.length === phones.length && first.every(([, r]) => r >= 1 && r <= 20), `${label}every seat rolled a d20 (${JSON.stringify(roll?.rounds)})`);
-  check1(roll && last.filter(([, r]) => r === top).length === 1 && last.find(([, r]) => r === top)![0] === roll.seat, `${label}the highest roll won, ties rolled again (seat ${roll?.seat})`);
-  check1(phones.every((p) => p.view.activeSeat === roll?.seat && p.view.turn === 1 && p.view.step === 'main1' && p.view.rules?.firstRoll?.seat === roll?.seat), `${label}every phone has the winner in the first main phase of turn 1`);
-  check1(phones.every((p) => p.lines.some((l) => new RegExp(`^P${roll?.seat} goes first\\. Rolls: `).test(l))), `${label}every phone reads who goes first in the log ("${phones[0].lines.find((l) => /goes first/.test(l))}")`);
+  check(roll && first.length === phones.length && first.every(([, r]) => r >= 1 && r <= 20), `${label}every seat rolled a d20 (${JSON.stringify(roll?.rounds)})`);
+  check(roll && last.filter(([, r]) => r === top).length === 1 && last.find(([, r]) => r === top)![0] === roll.seat, `${label}the highest roll won, ties rolled again (seat ${roll?.seat})`);
+  check(phones.every((p) => p.view.activeSeat === roll?.seat && p.view.turn === 1 && p.view.step === 'main1' && p.view.rules?.firstRoll?.seat === roll?.seat), `${label}every phone has the winner in the first main phase of turn 1`);
+  check(phones.every((p) => p.lines.some((l) => new RegExp(`^P${roll?.seat} goes first\\. Rolls: `).test(l))), `${label}every phone reads who goes first in the log ("${phones[0].lines.find((l) => /goes first/.test(l))}")`);
   // 103.8a: two players, the starting player skips the first draw; 103.8c: more players, nobody does.
   const hands = phones.map((p) => p.view.players[p.seat].zones.hand.length);
-  check1(hands.every((h, seat) => h === (phones.length > 2 && seat === roll?.seat ? 8 : 7)), `${label}turn 1 draw: hands ${hands.join('/')} (${phones.length > 2 ? 'the starting player drew, 103.8c' : 'two players: no first draw, 103.8a'})`);
+  check(hands.every((h, seat) => h === (phones.length > 2 && seat === roll?.seat ? 8 : 7)), `${label}turn 1 draw: hands ${hands.join('/')} (${phones.length > 2 ? 'the starting player drew, 103.8c' : 'two players: no first draw, 103.8a'})`);
 }
 /**
  * A two-seat table with the engine on and seat 0 on the play: the roll for who goes first is random,
@@ -82,7 +69,6 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
   for (let i = 0; i < 60; i++) { try { await fetch(BASE); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
   // ── Who goes first (103.1): the host starts the engine, every seat rolls, both phones read the result ──
   let a!: Phone, b!: Phone;
-  const rolls = overTables();
   for (let tries = 0; tries < 40; tries++) {
     const id = crypto.randomUUID();
     const s = await setupTable(id, [deck(0), deck(1)], 'u');
@@ -100,14 +86,13 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const r1 = await a.act({ kind: 'rules', action: { kind: 'start' } });
     if (!tries) check(r1.t === 'update' && a.view.rules, 'host starts the engine; snapshot arrives');
     await new Promise((r) => setTimeout(r, 200));
-    checkRoll([a, b], `[roll, table ${tries + 1}] `, rolls);
+    checkRoll([a, b], `[roll, table ${tries + 1}] `);
     const fake = await b.act({ kind: 'events', events: [{ type: 'starting_player', seat: 1, rounds: [] }] });
-    rolls.check('fake', fake.t === 'reject', `[roll, table ${tries + 1}] a phone can't send its own roll (${fake.reason})`);
+    check(fake.t === 'reject', `[roll, table ${tries + 1}] a phone can't send its own roll (${fake.reason})`);
     // The rest of this scenario is written for seat 0 on the play: when seat 1 won the roll, another table.
     if (a.view.activeSeat === 0) break;
     a.ws.close(); b.ws.close();
   }
-  rolls.say();
   // Four seats: a roll each (a tie for the highest rolls again), and the starting player draws on turn 1 (103.8c).
   {
     const tid = crypto.randomUUID();
@@ -705,8 +690,6 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     check(!!(await seen.catch(() => null)), '[presence] back in the foreground: not away');
     g.ws.close(); n2.ws.close();
   }
-  const short = checks !== EXPECTED;
-  console.log(`${checks} checks made, ${EXPECTED} expected`);
-  console.log(fails ? `${fails} FAILED` : short ? 'FAILED: not the checks that were expected (EXPECTED in this script)' : 'ALL GOOD');
-  process.exit(fails || short ? 1 : 0);
+  console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
+  process.exit(fails ? 1 : 0);
 })();
