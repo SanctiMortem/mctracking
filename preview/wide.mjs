@@ -3,7 +3,7 @@ const SEE = `(()=>{const n=(x)=>Math.round(x*10)/10,o=(e)=>{let v=1;for(let x=e;
 const cards=q('[data-testid^="stage-card-"]').map((e)=>{const i=e.dataset.testid.slice(11),c=__tp.view.cards[i.split('@')[0]],img=e.querySelector('img')??e.querySelector('[data-testid^="lane-card-"]')??e,r=img.getBoundingClientRect(),pt=[...e.querySelectorAll('[dir="auto"]')].find((x)=>/^-?\\d+\\/-?\\d+$/.test(x.innerText)),p=pt?.getBoundingClientRect();
   return{i,who:__tp.view.defs[c?.defId]?.name??i,seat:c?.controller,x:n(r.x),y:n(r.y),w:n(r.width),h:n(r.height),o:o(e),z:+getComputedStyle(e).zIndex||0,touch:!!e.querySelector('[data-testid^="lane-card-"]'),pt:p?{t:pt.innerText,box:[n(p.x),n(p.y),n(p.right),n(p.bottom)],font:n(parseFloat(getComputedStyle(pt).fontSize)*(p.height/Math.max(1,pt.offsetHeight)))}:null}});
 const seen=cards.filter((c)=>c.o>.05);for(const c of seen){c.on=seen.filter((d)=>d!==c&&d.z>=c.z&&(d.z>c.z||seen.indexOf(d)>seen.indexOf(c))&&d.x<c.x+c.w-.5&&c.x<d.x+d.w-.5&&d.y<c.y+c.h-.5&&c.y<d.y+d.h-.5).length;c.ptHidden=!!c.pt&&seen.some((d)=>d!==c&&(d.z>c.z||(d.z===c.z&&seen.indexOf(d)>seen.indexOf(c)))&&d.x<c.pt.box[2]-1&&c.pt.box[0]<d.x+d.w-1&&d.y<c.pt.box[3]-1&&c.pt.box[1]<d.y+d.h-1)}
-const names=q('[data-testid^="lane-name-"]').map((e)=>({k:e.dataset.testid.slice(10),t:T(e),on:e.getAttribute('aria-selected')==='true',at:R(e),o:o(e),font:n(parseFloat(getComputedStyle(e.querySelector('[dir="auto"]')).fontSize)),cut:[...e.querySelectorAll('[dir="auto"]')].map((x)=>x.scrollWidth>x.clientWidth+1?T(x)+' CUT':T(x)).join('|'),out:[...e.querySelectorAll('[dir="auto"]')].some((x)=>{const a=x.getBoundingClientRect(),b=e.getBoundingClientRect();return a.right>b.right+.5||a.x<b.x-.5})}));
+const names=q('[data-testid^="lane-name-"]').map((e)=>({k:e.dataset.testid.slice(10),t:T(e),on:q('[data-testid^="lane-name-"]').filter((x)=>getComputedStyle(x).borderTopColor===getComputedStyle(e).borderTopColor).length===1,at:R(e),o:o(e),font:n(parseFloat(getComputedStyle(e.querySelector('[dir="auto"]')).fontSize)),cut:[...e.querySelectorAll('[dir="auto"]')].map((x)=>x.scrollWidth>x.clientWidth+1?T(x)+' CUT':T(x)).join('|'),out:[...e.querySelectorAll('[dir="auto"]')].some((x)=>{const a=x.getBoundingClientRect(),b=e.getBoundingClientRect();return a.right>b.right+.5||a.x<b.x-.5})}));
 const doors=[...new Set(q('*').filter((e)=>/^(\\S+) \\d+ ?(\\d+ lands? up)?$/.test(T(e))&&e.getBoundingClientRect().width&&!e.closest('[data-testid^="lane-name-"]')).map((e)=>T(e)+' o'+o(e)))];
 const L=__look();return{upper:L.upper,line:L.line,open:L.open,wide:names.find((x)=>x.on&&x.k!=='all')?.k??null,names,doors,totals:q('[data-testid^="lane-total-"],[data-testid^="lane-all-"]').map((e)=>e.dataset.testid.slice(5)+' "'+T(e)+'" '+R(e)[0]+' o'+o(e)),cards}})()`;
 
@@ -73,8 +73,8 @@ export async function wide(k) {
     }
   }
   if (want('wide2')) {
-    await start('wa'); await sleep(500); await send1(['Colossal Dreadmaw', 'Hill Giant'], 1); await tapAt(await empty(1), 'Ana'); await sleep(900); keep('wide2-start', await grab()); const g = await see(), hi = width >= 700 ? 130 : 66, mid = (g.upper + hi) / 2;
-    await drag('Serra Angel', { x: 6, y: mid }, 'wide2-left'); await drag('Boggart Brute', { x: width - 6, y: mid }, 'wide2-right'); await drag('Centaur Courser', { x: width * 0.6, y: hi }, 'wide2-top'); await drag('Giant Spider', { x: width * 0.8, y: g.upper + 20 }, 'wide2-lane');
+    await start('wa'); await sleep(500); await send1(['Colossal Dreadmaw', 'Hill Giant'], 1); await tapAt(await empty(1), 'Ana'); await sleep(900); keep('wide2-start', await grab()); const g = await see(), hi = await ev(`(()=>{const b=document.querySelector('[data-testid="lane-place-p1"]').getBoundingClientRect();return Math.round(b.y)+5})()`), mid = (g.upper + hi) / 2;
+    await drag('Serra Angel', { x: 6, y: mid }, 'wide2-left'); await drag('Boggart Brute', { x: width - 6, y: mid }, 'wide2-right'); say('  top of the side is y', hi - 5); await drag('Centaur Courser', { x: width * 0.6, y: hi }, 'wide2-top'); await drag('Giant Spider', { x: width * 0.8, y: g.upper + 20 }, 'wide2-lane');
     const n2 = await name(2); await drag('Grizzly Bears', { x: n2.x, y: n2.y }, 'wide2-on-beto-name');
     await drag('Soldier', { x: width / 2, y: mid }, 'wide2-pile-one'); await bar('one token at Ana'); await drag('Soldier', { x: width / 2, y: mid }, 'wide2-pile-two');
     await glide('wide2-to-beto', async () => tapAt(await name(2), "Beto's name")); await drag('Soldier', { x: width / 2, y: mid }, 'wide2-pile-beto'); await bar('one at Beto');
@@ -95,13 +95,16 @@ export async function wide(k) {
   };
   const asked1 = async () => { const ok = await goOn('__tp.asked(1)'); await sleep(900); const x = await see(); say('  Ana is asked for blocks:', ok, 'wide', x.wide, JSON.stringify(over(x))); return ok; };
   const BLOCKS = [['Craw Wurm', 'Colossal Dreadmaw'], ['Goblin', 'Colossal Dreadmaw'], ['Boggart Brute', 'Hill Giant']];
+  /** Ana's blocks, then Beto's "none": only then does the table show them. */
+  const anaBlocks = async (l) => { await ev(`void __tp.game.anaBlocksBy(${JSON.stringify(l)})`); for (let i = 0; i < 30 && !(await ev('__tp.asked(2)')); i++) await sleep(150); const ok = await ev('__tp.asked(2)'); say('  Beto is asked for blocks:', ok); return ok; };
+  const betoNone = () => ev("void __tp.act(2,{kind:'answer',seat:2,answer:[]})");
   if (want('wide4')) {
     await declare(1, undefined, undefined, 'wide4-declared'); await sizes('declared'); await bar('declared'); keep('wide4-after', await grab());
     await glide('wide4-to-beto', async () => tapAt(await name(2), "Beto's name")); await sizes('declared, Beto wide'); await tapAt(await name('all'), 'All'); await sleep(900); await sizes('declared, overview'); keep('wide4-all', await grab());
     await tapAt(await empty(1), 'Ana, declared'); await sleep(900); say('  wide', (await see()).wide); await asked1(); keep('wide4-ana-asked', await grab());
   }
   if (want('wide5')) for (const seat of [1, 2]) {
-    await declare(seat); if (!(await asked1())) continue; await glide(`wide5-blocks-wide-${seat}`, () => ev(`void __tp.game.anaBlocksBy(${JSON.stringify(BLOCKS)})`), { marks: [0, 90, 160, 280] }); await sizes('blocks in'); await words('blocks in');
+    await declare(seat); if (!(await asked1()) || !(await anaBlocks(BLOCKS))) continue; await glide(`wide5-blocks-wide-${seat}`, betoNone, { marks: [0, 90, 160, 280], until: '!__tp.asked(2)' }); await sizes('blocks in'); await words('blocks in');
     await tapAt(await empty(1), 'Ana with her blocks'); await sleep(900); await sizes('blocks, Ana wide'); keep(`wide5-blocks-reopened-${seat}`, await grab()); await zoom(`wide5-blocks-reopened-${seat}-zoom`, 3);
   }
   if (want('wide6')) {
@@ -122,16 +125,15 @@ export async function wide(k) {
   };
   const deal = async () => (await button('Deal')) || (await button('Confirm')) || (await button('Done'));
   if (want('wide7d')) for (const [label, seat] of [['divide-at-wide', 1], ['divide-elsewhere', 2], ['divide-overview', 0]]) {
-    await declare(1); if (!(await asked1())) continue; await ev(`void __tp.game.anaBlocksBy(${JSON.stringify(BLOCKS)})`); await sleep(1300);
-    if (seat) { await tapAt(await empty(seat), `side ${seat} with the blocks in`); await sleep(900); say('  wide', (await see()).wide); }
+    await declare(1); if (!(await asked1()) || !(await anaBlocks(BLOCKS))) continue; await betoNone(); await sleep(1300);
     const reach = `__tp.asked(0)||__tp.game.question?.kind==='divide'`;
-    await ev('window.__still=false'); for (let i = 0; i < 20 && !(await ev(`!__tp.game.snap.pending&&__tp.game.snap.stack.priority===0`)) && !(await ev(reach)); i++) { await ev('__others()'); await sleep(250); } say('  wide after everybody answered', (await see()).wide);
+    await ev('window.__still=false'); for (let i = 0; i < 20 && !(await ev(`!__tp.game.snap.pending&&__tp.game.snap.stack.priority===0`)) && !(await ev(reach)); i++) { await ev('__others()'); await sleep(250); } say('  wide after everybody answered', (await see()).wide); await sleep(600); if (seat) { await tapAt(await empty(seat), `side ${seat} with the blocks in`); await sleep(900); say('  wide', (await see()).wide); keep(`wide7-${label}-before`, await grab()); }
     await glide(`wide7-${label}-asked`, () => button('Next step').then(() => {}), { until: reach }); await sizes('dividing'); await bar('dividing'); keep(`wide7-${label}-dividing`, await grab());
     if (seat === 2) { await tapAt(await empty(2), 'Beto while it is divided at Ana'); await sleep(900); say('  wide', (await see()).wide); await tapAt(await empty(1), 'Ana while it is divided'); await sleep(900); say('  wide', (await see()).wide); await sizes('dividing, Ana wide'); keep('wide7-dividing-ana-wide', await grab()); }
     await blow(`wide7-${label}-blow`, deal);
   }
   if (want('wide7n')) for (const [label, seat] of [['from-wide', 1], ['from-overview', 0]]) {
-    await declare(1, ['Centaur Courser', 'Hill Giant'], ['Serra Angel']); if (!(await asked1())) continue; await ev(`void __tp.game.anaBlocksBy([['Boggart Brute','Hill Giant']])`); await sleep(1300); await ev('window.__still=false'); for (let i = 0; i < 20 && !(await ev(`!__tp.game.snap.pending&&__tp.game.snap.stack.priority===0`)); i++) { await ev('__others()'); await sleep(250); } await sleep(600);
+    await declare(1, ['Centaur Courser', 'Hill Giant'], ['Serra Angel']); if (!(await asked1())) continue; if (!(await anaBlocks([['Boggart Brute', 'Hill Giant']]))) continue; await betoNone(); await sleep(1300); await ev('window.__still=false'); for (let i = 0; i < 20 && !(await ev(`!__tp.game.snap.pending&&__tp.game.snap.stack.priority===0`)); i++) { await ev('__others()'); await sleep(250); } await sleep(600);
     if (seat) { await tapAt(await empty(seat), 'Ana with the blocks in'); await sleep(900); } say('  wide', (await see()).wide); await blow(`wide7-nodivide-${label}`, () => button('Next step'));
   }
   if (want('wide9')) for (const m of ['wa', 'wal', 'wall']) {
