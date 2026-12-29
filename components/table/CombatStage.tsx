@@ -190,6 +190,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       else if (left) { left.spot = { x: land.box.x, y: land.box.y, w: land.box.width }; from0(left.key); }
       else { going.push({ key: land.iid, role: 'attacker', iids: [land.iid], mine: true, spot: { x: land.box.x, y: land.box.y, w: land.box.width }, home: p.homeOf(land.iid) }); from0(land.iid); }
     }
+    // (A pile of blockers that now stand one by one, to divide damage among them: each comes from where the pile stood, not from its board.)
+    if (before && model && layout) for (const c of model.cards.values()) {
+      if (c.role !== 'blocker' || from.has(c.key) || before.model!.cards.has(c.key)) continue;
+      const pile = [...before.model!.cards.values()].find((x) => x.role === 'blocker' && x.of === c.of && x.iids.length > 1 && x.iids.includes(c.iids[0])), at = pile && before.layout!.spots.get(pile.key);
+      if (at) from.set(c.key, { box: { x: at.x, y: at.y, width: at.w, height: at.w * CARD_RATIO }, n: 0 });
+    }
     const fresh = new Set(going.map((g) => g.key));
     now = { state, model, layout, land, from, frame: layout ?? kept.frame, ms, n: kept.n + 1, going: [...(layout ? kept.going.filter((g) => !fresh.has(g.key) && !g.iids.some((x) => back.has(x))) : []), ...going] };
     setKept(now);

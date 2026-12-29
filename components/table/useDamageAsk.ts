@@ -10,6 +10,7 @@ import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { Answer } from '@/rules/stack/resolve';
 
 import { divideAnswer, oneMore, readDivide, rowProblem, type DivideAsk, type DivideRow } from './damageAsk';
+import { roomToDivide } from './divideRoom';
 import { draftAmounts, draftKeyOf, setDraftAmounts } from './questionDraft';
 
 const SEAT = 0;
@@ -30,7 +31,7 @@ export interface DamageAsk {
   openList: () => void;
 }
 
-export function useDamageAsk(state: TableState, rules: RulesControls | null, lane: { current: boolean }, /** The attackers standing in the lane. */ inLane: ReadonlySet<string>): DamageAsk {
+export function useDamageAsk(state: TableState, rules: RulesControls | null, lane: { current: boolean }, /** The attackers standing in the lane. */ inLane: ReadonlySet<string>, /** The lane's size: too little of it for all the numbers, and the list asks. */ size?: { width: number; height: number }): DamageAsk {
   const snap = rules?.snap ?? null;
   const behaviourOf = rules?.catalog?.behaviourOf;
   const ask = useMemo(() => (snap?.pending && !rules?.stuck ? readDivide(state, snap, behaviourOf) : null), [state, snap, behaviourOf, rules?.stuck]);
@@ -66,7 +67,9 @@ export function useDamageAsk(state: TableState, rules: RulesControls | null, lan
     rulesRef.current?.showPrompt(true);
   }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const active = !!ask && !!now && !now.list && lane.current && ask.rows.every((r) => !!r.iid && inLane.has(r.iid));
+  const stands = !!ask && lane.current && ask.rows.every((r) => !!r.iid && inLane.has(r.iid)), width = size?.width ?? 0, height = size?.height ?? 0;
+  const room = useMemo(() => !stands || !width || !height || roomToDivide(state, snap!, ask!, width, height), [stands, ask, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  const active = stands && !!now && !now.list && room;
   const rows = useMemo(() => (ask && now ? ask.rows.map((row, i) => ({ row, amounts: now.amounts[i] ?? row.preset, problem: rowProblem(row, now.amounts[i] ?? row.preset) })) : []), [ask, now]);
   const tap = useCallback((iid: string, part: number) => {
     const a = askRef.current;
