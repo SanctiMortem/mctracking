@@ -48,6 +48,7 @@ const ME = 0, W = 750;
 const MINE = ['Bear 0', 'Bear 1', 'Bear 2'], HERS = ['Wolf 0', 'Wolf 1', 'Wolf 2'];
 const CARDS: Record<string, Spec> = {
   ...Object.fromEntries([...MINE, ...HERS].map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']])),
+  'Test Balm': ['Instant', '{0}', null, 'You gain 3 life.'],
   'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
 };
 const none = async () => [];
@@ -57,7 +58,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -306,7 +307,7 @@ it.each(['Bear 0', 'Bear 2'])('the combat ends while a place is still held: the 
 const TABLE = ['TableBoard', 'Table', 'BoardPane', 'TableViewport', 'Mat', 'FieldCard', 'LightCard', 'DraggableCard', 'PlayersRow', 'EventLine', 'CombatPanel'];
 const tableDrawn = () => { const n = seen(); return Object.fromEntries(TABLE.filter((x) => n.of(x)).map((x) => [x, n.of(x)])); };
 
-it.each(['no combat', 'the lane open'])('BUDGET, %s: entering and leaving draw nothing of the table', async (where) => {
+it.each(['no combat', 'the lane open'])('BUDGET, %s: entering draws nothing of the table, leaving only the board a card left, once', async (where) => {
   let p: P;
   if (where === 'no combat') { p = phone(); await p.settle(); await pass(1000); } else p = await fight();
   murder(p, 1, p.real(0, 'Bear 0'));
@@ -327,6 +328,69 @@ it.each(['no combat', 'the lane open'])('BUDGET, %s: entering and leaving draw n
   expect(screen.queryByTestId(`show-dead-${id}`)).toBeNull();
   // (In the lane the others now close up into the held place, laneHold.ts: the lane moves them, no card in it is drawn.)
   const { DraggableCard: moved = 0, ...rest } = tableDrawn();
-  expect(rest).toEqual({});
+  // (And the board the card left closes up behind it: that one alone, once.)
+  expect(rest).toEqual({ BoardPane: 1, TableViewport: 1, Mat: 1 });
   expect(moved).toBeLessThanOrEqual(where === 'no combat' ? 0 : p.shown.players[0].zones.battlefield.length);
+});
+
+/** Where a card's place on its board is, and the small pictures of one. */
+const slot = (iid: string) => { const s = StyleSheet.flatten(screen.getByTestId(`slot-${iid}`).props.style) as { left?: number; top?: number }, p = screen.getByTestId(`slot-${iid}`).props as { x?: number; y?: number }; return [p.x ?? s.left, p.y ?? s.top]; };
+
+it('a creature of yours dies, no combat: the others stay where they lay until it was told, then that board alone is drawn, once', async () => {
+  const p = phone();
+  await p.settle();
+  await pass(1000);
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  const mates = [p.seen(0, 'Bear 1'), p.seen(0, 'Bear 2')], were = mates.map(slot);
+  p.until(() => !p.snap.stack.items.length);
+  expect(mates.map(slot)).toEqual(were);
+  await pass(1200);
+  expect(mates.map(slot)).toEqual(were);
+  drawn(() => {});
+  for (let i = 0; i < 12; i++) await pass(250);
+  expect(mates.map(slot)).not.toEqual(were);
+  // (The line under the table goes on to its own next words meanwhile.)
+  const { EventLine: _own, ...board } = tableDrawn();
+  expect(board).toEqual({ BoardPane: 1, TableViewport: 1, Mat: 1 });
+});
+
+it('BUDGET, nobody left the table: leaving draws nothing of it', async () => {
+  const p = phone();
+  await p.settle();
+  await pass(1000);
+  p.until(() => !p.snap.pending && p.snap.stack.priority === 1);
+  p.send(1, { kind: 'cast', seat: 1, iid: p.real(1, 'Test Balm', 'hand') } as RulesAction);
+  p.until(() => p.snap.stack.priority === ME);
+  await pass(1200);
+  p.until(() => !p.snap.stack.items.length);
+  await pass(900);
+  expect(screen.getByTestId('show-n1')).toBeTruthy();
+  drawn(() => {});
+  for (let i = 0; i < 12; i++) await pass(250);
+  expect(screen.queryByTestId('show-n1')).toBeNull();
+  const { EventLine: _own, ...rest } = tableDrawn();
+  expect(rest).toEqual({});
+});
+
+it('the show off: they close up with the news, as ever', async () => {
+  mockMode.now = 'off';
+  const p = phone();
+  await p.settle();
+  await pass(1000);
+  const mates = [p.seen(0, 'Bear 1'), p.seen(0, 'Bear 2')], were = mates.map(slot);
+  murder(p, 1, p.real(0, 'Bear 0'), true);
+  expect(mates.map(slot)).not.toEqual(were);
+});
+
+it('a small board of theirs: the place of the one that died stays, empty, until it was told', async () => {
+  const p = phone();
+  await p.settle();
+  await pass(1000);
+  const small = [1, 2, 3].find((s) => screen.queryByTestId(`glance-${s}`))!, id = p.seen(small, 'Wolf 0');
+  murder(p, 0, p.real(small, 'Wolf 0'), true);
+  await pass(900);
+  expect(screen.getByTestId(`gap-${id}`)).toBeTruthy();
+  for (let i = 0; i < 14; i++) await pass(250);
+  expect(screen.queryByTestId(`gap-${id}`)).toBeNull();
 });

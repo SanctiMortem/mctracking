@@ -128,6 +128,8 @@ ever adds.
 - State of the live show in the table screen. What is on is kept beside it (`ShowQueue` in `BoardShow.tsx`): entering at a stop,
   entering with a result and leaving draw nothing of the table. It used to be 183 components each time it left. A budget of
   zero, with a combat and without, `showInLane.test.tsx` "BUDGET"; with the lane open the lane itself then closes a dead card's gap.
+  One exception, allowed 2026-12-29: when a card left the table its board closes up only once the show has told it (`rowHold.ts`),
+  so that player's board, and no other, is drawn once then. No card on it is. It used to be part of the drawing the news makes.
 
 ## Over budget, known
 
