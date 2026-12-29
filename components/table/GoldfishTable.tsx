@@ -1146,6 +1146,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onDiscard={rules || elsewhereIds.has(lifted) || onStack.has(lifted) ? undefined : () => handMove(lifted, 'graveyard')}
       onMore={() => openCard(lifted)}
       small={tiny}
+      icons={!rules && !tablet}
       onWhy={(text) => setWhyOff({ iid: lifted, text })}
     />
   ) : null;
@@ -2395,13 +2396,13 @@ function GameMore({ onPress }: { onPress: () => void }) {
 }
 
 /** The lifted hand card's buttons, in the bar: Cast (or Play land; Play with the engine off), More, and Discard with the engine off. */
-export function HandCardButtons({ note, main, onDiscard, onMore, onWhy, stacked, small }: { /** The narrowest phones: More keeps its icon, there is no room for the word. */ small?: boolean; /** In place of its main button: "on the stack". */ note?: string; /** Its grey button was tapped: why it can't be done now. */ onWhy?: (text: string) => void; /** The narrow landscape column. */ stacked?: boolean; main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; /** None for a card from elsewhere (not yours to discard). */ onDiscard?: () => void; onMore: () => void }) {
+export function HandCardButtons({ note, main, onDiscard, onMore, onWhy, stacked, small, icons }: { /** A phone with the engine off: three buttons, so More and Discard are icons. */ icons?: boolean; /** The narrowest phones: More keeps its icon, there is no room for the word. */ small?: boolean; /** In place of its main button: "on the stack". */ note?: string; /** Its grey button was tapped: why it can't be done now. */ onWhy?: (text: string) => void; /** The narrow landscape column. */ stacked?: boolean; main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; /** None for a card from elsewhere (not yours to discard). */ onDiscard?: () => void; onMore: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const off = !!main?.disabled;
   const words = main ? actionWords(main.label) : '';
   return (
-    <View style={[styles.cardBtns, stacked && styles.cardBtnsStacked]} testID="hand-card-buttons">
+    <View style={[styles.cardBtns, icons && styles.cardBtnsIcons, stacked && styles.cardBtnsStacked]} testID="hand-card-buttons">
       {main ? (
         <Pressable onPress={off ? () => onWhy?.(tw('sa.whyOff', { action: words, why: hintWords(main.disabled) ?? '' })) : main.onPress} accessibilityRole="button" accessibilityLabel={off ? `${words}: ${hintWords(main?.disabled)}` : words} accessibilityState={{ disabled: off }}
           style={({ pressed }) => [styles.cardBtn, styles.cardBtnMain, stacked && styles.cardBtnMainStacked, pressed && styles.pressed, off && styles.disabled]}>
@@ -2409,12 +2410,12 @@ export function HandCardButtons({ note, main, onDiscard, onMore, onWhy, stacked,
           <Text style={styles.cardBtnMainText} numberOfLines={2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.85}>{words}</Text>
         </Pressable>
       ) : note ? <Text style={styles.cardNote} numberOfLines={2}>{note}</Text> : null}
-      <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('hand.more')} style={({ pressed }) => [styles.cardBtn, small ? styles.cardBtnIcon : styles.cardBtnWord, stacked && styles.cardBtnIconStacked, pressed && styles.pressed]}>
-        {small ? <Feather name="more-vertical" size={18} color={T.text} /> : <Text style={styles.cardBtnWordText} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>{tw('card.more')}</Text>}
+      <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('hand.more')} style={({ pressed }) => [styles.cardBtn, small || icons ? styles.cardBtnIcon : styles.cardBtnWord, stacked && styles.cardBtnIconStacked, pressed && styles.pressed]}>
+        {small || icons ? <Feather name="more-vertical" size={18} color={T.text} /> : <Text style={styles.cardBtnWordText} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>{tw('card.more')}</Text>}
       </Pressable>
       {onDiscard ? (
-        <Pressable onPress={onDiscard} accessibilityRole="button" accessibilityLabel={tw('hand.discard')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnWord, stacked && styles.cardBtnIconStacked, pressed && styles.pressed]}>
-          <Text style={styles.cardBtnWordText} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>{tw('hand.discard')}</Text>
+        <Pressable onPress={onDiscard} accessibilityRole="button" accessibilityLabel={tw('hand.discard')} style={({ pressed }) => [styles.cardBtn, icons ? styles.cardBtnIcon : styles.cardBtnWord, stacked && styles.cardBtnIconStacked, pressed && styles.pressed]}>
+          {icons ? <Feather name="trash-2" size={18} color={T.text} /> : <Text style={styles.cardBtnWordText} numberOfLines={1} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.75}>{tw('hand.discard')}</Text>}
         </Pressable>
       ) : null}
     </View>
@@ -2671,6 +2672,7 @@ const createStyles = tableStyles((T) => ({
   // (The words give way before the bar runs over: Spanish on a narrow phone.)
   cardBtns: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
   // The landscape column: Cast across its width, the two small ones under it.
+  cardBtnsIcons: { flexShrink: 0 },
   cardBtnsStacked: { flexWrap: 'wrap', justifyContent: 'space-between' },
   cardBtnMainStacked: { flexBasis: '100%', paddingHorizontal: 6 },
   cardBtnIconStacked: { width: undefined, flex: 1 },
