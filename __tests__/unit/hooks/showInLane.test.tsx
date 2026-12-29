@@ -159,6 +159,19 @@ it('a spell at an attacker of yours: it is lit in the lane, where it stands', as
   near(picture(`show-hit-${bear}`), inLane(bear));
 });
 
+it('an attacker that dies: the total it was part of changes as its death is seen, not before', async () => {
+  const p = await fight(), sum = () => screen.queryAllByTestId(/^lane-(total|all)-/).map((n) => JSON.stringify(within(n).queryAllByText(/^\d+$/).map((x) => x.props.children))).join();
+  const was = sum();
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  p.until(() => !p.snap.stack.items.length);
+  await pass(200);
+  expect(sum()).toBe(was);
+  await pass(600);
+  expect(sum()).not.toBe(was);
+  expect(screen.getByTestId('show-stage')).toBeTruthy();
+});
+
 it('a creature of theirs that does not fight: it is lit in its small picture', async () => {
   const p = await fight(), wolf = p.seen(1, 'Wolf 2');
   murder(p, 2, p.real(1, 'Wolf 2'));

@@ -15,7 +15,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { aimWords, Glow, Mark, momentWords, type Places, type Shown, type Stood } from './BoardShow';
 import { COMBAT_EASE } from './combatTimes';
-import { arrive } from './laneHold';
+import { arrive, strike } from './laneHold';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
@@ -130,6 +130,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
       if (!words) run(v.words, 0, SHOW.words);
       wait(calm ? 0 : SHOW.land, () => {
         setLanded(true);
+        strike([...result.moment.dies, ...result.moment.leaves]);
         run(v.land, 1, SHOW.words);
         run(v.fly, 1, SHOW.go, EASE);
         // (The hand takes it as it arrives.)
