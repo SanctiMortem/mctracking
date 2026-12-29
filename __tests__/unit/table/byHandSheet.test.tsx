@@ -38,7 +38,7 @@ describe("a card's By hand sheet", () => {
     const ogre = g.field('Ogre', 1)[0];
     const onClose = jest.fn();
     render(<CardByHandSheet state={g.t} rules={controls(g)} iid={ogre} onClose={onClose} />);
-    expect(screen.getByText('By hand: Ogre')).toBeTruthy();
+    expect(screen.getByText('Fix: Ogre')).toBeTruthy();
     fireEvent.press(screen.getByTestId('hand-destroy'));
     expect(g.t.players[1].zones.graveyard).toContain(ogre);
     expect(notes(g)).toEqual(["By hand: Ana's Ogre → graveyard"]);

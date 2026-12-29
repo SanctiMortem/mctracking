@@ -79,7 +79,7 @@ it('Hold when I could answer: picked in the same control, shown for as long as i
   const act = jest.fn((a) => { g.act(a); return true; });
   const v = render(<Bars g={g} c={controls(g, act)} />);
   fireEvent.press(screen.getByTestId('pass-setting'));
-  fireEvent.press(screen.getByLabelText('Hold when I could answer'));
+  fireEvent.press(screen.getByLabelText('Hold in any step if I could answer'));
   expect(act).toHaveBeenLastCalledWith({ kind: 'hold', seat: 0, mode: 'could' });
   v.rerender(<Bars g={g} c={controls(g, act)} />);
   expect(passMode(g.snap, 0)).toBe('could');
@@ -117,7 +117,7 @@ it('without the table auto-pass the targeted level is not offered', () => {
   render(<Bars g={g} c={controls(g)} />);
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.queryByLabelText('Pass until something targets me')).toBeNull();
-  expect(screen.queryByLabelText('Hold when I could answer')).toBeNull();
+  expect(screen.queryByLabelText('Hold in any step if I could answer')).toBeNull();
   expect(screen.getByLabelText('Hold every priority')).toBeTruthy();
 });
 
@@ -164,15 +164,15 @@ it('in a combat too the main button never gives way: at least 84 wide, no shrink
 it("the owner's list, in his order, then the end of the turn; against the computer its own setting after them", () => {
   const g = table();
   const v = render(<Bars g={g} c={controls(g)} />);
-  const five = ['Pass until something targets me', 'Pass everything, even aimed at me', 'Hold next priority (once)', 'Hold when I could answer', 'Hold every priority'];
+  const five = ['Pass until something targets me', 'Pass everything, even aimed at me', 'Hold next priority (once)', 'Hold in any step if I could answer', 'Hold every priority'];
   const ends = ['Hold before the turn ends: once', 'Hold before the turn ends: always'];
-  const rows = () => screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string).filter((l) => /^(Pass until|Pass everything|Hold |Stop when)/.test(l));
+  const rows = () => screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string).filter((l) => /^(Pass until|Pass everything|Hold |Stop for)/.test(l));
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(rows()).toEqual([...five, ...ends]);
   v.unmount();
   render(<Bars g={g} c={{ ...controls(g), local: true } as RulesControls} />);
   fireEvent.press(screen.getByTestId('pass-setting'));
-  expect(rows()).toEqual([...five, 'Stop when I could respond (default against the computer)', ...ends]);
+  expect(rows()).toEqual([...five, 'Stop for their spells if I could respond (default against the computer)', ...ends]);
 });
 
 it('what is on is what it shows: the choice, a Hold next on top of it, and the end of the turn, each set and taken back by itself', () => {

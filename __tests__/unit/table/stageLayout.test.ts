@@ -19,6 +19,7 @@ function input(s: Scene, o: Partial<StageInput> & { at?: Sent }): StageInput {
   return { width: s.g.W, height: s.g.H, line: s.g.L2, kind: 'attack', two: false, ...rest, parts: SEATS.map((n, i) => ({ seat: i + 1, pictures: THEIR[n].filter((x) => !busy.has(x)), groups: at[n] ? [{ key: `p${i + 1}`, fights: fights(at[n]) }] : [] })) };
 }
 const SENT: Sent = { ana: [['hellkite', [], false], ['atarka', [], true], ['tyrant', [], true]], beto: [['knight']] };
+const ALL: Sent = { ana: [['shaman'], ['knight'], ['hellkite'], ['atarka'], ['tyrant'], ['viper'], ['goblin@']] };
 const BLOCKED: Sent = { ana: [['hellkite', ['strix']], ['atarka', [], true], ['tyrant', ['shinobi', 'a7'], true]], beto: [['knight']] };
 const FOES = (b: Record<string, string[]>) => ['shinobi', 'goldspanA', 'celebrant', 'spirit'].map((key) => ({ key, blockers: b[key] ?? [] }));
 const CASES: [string, Partial<StageInput> & { at?: Sent }][] = [
@@ -29,6 +30,10 @@ const CASES: [string, Partial<StageInput> & { at?: Sent }][] = [
   ['sent', { sent: true, at: SENT }],
   ['blocked', { sent: true, two: true, at: BLOCKED }],
   ['divide', { sent: true, two: true, at: BLOCKED }],
+  // (Question K: one part at the full width, the others as names along the top.)
+  ['wide', { wide: 1, at: ALL }],
+  ['wideOther', { wide: 2, at: ALL }],
+  ['wideBlocked', { wide: 1, sent: true, two: true, at: BLOCKED }],
   ['wait', { kind: 'defend', two: true, foes: [] }],
   ['defend', { kind: 'defend', two: true, foes: FOES({}), others: [{ key: 'beto', ids: ['a7'] }] }],
   ['blocking', { kind: 'defend', two: true, foes: FOES({ goldspanA: ['hellkite'], shinobi: ['shaman', 'tyrant'] }), others: [{ key: 'beto', ids: ['a7'] }] }],
@@ -49,14 +54,22 @@ describe.each(['p812', 'p667', 'ipad'])('as the board draws it, %s', (size) => {
       // (And 12 on a phone, into the lane when they were many: 15 at least now, and always clear of it.)
       if (b.w < (size === 'ipad' ? 12 : 15)) { seen++; continue; }
       // (A part with a tile in it: its columns stand further apart, the tile being as wide as it is drawn.)
-      if (['blocked', 'divide'].includes(name) && Math.abs(at.x - b.x) > 0.6) { expect(Math.abs(at.x - b.x)).toBeLessThan(14); expect(Math.abs(at.y - b.y) + Math.abs(at.w - b.w)).toBeLessThan(1); seen++; continue; }
+      if (['blocked', 'divide', 'wideBlocked'].includes(name) && Math.abs(at.x - b.x) > 0.6) { expect(Math.abs(at.x - b.x)).toBeLessThan(14); expect(Math.abs(at.y - b.y) + Math.abs(at.w - b.w)).toBeLessThan(1); seen++; continue; }
       expect([id, at.x, at.y, at.w].map((n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n))).toEqual([id, ...[b.x, b.y, b.w].map((n) => expect.closeTo(n, 0))]);
       seen++;
     }
-    expect(seen).toBeGreaterThanOrEqual(12);
-    const near = (a: { x: number; y: number }, key: string) => { const b = s.labels[key]; expect([key, Math.abs(a.x - b.x) < (['blocked', 'divide'].includes(name) ? 14 : 0.6), Math.abs(a.y - b.y) < 0.6]).toEqual([key, true, true]); };
+    expect(seen).toBeGreaterThanOrEqual({ wideOther: 3, wideBlocked: 9 }[name] ?? 12);
+    const near = (a: { x: number; y: number }, key: string) => { const b = s.labels[key]; expect([key, Math.abs(a.x - b.x) < (['blocked', 'divide', 'wideBlocked'].includes(name) ? 14 : 0.6), Math.abs(a.y - b.y) < 0.6]).toEqual([key, true, true]); };
     near(l.track, 'track');
     l.doors.forEach((d, i) => near(d, `door-${SEATS[i]}`));
+    expect(l.names).toHaveLength(name.startsWith('wide') ? 4 : 0);
+    if (size !== 'ipad') for (const q of l.names) near(q, `chip-${q.seat ? SEATS[q.seat - 1] : 'all'}`);
+    // (The design session, 2026-12-29: "All" takes only its own room, the names share the rest alike.)
+    if (l.names.length) {
+      const own = stageLayout({ ...input(s, o), all: 44 }).names;
+      expect(own.map((q) => Math.round(q.width))).toEqual([44, ...own.slice(1).map(() => Math.round((input(s, o).width - 24 - 44) / 3))]);
+      own.slice(1).forEach((q, i) => expect(q.x - q.width / 2).toBeCloseTo(own[i].x + own[i].width / 2, 5));
+    }
     for (const [k, c] of l.columns) {
       const id = k.replace('@', '');
       if (s.labels[`thr-${id}`]) near({ x: c.x, y: c.place }, `thr-${id}`);
@@ -69,9 +82,23 @@ describe.each(['p812', 'p667', 'ipad'])('as the board draws it, %s', (size) => {
   });
 });
 
+it('one part wide: thirteen different attackers stand clear of each other, and everything under a finger is that part', () => {
+  const keys = Array.from({ length: 13 }, (_, i) => `a${i}`);
+  for (const [W, H] of [[375, 671], [375, 526], [320, 608], [768, 883]]) for (const n of [7, 10, 13]) {
+    const l = stageLayout({ width: W, height: H, line: leastLine(W, H), kind: 'attack', two: false, wide: 2, parts: [1, 2, 3].map((seat) => ({ seat, pictures: [`p${seat}`], groups: seat === 2 ? [{ key: 'p2', fights: keys.slice(0, n).map((key) => ({ key, blockers: [] })) }] : [] })) });
+    const at = keys.slice(0, n).map((k) => l.spots.get(k)!);
+    // (Thirteen on a phone 320 wide are a sliver over each other: never narrower than 26 at full scale.)
+    if (W > 320 || n < 12) at.slice(1).forEach((s, i) => expect(s.x - at[i].x).toBeGreaterThanOrEqual(at[i].w));
+    expect(at[0].x).toBeGreaterThanOrEqual(0);
+    expect(at[n - 1].x + at[n - 1].w).toBeLessThanOrEqual(W);
+    expect([...l.spots.keys()].filter((k) => k[0] === 'p')).toEqual(['p2']);
+    expect([0, W / 2, W].map((x) => partAt(l.geo.dx, x))).toEqual([1, 1, 1]);
+  }
+});
+
 it('the part and the fight under a finger', () => {
   expect([0, 124, 125, 251, 400].map((x) => partAt([0, 125, 250], x))).toEqual([0, 0, 1, 2, 2]);
-  const l = stageLayout(input(SCENES['p812:defend'], CASES[8][1]));
+  const l = stageLayout(input(SCENES['p812:defend'], CASES.find(([n]) => n === 'defend')![1]));
   expect(fightAt(l.columns, 0)).toBe('shinobi');
   expect(fightAt(l.columns, l.columns.get('celebrant')!.x + 5)).toBe('celebrant');
   expect(fightAt(new Map(), 5)).toBeNull();

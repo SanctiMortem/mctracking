@@ -42,7 +42,7 @@ import StatsScreen from '@/app/(tabs)/stats';
 
 test('switching the list draws neither the facts nor the charts again', () => {
   render(<StatsScreen />);
-  expect(screen.getByTestId('fact-pager-decks')).toBeTruthy();
+  expect(screen.getByTestId('fact-strip')).toBeTruthy();
   expect(screen.getByTestId('race-chart')).toBeTruthy();
   expect(screen.getByTestId('vs-chart')).toBeTruthy();
   mockFacts.mockClear();
@@ -51,5 +51,5 @@ test('switching the list draws neither the facts nor the charts again', () => {
   if (process.env.SHOW) process.stdout.write(`facts worked out ${mockFacts.mock.calls.length}, ${did.total} drawn: ${JSON.stringify(did.by)}\n`);
   if (process.env.SHOW) return;
   expect(mockFacts).not.toHaveBeenCalled();
-  for (const part of ['FactCard', 'FactPager', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
+  for (const part of ['FactCard', 'FactStrip', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
 });

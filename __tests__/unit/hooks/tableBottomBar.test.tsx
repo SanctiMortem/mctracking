@@ -354,7 +354,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByTestId(`fan-${iid}`)).toBeTruthy();
     // Without casting: it is on the table, no stack.
     drop(iid);
-    fireEvent.press(screen.getByText('Put it there without casting'));
+    fireEvent.press(screen.getByText('Put onto the battlefield without casting'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
     expect(screen.queryByTestId('event-stack')).toBeNull();
     on.unmount();
