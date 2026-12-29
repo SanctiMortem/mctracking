@@ -56,6 +56,8 @@ describe('did you know', () => {
     expect(by['total-matches']).toMatchObject({ value: '34', text: 'stats.dyk.totalMatches {"count":9}', group: 'games' });
     expect(by['biggest-hit']).toMatchObject({ value: '31', name: 'Iker', text: 'stats.dyk.biggestHitWith {"commander":"Lathliss"}', group: 'players' });
     expect(by['loss-streak']).toMatchObject({ value: '6', name: 'Bruno', text: 'stats.dyk.lossStreak {"count":6}', group: 'players' });
+    // Lengths of time are written as the headline writes them.
+    expect([by['play-time'].value, by['longest-match'].value]).toEqual(['61 h 20 m', '3 h 12 m']);
     for (const k of ['play-time', 'total-life-lost', 'longest-match', 'avg-violent-turn', 'avg-turn-time']) expect([k, by[k]?.group]).toEqual([k, 'games']);
     const groups = groupFacts(Object.values(by));
     expect(groups.decks).toEqual([]);

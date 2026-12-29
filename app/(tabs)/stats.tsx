@@ -21,7 +21,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { SectionHead } from '@/components/home/SectionHead';
-import { factsOf, groupFacts } from '@/components/stats/didYouKnow';
+import { factsOf, groupFacts, spell as playTime } from '@/components/stats/didYouKnow';
 import { BoldTiles, ChaseRow, FactPager, Headline, LensSwitch, Medallions, Podium, RaceChart, VsExpectedChart, type PodiumEntry } from '@/components/stats/LeaderboardParts';
 import { StatsScopePicker } from '@/components/stats/StatsScopePicker';
 import { useGlobalStats } from '@/hooks/useGlobalStats';
@@ -51,12 +51,6 @@ function EmptyState() {
 }
 
 type Lens = 'decks' | 'players' | 'commanders';
-
-/** "61 h 20 m", "48 m". */
-function playTime(seconds: number): string {
-  const m = Math.round(seconds / 60), h = Math.floor(m / 60);
-  return h ? `${h} h ${m % 60} m` : `${m} m`;
-}
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 

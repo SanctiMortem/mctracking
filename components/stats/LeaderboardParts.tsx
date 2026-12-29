@@ -406,7 +406,8 @@ const createStyles = (t: AppTheme) => {
     chasePct: { fontFamily: serif, fontSize: 20, lineHeight: 24, color: t.colors.text.primary },
     chaseRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted },
 
-    fact: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: t.colors.background.surface, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.default, paddingVertical: 10, paddingHorizontal: 12 },
+    // (As tall as a fact of three lines, whatever it says: swiping to a longer one must not move the page under it.)
+    fact: { minHeight: 90, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: t.colors.background.surface, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.default, paddingVertical: 10, paddingHorizontal: 12 },
     factValue: { fontFamily: serif, fontSize: 30, lineHeight: 36, minWidth: 56, maxWidth: 120, textAlign: 'center' as const },
     factWords: { flex: 1 },
     factLabel: { fontFamily: medium, fontSize: 11, lineHeight: 14, color: t.colors.accent.primary },

@@ -74,19 +74,25 @@ export function listFacts(decks: TopDeck[], commanders: TopCommander[], global: 
   return out;
 }
 
+/** "61 h 20 m", "48 m": a length of time as the page's headline writes it. */
+export function spell(seconds: number): string {
+  const m = Math.round(seconds / 60), h = Math.floor(m / 60);
+  return h ? `${h} h ${m % 60} m` : `${m} m`;
+}
+
 /** The fourteen older highlights as facts: a bare number and one sentence, each with what it talks about. */
 const OLD: Record<string, { group: FactGroup; text: (d: PodHighlights, t: T) => string; value?: (d: PodHighlights) => string }> = {
   'total-matches': { group: 'games', text: (d, t) => t('stats.dyk.totalMatches', { count: d.total_players }) },
   'most-active': { group: 'players', text: (_, t) => t('stats.dyk.mostActive') },
   'top-winner': { group: 'players', value: (d) => `${d.top_winner?.value}%`, text: (d, t) => t('stats.dyk.topWinner', { wins: d.top_winner?.wins, matches: d.top_winner?.total }) },
-  'play-time': { group: 'games', text: (_, t) => t('stats.dyk.playTime') },
+  'play-time': { group: 'games', value: (d) => spell(d.total_play_time_seconds), text: (_, t) => t('stats.dyk.playTime') },
   'most-infect': { group: 'players', text: (_, t) => t('stats.dyk.mostInfect') },
   'most-combo': { group: 'players', text: (_, t) => t('stats.dyk.mostCombo') },
   'biggest-hit': { group: 'players', text: (d, t) => (d.biggest_hit?.dealer_commander?.name ? t('stats.dyk.biggestHitWith', { commander: d.biggest_hit.dealer_commander.name }) : t('stats.dyk.biggestHit')) },
   'highest-heal': { group: 'players', text: (_, t) => t('stats.dyk.highestHeal') },
   'total-life-lost': { group: 'games', text: (_, t) => t('stats.dyk.totalLifeLost') },
   'largest-swing': { group: 'players', text: (d, t) => t('stats.dyk.largestSwing', { turn: d.largest_life_swing_in_turn?.turn }) },
-  'longest-match': { group: 'games', text: (_, t) => t('stats.dyk.longestMatch') },
+  'longest-match': { group: 'games', value: (d) => spell(d.longest_match_seconds), text: (_, t) => t('stats.dyk.longestMatch') },
   'avg-violent-turn': { group: 'games', text: (_, t) => t('stats.dyk.violentTurn') },
   'avg-turn-time': { group: 'games', text: (_, t) => t('stats.dyk.avgTurn') },
   'loss-streak': { group: 'players', text: (d, t) => t('stats.dyk.lossStreak', { count: d.current_loss_streak?.streak }) },
