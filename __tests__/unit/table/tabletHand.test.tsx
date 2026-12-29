@@ -16,6 +16,8 @@ jest.mock('@/components/table/DragLayer', () => ({
 }));
 jest.mock('@/components/table/BoardCard', () => ({
   CARD_RATIO: 680 / 488,
+  // (The hand reads a card's name with it, for a screen reader.)
+  faceOf: (def: { name: string }) => def,
   BoardCard: ({ card, width }: { card: { iid: string }; width: number }) => require('react').createElement(require('react-native').View, { testID: `bc-${card.iid}`, width }),
 }));
 
