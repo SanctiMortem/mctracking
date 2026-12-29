@@ -76,6 +76,8 @@ export interface StageLook {
   ptFor?: (iid: string) => { power: number } | null;
   isCreature?: (iid: string) => boolean;
   tramples?: (iid: string) => boolean;
+  /** Attackers whose identical blockers stand one by one (laneModel.ts). */
+  apart?: ReadonlySet<string>;
   dealt?: boolean;
 }
 
@@ -111,7 +113,7 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
       byPart.set(seat, [...(byPart.get(seat) ?? []), { key: p.key, fights: p.cards.map((c) => put({ attacker: c, blockers: [], blocked: false, through: null })) }]);
     }
   } else if (combat) {
-    const groups = laneGroups(state, combat, SEAT, { picked: picking === 'block' ? look.pick.pairs : undefined, through: look.through, damage: look.damage });
+    const groups = laneGroups(state, combat, SEAT, { picked: picking === 'block' ? look.pick.pairs : undefined, through: look.through, damage: look.damage, apart: look.apart });
     kind = attackSeat === SEAT ? 'attack' : groups.some(atMe) ? 'defend' : 'watch';
     for (const g of groups) {
       const seat = Number(g.key.slice(1).split(':')[0]);

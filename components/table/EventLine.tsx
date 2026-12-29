@@ -11,7 +11,7 @@
  * A tap shows the card (the attack, once blocks are known: the combat). The button opens the log, or the whole stack
  * when more than one thing is on it.
  */
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, Text, useWindowDimensions, Vibration, View } from 'react-native';
 
 import type { TableState } from '@/game';
@@ -24,6 +24,8 @@ import { BoardCard } from './BoardCard';
 import { combatTable } from './combatTable';
 import { type Gone, itemName, tableEvent, type TableEvent } from './eventWords';
 import { Foot, LINE_MOVE_MS, useSlide } from './foot';
+import { isTelling, onTelling } from './laneHold';
+import { fitsLines } from './lineFit';
 import { ManaText } from './ManaText';
 import { Z } from './layers';
 import type { Play } from './PlayFeed';
@@ -34,6 +36,10 @@ import { tw } from './words';
 
 const SEAT = 0;
 /** Another player's play: how long it is the news, and how long when more wait behind it. */
+/** The title's line and two under it (styles.title, styles.detail). */
+const TWO_LINES = 18 + 2 * 15;
+/** What the words don't have of the line's width: its edges, the picture, the button and the gaps (styles.line, main, button). */
+const BESIDE_WORDS = 20 + 40 + 8 + 80;
 const PLAY_MS = 3500;
 const PLAY_SOON_MS = 1400;
 const GONE_MS = 1300;
@@ -122,12 +128,14 @@ export function useLine(event: TableEvent | null): { event: TableEvent | null; /
   return now ? { event: now, going: false } : { event: last.current, going: true };
 }
 
-export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, after, onHeight, onPlayDone, onStack, onLog, onCard, onCombat, onFlag }: {
+export const EventLine = memo(function EventLine({ state, rules, why, passing, plays, recap, after, onHeight, onPlayDone, onStack, onLog, onCard, onCombat, onFlag }: {
   state: TableState;
   /** The combat lane's words stood here until this very drawing: the line takes their place, with no empty strip between. */
   after?: boolean;
   /** The rules engine's controls; without it the line only tells what the others play. */
   rules?: RulesControls;
+  /** Why the game stopped for you, while the live show tells what for. */
+  why?: string;
   /** "Pass this turn" is on. */
   passing?: boolean;
   plays: Play[];
@@ -149,6 +157,10 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
 }) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  /** The line's own width (sideways it is not the screen's). */
+  const [lineW, setLineW] = useState(width);
+  const fits = (s: string) => fitsLines(s, lineW - BESIDE_WORDS, 12 * (fontScale || 1));
   const gone = useGone(state, rules);
   // You have begun: what came before your turn is old.
   const [begunIn, setBegunIn] = useState('');
@@ -161,7 +173,7 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
     // A card left your hand, or your turn is past its first main phase.
     if (state.activeSeat === SEAT && ((was.turnKey === turnKey && hand < was.hand) || (state.step && !BEFORE.has(state.step)))) setBegunIn(turnKey);
   }, [turnKey, hand, state.activeSeat, state.step]);
-  const said = tableEvent(state, rules, { play: plays[0] ?? null, gone, recap: begunIn === turnKey ? null : recap, passing });
+  const said = tableEvent(state, rules, { play: plays[0] ?? null, gone, recap: begunIn === turnKey ? null : recap, passing, why, fits });
   const { event, going } = useLine(said);
   // A play waits its turn while something more important is on the line.
   const now = said?.kind === 'play' && plays.length ? plays[0] : null;
@@ -181,7 +193,11 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   const [box, setBox] = useState(0);
   const drawn = useRef<TableEvent | null>(null);
   if (event) drawn.current = event;
-  const up = !!event;
+  // While the live show tells a result the line stays where it is, and goes down after it (heard only when that is what keeps it).
+  const sayingNow = useRef(event);
+  sayingNow.current = event;
+  const kept = useSyncExternalStore(onTelling, () => !sayingNow.current && !!drawn.current && isTelling());
+  const up = !!event || kept;
   const [, drawAgain] = useState(0);
   useEffect(() => {
     if (up || !drawn.current) return;
@@ -195,7 +211,7 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   const shown = event ?? drawn.current;
   if (!shown) return null;
   return (
-    <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))}>
+    <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => { setBox(Math.round(e.nativeEvent.layout.height)); if (e.nativeEvent.layout.width) setLineW(Math.round(e.nativeEvent.layout.width)); }}>
       <Line event={shown} going={going || !up} state={state} rules={rules} width={width} recap={recap} onStack={onStack} onLog={onLog} onCard={onCard} onCombat={onCombat} onFlag={onFlag} />
     </Foot>
   );
@@ -207,6 +223,8 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
   onStack: () => void; onLog: (from?: number) => void; onCard: (iid: string) => void; onCombat: (earlier: boolean) => void; onFlag?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  // What is on the stack, and what left it: as high with one line under the title as with two, so nothing over it moves meanwhile.
+  const { fontScale } = useWindowDimensions(), high = event.kind === 'stack' || event.kind === 'gone' ? { minHeight: TWO_LINES * (fontScale || 1) } : undefined;
   const n = rules?.snap.stack.items.length ?? 0;
   const top = n ? rules!.snap.stack.items[n - 1] : null;
   const rows = (event.kind === 'attack' || event.kind === 'combat') && rules ? combatTable(state, rules.catalog.behaviourOf, SEAT) : null;
@@ -263,7 +281,7 @@ function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard
       >
         {/* A picture of what the words name: hidden from a screen reader, which has the words. */}
         {picture}
-        <View style={styles.words}>
+        <View style={[styles.words, high]}>
           <ManaText style={[styles.title, toneText]} numberOfLines={event.detail ? 1 : 2}>{event.title}</ManaText>
           {event.detail ? <ManaText style={styles.detail} numberOfLines={event.kind === 'recap' ? 3 : 2}>{event.detail}</ManaText> : null}
         </View>

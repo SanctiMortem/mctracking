@@ -10,13 +10,13 @@
  * result; what goes by without them is one picture when the turn ends.
  *
  * The look is "Left in the light" with small marks (Gabo's pick, 2026-12-27, design board docs/design/turn-and-show, S2
- * with S3's marks): no arrows. For a stop the table goes a little calmer and the card that acts and what it will hit are
- * left in the light, each on a soft glow (violet under what waits for you), a small mark on the corner of each card it
- * affects, and one sentence in serif type says it, with why the game stopped under it. A result or a turn's recap dims
- * nothing: what died shows as a pale ghost where it stood, on a faint red pool, with the same small mark.
+ * with S3's marks). A spell, and whatever the game stopped this player for, is told as one story from the stop to its
+ * result: the table dims, and what it is about is left in the light (ShowStage.tsx; Gabo, 2026-12-29). A result nobody was
+ * stopped for and a turn's recap (Act, here) dim nothing: what died shows as a pale ghost where it stood, on a faint red
+ * pool, with a small mark.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { Animated, Easing, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop as GradientStop } from 'react-native-svg';
 
 import type { TableState } from '@/game';
@@ -25,11 +25,14 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { setTelling } from './laneHold';
+import { freeLine, setTelling, strike } from './laneHold';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
+import type { PtView } from './pt';
 import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments';
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
+import { ShowStage, type Told } from './ShowStage';
+import { SHOW } from './showTimes';
 import { tableStyles, useTableColors } from './Sheet';
 import { arrow, measured, playerBox, quill } from './showSpots';
 import { SKULL } from './skull';
@@ -68,7 +71,6 @@ const MAX_ARROWS = 8;
 const CAST_W = 76;
 /** The words keep clear of the hand at the table's foot. */
 const HAND_ROOM = 118;
-const MAX_SWEPT = 16;
 
 /** The stop as a picture: the item, what it is aimed at. */
 export function aimOf(stop: Stop, state: TableState): Shown {
@@ -79,7 +81,7 @@ export function aimOf(stop: Stop, state: TableState): Shown {
   // No target, and it says "each creature" and no more: those are marked (no arrows: there may be twenty).
   const w = all.length ? null : willDo(item);
   const kind = w?.whole && w.each && w.each !== 'opponent' && w.each !== 'player' ? w.each : null;
-  const swept = kind ? [...on].filter((i) => i !== src && (kind === 'permanent' || new RegExp(`\\b${kind}\\b`, 'i').test((shownDef(state, state.cards[i])?.typeLine ?? '').split(' — ')[0]))).slice(0, MAX_SWEPT) : [];
+  const swept = kind ? [...on].filter((i) => i !== src && (kind === 'permanent' || new RegExp(`\\b${kind}\\b`, 'i').test((shownDef(state, state.cards[i])?.typeLine ?? '').split(' — ')[0]))) : [];
   const name = src ? viewerName(state, src, item.source.name).split(' // ')[state.cards[src]?.faceIndex ?? 0] ?? item.source.name : item.source.name;
   const moment: Moment = {
     id: `aim:${item.id}`, kind: item.kind === 'spell' ? 'spell' : item.kind === 'triggered' ? 'triggered' : 'activated', items: [item.id],
@@ -101,6 +103,38 @@ const REST_MS = 900;
 /** The cards gone from the table that these are about. */
 const toldBy = (q: readonly Shown[]) => new Set(q.flatMap(({ moment: m }) => [...m.dies, ...m.leaves]));
 
+/**
+ * What is on, kept beside the table and not in it: the show's own layer (BoardShow) hears of a change, the table is not
+ * drawn again when it enters, moves on or leaves (docs/PERFORMANCE.md). `subscribe` and `now` for the few who need to know.
+ */
+class ShowQueue {
+  items: readonly Shown[] = [];
+  /** A finger is, or just was, on the table: the stop's picture waits. */
+  touched = false;
+  /** Goes up each time that picture comes back: it is measured again. */
+  again = 0;
+  /** The table it is told of. */
+  state: TableState;
+  private n = 0;
+  private heard = new Set<() => void>();
+  constructor(state: TableState) { this.state = state; }
+  subscribe = (f: () => void) => { this.heard.add(f); return () => { this.heard.delete(f); }; };
+  version = () => this.n;
+  get now(): Shown | null { return this.items[0] ?? null; }
+  left = () => this.items.length;
+  tell() { this.n++; for (const f of [...this.heard]) f(); }
+  // (Shown, or cut short by a touch: the lane closes up its place.)
+  set(to: (q: readonly Shown[]) => readonly Shown[]) {
+    const next = to(this.items);
+    if (next === this.items) return;
+    const other = next[0] !== this.items[0];
+    this.items = next;
+    setTelling(this.state, toldBy(next), next.length > 0, other);
+    this.tell();
+  }
+}
+export type ShowNews = Pick<ShowQueue, 'subscribe' | 'now'>;
+
 export function useBoardShow(state: TableState, places: Places, { on, hold, mode = on ? 'all' : 'off', stop: stopped = null, quiet = false, lane = false }: {
   on: boolean; hold: boolean;
   /** What is acted out (showRule.ts). Without it: everything, as `on` says. */
@@ -112,20 +146,22 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   /** The combat lane shows the damage itself (blowClock.ts): it is not told a second time. */
   lane?: boolean;
 }) {
-  const [queue, setQueue] = useState<Shown[]>([]);
+  const [store] = useState(() => new ShowQueue(state));
+  const setQueue = useCallback((to: (q: readonly Shown[]) => readonly Shown[]) => store.set(to), [store]);
   /** Where the cards that left stood: what died is shown there, and what still triggers after it. */
   const gone = useRef(new Map<string, Stood>());
   const last = useRef({ state, places });
   const turn = useRef(newTurn(state));
   /** The turn's recap, kept back by something open. */
   const kept = useRef<Shown | null>(null);
-  const stop = useCallback(() => setQueue((q) => (q.length ? [] : q)), []);
+  const stop = useCallback(() => setQueue((q) => (q.length ? [] : q)), [setQueue]);
   const live = mode !== 'off';
   const seenId = stopped && !hold && live ? stopped.item.id : null;
   if (seenId) turn.current.seen.add(seenId);
   useEffect(() => {
     const was = last.current;
     last.current = { state, places };
+    store.state = state;
     if (was.state === state) return;
     // Undone, or another game: what it was showing never happened.
     if (state.seq <= was.state.seq) { setTelling(state, new Set()); gone.current.clear(); kept.current = null; turn.current = newTurn(state); stop(); return; }
@@ -139,7 +175,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
     }
     const t = turn.current;
     const over = state.turn !== was.state.turn;
-    const fresh = quiet ? [] : momentsBetween(was.state, state).filter((x) => !lane || x.kind !== 'combat').map((moment) => ({ moment, before: was.state, after: state }));
+    const fresh = quiet ? [] : momentsBetween(was.state, state, { stopped: t.seen }).filter((x) => !lane || x.kind !== 'combat').map((moment) => ({ moment, before: was.state, after: state }));
     const now = hold ? [] : fresh.filter((x) => livesNow(x.moment, was.state, { mode, seen: t.seen }));
     if (fresh.some((x) => !now.includes(x) && !plain(x.moment))) t.missed = true;
     // What was acted out is not told again as the turn ends.
@@ -155,37 +191,44 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
       kept.current = null;
     }
     for (const [iid, at] of left) gone.current.set(iid, at);
-    setTelling(state, toldBy([...queue, ...now]));
     // (A recap is seen to its end: it finishes with the table as it is.)
-    if (now.length) setQueue((q) => (q[0]?.gone ? q : enqueue(q, now)));
+    if (now.length) setQueue((q) => (q[0]?.gone ? q : enqueue([...q], now)));
     if (recap && hold) kept.current = recap;
     else if (recap) { const r = recap; setQueue((q) => [...q.filter((x) => !x.gone).slice(0, 2), r]); }
+    setTelling(state, toldBy(store.items), store.items.length > 0);
   });
-  // (Shown, or cut short by a touch: the lane closes up its place.)
-  useEffect(() => { setTelling(last.current.state, toldBy(queue)); }, [queue]);
   useEffect(() => { if (hold || !live) stop(); }, [hold, live, stop]);
   useEffect(() => {
     const r = kept.current;
     if (hold || !r) return;
     kept.current = null;
     if (r.after.turn === state.turn) setQueue((q) => [...q, r]);
-  }, [hold, state.turn]);
-  const now = queue[0] ?? null;
-  const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), []);
+  }, [hold, state.turn, setQueue]);
+  const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), [setQueue]);
   /** Plays these now, whatever was on. */
-  const play = useCallback((items: Shown[]) => setQueue(items), []);
+  const play = useCallback((items: Shown[]) => setQueue(() => items), [setQueue]);
   // The stop's picture: gone under a finger (the board may be moving), back once it rests.
-  const [touched, setTouched] = useState(false);
-  const [again, setAgain] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; setTouched(true); }, [stop]);
+  const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; if (!store.touched) { store.touched = true; store.tell(); } }, [stop, store]);
   const rest = useCallback(() => {
+    if (!store.touched) return;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { timer.current = null; setTouched(false); setAgain((n) => n + 1); }, REST_MS);
-  }, []);
+    timer.current = setTimeout(() => { timer.current = null; store.touched = false; store.again++; store.tell(); }, REST_MS);
+  }, [store]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const aim = useMemo(() => (stopped && live && !hold ? aimOf(stopped, state) : null), [stopped?.item.id, stopped?.why, live, hold, state]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { now, more: queue.length > 1, done, stop, play, gone: now?.gone ?? gone.current, aim: now || touched ? null : aim, aimKey: again, touch, rest };
+  return {
+    store, done, stop, play, touch, rest,
+    // (Read where they are drawn, in the show's layer: the table does not hear of them.)
+    get now() { return store.now; },
+    get gone() { return store.now?.gone ?? gone.current; },
+    get aim() { return store.now || store.touched ? null : aim; },
+    get aimKey() { return store.again; },
+    get touched() { return store.touched; },
+    hold: hold || !live,
+    /** This player was stopped for it, this turn. */
+    seen: (id: string) => turn.current.seen.has(id),
+  };
 }
 
 /** The strip's words: whose, and what came of it (the numbers are on the board). */
@@ -243,24 +286,22 @@ export function aimWords(stop: Stop, state: TableState): { text: string; why: st
   const target = at.length > 2 ? tw('event.andMore', { names: at.slice(0, 2).join(', '), n: at.length - 2 }) : at.length ? at.join(', ') : w?.each ? tw(`show.each.${w.each}`) : '';
   const src = (item.source.iid && state.cards[item.source.iid] ? card(item.source.iid) : '') || item.source.name;
   const key = w && !w.word.startsWith('kw:') ? `show.verb.${w.word}${w.n !== undefined ? 'N' : ''}` : '';
-  const verb = target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
+  const verb = target && w?.shrinks ? (w.shrinks.what ? tw('show.verb.shrink', { what: w.shrinks.what }) : tw('show.verb.targets')) : target && key && twHas(key) ? tw(key, { n: w?.n ?? 0 }) : target && at.length ? tw('show.verb.targets') : '';
   const after = verb && key && twHas(`show.after.${w!.word}`) ? tw(`show.after.${w!.word}`) : '';
   const text = verb ? tw('show.say', { who, name: src, verb, target, after }) : [tw('show.sayBare', { who, name: src }), will, !at.length && w?.each ? tw(`show.each.${w.each}`) : ''].filter(Boolean).join(' · ');
   return { text, will, tone: w?.tone ?? 'aim', dies: w?.word === 'destroy' || w?.word === 'sacrifice', why: tw(`show.why.${stop.why}`, { name: stop.iid ? card(stop.iid) : '' }) };
 }
 
 interface Look { key: string; iid: string; box: Box; as: 'did' | 'hit' | 'dead' | 'left' | 'ghost'; times?: number; from: 'before' | 'after' }
-interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'good' | 'aim' | 'wait' }
+interface Line { key: string; path: ReturnType<typeof arrow>; tone: 'bad' | 'good' | 'aim' }
 interface Num { key: string; n: number; x: number; y: number }
 /** Damage as a spark and its trace (the owner's pick, 2026-12-27): from what dealt it to what took it (showSpots.ts `quill`). `lethal`: the creature it hit died of it. `n`: the number by its point (a creature's; a player's stands by their life). `order`: which one it is, for a small delay each. */
 interface Stroke { key: string; path: ReturnType<typeof quill>; lethal: boolean; good?: boolean; n?: number; order: number }
 /** At most this many strokes at once: more is a tangle, and the numbers say the rest. */
 const MAX_STROKES = 6;
-/** A word at an arrow's end: what it will do there. */
-interface Chip { key: string; x: number; y: number }
 /** How many of a player's cards went, where their board is drawn now (it was drawn elsewhere when they stood: no ghosts). */
 interface Tally { key: string; seat: number; n: number; x: number; y: number }
-interface Scene { dim: Box; looks: Look[]; lines: Line[]; strokes: Stroke[]; nums: Num[]; chips: Chip[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
+interface Scene { dim: Box; looks: Look[]; lines: Line[]; strokes: Stroke[]; nums: Num[]; tallies: Tally[]; strip: { y: number; left: number; width: number } }
 
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 /** A card drawn larger over its own place, big enough to know it by. */
@@ -270,8 +311,8 @@ export function lifted(b: Box, by = 1.4): Box {
   return { x: c.x - width / 2, y: c.y - (width * CARD_RATIO) / 2, width, height: width * CARD_RATIO };
 }
 
-/** Everything the moment draws, in points of `root`. */
-export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number }): Scene {
+/** Where things of a moment are, in points of `root`. */
+export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null> }) {
   const { moment: m } = s;
   const ox = at.table.x - at.root.x, oy = at.table.y - at.root.y;
   const out = (b: Box | null): Box | null => b && { ...b, x: b.x + ox, y: b.y + oy };
@@ -293,13 +334,6 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     return { num: c, tip: { x: c.x - 22, y: c.y } };
   };
-  /** A card that isn't on the board (a spell, one long gone): shown large by its player's board. */
-  const aside = (seat: number | null): Box => {
-    const r = out(places.board(seat ?? 0)) ?? { x: ox, y: oy, width: at.table.width, height: at.table.height };
-    const h = CAST_W * CARD_RATIO;
-    const x = r.width > CAST_W * 2 ? r.x + r.width / 2 - CAST_W / 2 : r.x - CAST_W - 8;
-    return inside({ x, y: r.y + r.height / 2 - h / 2, width: CAST_W, height: h });
-  };
   /** Where a card it did something to stands. The small boards draw only creatures: the rest are shown in the middle of theirs. */
   const beside = new Map<number, number>();
   const stands = (iid: string, place: Box | null | undefined, t: TableState): Box | null => {
@@ -313,19 +347,26 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 46;
     return inside({ x: r.x + r.width / 2 - 21 + x, y: r.y + r.height / 2 - 21 * CARD_RATIO + Math.floor(k / cols) * 24, width: 42, height: 42 * CARD_RATIO });
   };
-  /** What waits for you and is not on the table (a spell): under its player's box in the row, so it is plainly theirs. */
-  const under = (seat: number | null): Box | null => {
-    const b = seat === null ? null : at.boxes.get(seat);
-    if (!b || b.y + b.height > at.table.y + 8 || b.x + b.width / 2 < at.root.x || b.x + b.width / 2 > at.root.x + at.root.width) return null;
-    const w = 58;
-    return inside({ x: b.x - at.root.x + b.width / 2 - w / 2, y: b.y - at.root.y + b.height + 5, width: w, height: w * CARD_RATIO });
-  };
   /** Where one that is gone stood. In the combat lane its place is held while this is told (laneHold.ts); where it could not be (the lane closed with it, one of a pile), just beside who lies there now; and a sum told after the lane has closed does not know the place any more. */
-  const gone = { get: (iid: string): Box | null => {
-    const b = stood.get(iid);
+  const stood = (iid: string): Box | null => {
+    const b = stoodAt.get(iid);
     if (!b?.lane) return b ?? null;
     return (m.kind === 'turn' || m.kind === 'away') && !places.lane?.() ? null : clearOf(b, places.all?.() ?? [], b.lane);
-  } };
+  };
+  return { ox, oy, out, inside, landing, stands, stood };
+}
+
+/** Everything the moment draws, in points of `root`. */
+export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number }): Scene {
+  const { moment: m } = s;
+  const { ox, oy, out, inside, landing, stands, stood: goneAt } = placer(s, places, stood, at), gone = { get: goneAt };
+  /** A card that isn't on the board (a spell, one long gone): shown large by its player's board. */
+  const aside = (seat: number | null): Box => {
+    const r = out(places.board(seat ?? 0)) ?? { x: ox, y: oy, width: at.table.width, height: at.table.height };
+    const h = CAST_W * CARD_RATIO;
+    const x = r.width > CAST_W * 2 ? r.x + r.width / 2 - CAST_W / 2 : r.x - CAST_W - 8;
+    return inside({ x, y: r.y + r.height / 2 - h / 2, width: CAST_W, height: h });
+  };
   const looks: Look[] = [];
   const from = new Map<string, Box>();
   const known = (iid: string) => (s.after.cards[iid] ? 'after' as const : 'before' as const);
@@ -334,7 +375,7 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const place = out(src.gone ? gone.get(src.iid) : places.card(src.iid));
     // On a board but out of sight, one shown large stands for the lot: they would lie on each other.
     if (!place && large++) continue;
-    const box = place ? inside(lifted(place)) : (s.aim && under(m.by)) || aside(m.by);
+    const box = place ? inside(lifted(place)) : aside(m.by);
     from.set(src.iid, box);
     looks.push({ key: `s${src.iid}`, iid: src.iid, box, as: place && src.gone && m.kind !== 'spell' ? 'ghost' : 'did', from: src.gone ? known(src.iid) : 'after', ...(m.times > 1 && !looks.length ? { times: m.times } : {}) });
   }
@@ -352,16 +393,12 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     looks.unshift({ key: `d${iid}`, iid, box, as: m.dies.includes(iid) ? 'dead' : 'left', from: 'before' });
     if (m.dies.length + m.leaves.length <= 3) add(`d${iid}`, start, mid(box), 'bad');
   }
-  const chips: Chip[] = [];
-  const toward = s.aim ? 'wait' as const : 'aim' as const;
-  for (const iid of m.aims.slice(0, s.swept ? MAX_SWEPT : 5)) {
-    const place = s.swept ? out(places.card(iid)) : stands(iid, places.card(iid), s.after);
+  for (const iid of m.aims.slice(0, 5)) {
+    const place = stands(iid, places.card(iid), s.after);
     if (!place) continue;
-    const box = lifted(place, s.swept ? 1.05 : s.aim ? 1.16 : 1.1);
+    const box = lifted(place, 1.1);
     looks.unshift({ key: `a${iid}`, iid, box, as: 'hit', from: 'after' });
-    if (s.swept) continue;
-    add(`a${iid}`, start, mid(box), toward);
-    if (s.aim) chips.push({ key: `c${iid}`, x: box.x + box.width / 2, y: Math.min(box.y + box.height + 12, oy + at.table.height - at.bottom - 12) });
+    add(`a${iid}`, start, mid(box), 'aim');
   }
   for (const iid of (m.arrives ?? []).slice(0, 12)) {
     const place = out(places.card(iid));
@@ -371,7 +408,7 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   // Creature to creature, each way: where each stands now, or stood. The second of a pair that answer each other bows the other way.
   const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid));
   const pairs = new Set<string>();
-  if (!s.aim) for (const x of m.strikes ?? []) {
+  for (const x of m.strikes ?? []) {
     const a = spot(x.from), b = spot(x.to);
     if (!a || !b || strokes.length >= MAX_STROKES || pairs.has(`${x.from}>${x.to}`)) continue;
     pairs.add(`${x.from}>${x.to}`);
@@ -387,10 +424,10 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const together = hitters.length > 2 ? [{ x: hitters.reduce((v, b) => v + mid(b).x, 0) / hitters.length - 1, y: Math.min(...hitters.map((b) => b.y)), width: 2, height: 2 }] : hitters;
     const by = m.kind === 'combat' && n < 0 ? together : m.kind === 'life' || m.kind === 'away' || m.kind === 'turn' ? [] : [start];
     by.forEach((a, i) => add(`l${seat}:${i}`, a, l.tip, n < 0 ? 'bad' : 'good'));
-    // Damage and life from a card: a spark from it to that player (not for a whole turn summed up, nor for a stop: nothing has happened yet).
-    if (!s.aim) by.forEach((b, i) => { if (b && strokes.length < MAX_STROKES) strokes.push({ key: `q${seat}:${i}`, path: quill(b, l.tip), lethal: false, good: n > 0, order: strokes.length }); });
+    // Damage and life from a card: a spark from it to that player (not for a whole turn summed up).
+    by.forEach((b, i) => { if (b && strokes.length < MAX_STROKES) strokes.push({ key: `q${seat}:${i}`, path: quill(b, l.tip), lethal: false, good: n > 0, order: strokes.length }); });
   }
-  for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, toward); if (s.aim) chips.push({ key: `c${seat}`, x: l.num.x, y: l.num.y }); }
+  for (const seat of m.aimsAt) { const l = landing(seat); if (!l) continue; add(`p${seat}`, start, l.tip, 'aim'); }
   const tallies: Tally[] = [...went].flatMap(([seat, n]) => { const r = out(places.board(seat)); return r ? [{ key: `w${seat}`, seat, n, x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 44) }] : []; });
   // The words sit on the line between the boards, or at the nearest height where they cover none of the cards.
   const line = oy + places.strip, half = Math.min(150, at.table.width / 2 - 8), cx = ox + at.table.width / 2;
@@ -399,7 +436,7 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   // (…and near that line: far from it they would lie among your own cards or in the hand.)
   const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
   const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
-  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, strokes, nums, chips, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
+  return { dim: { x: ox, y: oy, width: at.table.width, height: at.table.height }, looks, lines, strokes, nums, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -408,20 +445,50 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const rgbOf = (hex: string) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map((c) => c + c).join('') : h; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0); };
 export const sparkGold = (gold: string, text: string) => { const a = rgbOf(gold), b = rgbOf(text); return `rgb(${a.map((v, i) => Math.round(v * 0.62 + b[i] * 0.38)).join(',')})`; };
 
-export function BoardShow({ show, places, tableRef, bottom }: {
+export function BoardShow({ show, places, tableRef, bottom, ptFor }: {
   show: ReturnType<typeof useBoardShow>;
   places: Places;
   tableRef: RefObject<View | null>;
   /** What the event line covers of the table: not dimmed. */
   bottom: number;
+  ptFor?: (iid: string) => PtView | null;
 }) {
-  const { now, done, gone, aim } = show;
-  if (!now && aim) return <Act key={`${aim.moment.id}:${show.aimKey}`} show={aim} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => {}} />;
-  if (!now) return null;
-  return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => { now.end?.(); done(now.moment.id); }} />;
+  useSyncExternalStore(show.store.subscribe, show.store.version);
+  const { now, done, gone, aim, aimKey, touched, hold } = show;
+  // A spell, and whatever the game stopped this player for, is one story to its result (ShowStage.tsx); all else as ever (Act).
+  const [told, setTold] = useState<Told | null>(null);
+  const keyOf = (x: Shown) => x.aim?.item.id ?? x.moment.items.find((id) => id === told?.key || show.seen(id)) ?? (x.moment.kind === 'spell' ? x.moment.items[0] ?? x.moment.id : null);
+  const key = now ? keyOf(now) : null;
+  const leave = () => setTold((t) => t && { ...t, leaving: true });
+  useEffect(() => {
+    const next = now ? (key ? now : null) : aim;
+    if (told && !now && told.result) { setTold(null); return; } // (a touch: it ends at once)
+    if (told?.leaving) return;
+    if (!told) { if (next) setTold({ key: key ?? keyOf(next)!, open: next, result: now ? next : null, leaving: false, hidden: false, again: aimKey }); return; }
+    if (now) { if (key !== told.key) leave(); else if (told.result !== now) setTold({ ...told, result: now, hidden: false }); return; }
+    if (aim) { if (keyOf(aim) !== told.key) leave(); else if (told.hidden || told.again !== aimKey) setTold({ ...told, open: aim, hidden: false, again: aimKey }); return; }
+    if (hold) setTold(null);
+    else if (touched && !told.hidden) setTold({ ...told, hidden: true });
+  });
+  // You passed, and the others still think: it stays a moment, then goes back; its result brings it in again.
+  const waits = !!told && !told.leaving && !told.result && !now && !aim && !touched && !hold;
+  useEffect(() => {
+    if (!waits) return;
+    const t = setTimeout(leave, SHOW.linger);
+    return () => clearTimeout(t);
+  }, [waits, told?.key]);
+  if (told) return <ShowStage key={told.key} told={told} places={places} gone={gone} tableRef={tableRef} bottom={bottom} ptFor={ptFor} onDone={leave} onFaded={() => { if (told.result && show.store.left() <= 1) freeLine(); }} onAway={() => { const r = told.result; if (r) { r.end?.(); done(r.moment.id); } setTold(null); }} />;
+  if (!now || key) return null;
+  return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} onDone={() => { now.end?.(); done(now.moment.id); }} />;
 }
 
-function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; places: Places; gone: Map<string, Stood>; tableRef: RefObject<View | null>; bottom: number; onDone: () => void }) {
+/** Not while the show is on: only this hears of it, what it holds is not drawn again. */
+export function UnlessShown({ store, when, children }: { store: ShowNews; when: boolean; children: ReactNode }) {
+  const on = useSyncExternalStore(store.subscribe, () => when && !!store.now);
+  return on ? null : <>{children}</>;
+}
+
+function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Places; gone: Map<string, Stood>; tableRef: RefObject<View | null>; onDone: () => void }) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const calm = useReduceMotion();
@@ -435,67 +502,57 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
   const { moment: m } = show;
-  const said = useMemo(() => (show.aim ? aimWords(show.aim, show.after) : null), [show]);
-  const told = useMemo(() => (show.aim ? null : momentWords(m, show)), [m, show]);
-  const aim = !!show.aim;
+  const told = useMemo(() => momentWords(m, show), [m, show]);
 
   useEffect(() => {
     let live = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const wait = (ms: number, f: () => void) => { timers.push(setTimeout(() => { if (live) f(); }, ms)); };
-    const seats = [...new Set([0, ...m.life.map((l) => l.seat), ...m.aimsAt, ...(aim && m.by !== null ? [m.by] : [])])];
-    // (A table that is still being laid out can't be measured yet: what waits for the player is tried again, a result is let go.)
-    const look = (tries: number) => wait(SETTLE_MS, () => {
+    const seats = [...new Set([0, ...m.life.map((l) => l.seat), ...m.aimsAt])];
+    wait(SETTLE_MS, () => {
       void Promise.all([measured(root.current), measured(tableRef.current), ...seats.map(playerBox)]).then(([r, t, ...boxes]) => {
         if (!live) return;
-        if (!r || !t) { if (aim && tries > 0) look(tries - 1); else doneRef.current(); return; }
-        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom });
+        // (A table that is still being laid out can't be measured yet.)
+        if (!r || !t) { doneRef.current(); return; }
+        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom: 0 });
         setScene(sc);
+        strike([...m.dies, ...m.leaves]);
         // (A spark takes about half a second to fly; several leave one after another.)
         const drawMs = sc.strokes.length ? 900 + Math.min(4, sc.strokes.length) * 130 : DRAW_MS;
         Animated.timing(enter, { toValue: 1, duration: calm ? 120 : 240, easing: calm ? Easing.linear : Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
         // (Not on the native driver: a line's dash is not a style.)
         Animated.timing(draw, { toValue: 1, duration: calm ? 1 : drawMs, delay: calm ? 0 : 140, easing: sc.strokes.length ? Easing.linear : Easing.out(Easing.quad), useNativeDriver: false }).start();
         Animated.timing(land, { toValue: 1, duration: calm ? 120 : 260, delay: calm ? 0 : 140 + drawMs * (sc.strokes.length ? 0.5 : 0.8), easing: calm ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: true }).start();
-        // (What is about to happen stays for as long as the game waits.)
-        if (!aim) wait(staysFor(m), () => {
+        wait(staysFor(m), () => {
           Animated.timing(enter, { toValue: 0, duration: 160, useNativeDriver: true }).start();
           Animated.timing(land, { toValue: 0, duration: 120, useNativeDriver: true }).start();
           wait(170, () => { draw.setValue(0); doneRef.current(); });
         });
       });
     });
-    look(8);
     return () => { live = false; timers.forEach(clearTimeout); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const opacity = enter.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
   const grow = calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
-  const pop = calm ? 1 : land.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   const landed = land.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
-  // The small mark on what it affects: a skull for what dies, a plus for help, a diamond for anything else. Harm that
-  // does not kill has no mark: its line and the words say it.
-  const mark = said?.dies ? 'dies' : said?.tone === 'bad' ? null : said?.tone ?? 'dies';
-  const glowOf = (k: Look) => (k.as === 'dead' || k.as === 'left' ? { color: T.danger, strength: 0.28 } : aim && k.as === 'hit' ? (show.swept ? { color: T.danger, strength: 0.5 } : { color: T.priority, strength: 1 }) : { color: T.muted, strength: aim ? 1 : 0.6 });
+  const glowOf = (k: Look) => (k.as === 'dead' || k.as === 'left' ? { color: T.danger, strength: 0.28 } : { color: T.muted, strength: 0.6 });
   return (
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
       {scene ? (
         <>
-          {/* A stop: the table a little calmer (its top line of words and the bottom line stay as they are). */}
-          {aim ? <Animated.View testID="show-wash" style={[styles.dim, { left: scene.dim.x, top: scene.dim.y + WASH_TOP, width: scene.dim.width, height: Math.max(0, scene.dim.height - bottom - WASH_TOP), opacity: enter.interpolate({ inputRange: [0, 1], outputRange: [0, 0.4], extrapolate: 'clamp' }) }]} /> : null}
           {scene.looks.map((k) => { const g = glowOf(k), px = Math.max(10, k.box.width * 0.55), py = Math.max(8, k.box.height * 0.34); return (
-            <Animated.View key={`g${k.key}`} style={[styles.glow, { left: k.box.x - px, top: k.box.y - py, width: k.box.width + px * 2, height: k.box.height + py * 2, opacity: Animated.multiply(aim ? land : opacity, g.strength), transform: [{ scale: calm ? 1 : (aim ? land : enter).interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}><Glow color={g.color} /></Animated.View>
+            <Animated.View key={`g${k.key}`} style={[styles.glow, { left: k.box.x - px, top: k.box.y - py, width: k.box.width + px * 2, height: k.box.height + py * 2, opacity: Animated.multiply(opacity, g.strength), transform: [{ scale: calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}><Glow color={g.color} /></Animated.View>
           ); })}
           {scene.looks.map((k) => {
             const t = show[k.from], c = t.cards[k.iid];
             const gone = k.as === 'dead' || k.as === 'left';
-            const marked = gone ? (k.as === 'dead' ? 'dies' : 'aim') : aim && k.as === 'hit' ? mark : null;
-            // What it is aimed at comes up a touch, once the words are there; what acts is simply in the light.
-            const rise = aim && k.as === 'hit' && !calm ? land.interpolate({ inputRange: [0, 1], outputRange: [1 / (show.swept ? 1.05 : 1.16), 1] }) : k.as === 'did' || k.as === 'ghost' ? grow : 1;
+            const marked = gone ? (k.as === 'dead' ? 'dies' : 'aim') : null;
+            const rise = k.as === 'did' || k.as === 'ghost' ? grow : 1;
             return (
               <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: rise }] }]}>
                 <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}><BoardCard def={shownDef(t, c)} card={c && { ...c, tapped: false }} width={k.box.width} pt={null} /></View>
-                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
+                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' ? T.danger : T.text} edge={T.bg} /> : null}
                 {k.times ? <Text style={styles.times} maxFontSizeMultiplier={1.2}>{`×${k.times}`}</Text> : null}
               </Animated.View>
             );
@@ -523,14 +580,9 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
               <Text style={[styles.num, { color: T.danger }]} maxFontSizeMultiplier={1.2}>{w.n}</Text>
             </Animated.View>
           ))}
-          <Animated.View style={[styles.stripAt, { left: scene.strip.left, width: scene.strip.width, top: scene.strip.y - (aim ? 26 : 17), opacity, transform: [{ translateY: calm ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]}>
-            {said || (told && (told.name || told.rest)) ? <View style={styles.shade}><Glow color={T.bg} deep /></View> : null}
-            {said ? (
-              <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">
-                {said.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.sayName}>{part}</Text> : part))}
-                <Text style={styles.why}>{`\n${said.why}`}</Text>
-              </Text>
-            ) : told && (told.name || told.rest) ? (
+          <Animated.View style={[styles.stripAt, { left: scene.strip.left, width: scene.strip.width, top: scene.strip.y - 17, opacity, transform: [{ translateY: calm ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]}>
+            {told.name || told.rest ? <View style={styles.shade}><Glow color={T.bg} deep /></View> : null}
+            {told.name || told.rest ? (
               <Text style={styles.say} numberOfLines={3} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.sayName}>{told.name}</Text>{told.name && told.rest ? ' ' : ''}{told.rest}</Text>
             ) : null}
           </Animated.View>
@@ -539,9 +591,6 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
     </View>
   );
 }
-
-/** The table's top band (the board's name, the turn label) is left out of the wash. */
-const WASH_TOP = 40;
 
 /** `clock` between two of its moments, and still outside them: what is drawn from it is sent to the screen only in between. */
 export function useSpan(clock: Animated.Value, from: number, to: number): Animated.Value {
@@ -596,7 +645,7 @@ function Spark({ q, draw, calm }: { q: Stroke; draw: Animated.Value; calm: boole
 }
 
 /** A soft pool of light under a card: drawn once, then only faded and scaled. */
-function Glow({ color, deep }: { color: string; /** A pool of shade for words to stand on. */ deep?: boolean }) {
+export function Glow({ color, deep }: { color: string; /** A pool of shade for words to stand on. */ deep?: boolean }) {
   const id = useId();
   return (
     <Svg width="100%" height="100%">
@@ -613,7 +662,7 @@ function Glow({ color, deep }: { color: string; /** A pool of shade for words to
 }
 
 /** The small mark on a card's top right corner, a little over the edge so less of the picture is covered: the shape itself, with a thin dark edge so it reads on any art. */
-function Mark({ kind, size, color, edge }: { kind: 'dies' | 'good' | 'aim'; size: number; color: string; edge: string }) {
+export function Mark({ kind, size, color, edge }: { kind: 'dies' | 'good' | 'aim'; size: number; color: string; edge: string }) {
   const shape = kind === 'dies'
     ? <Path d={SKULL} />
     : kind === 'good' ? <Path d="M6.9 2.5h2.2v4.4h4.4v2.2H9.1v4.4H6.9V9.1H2.5V6.900h4.400z" />
@@ -630,7 +679,6 @@ function Mark({ kind, size, color, edge }: { kind: 'dies' | 'good' | 'aim'; size
 
 const createStyles = tableStyles((T) => ({
   root: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, zIndex: Z.show },
-  dim: { position: 'absolute' as const, backgroundColor: T.mat },
   glow: { position: 'absolute' as const },
   card: { position: 'absolute' as const, borderRadius: 5 },
   faded: { opacity: 0.45 },
@@ -647,5 +695,4 @@ const createStyles = tableStyles((T) => ({
   // The sentence: serif type on the table itself, no pill and no border.
   say: { fontFamily: T.fontNumber, color: T.text, fontSize: 13.5, lineHeight: 18, textAlign: 'center' as const, maxWidth: 300, textShadowColor: T.bg, textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
   sayName: { fontFamily: T.fontTitle },
-  why: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11.5, lineHeight: 17 },
 }));

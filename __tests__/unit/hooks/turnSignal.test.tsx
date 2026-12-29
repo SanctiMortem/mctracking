@@ -1,4 +1,5 @@
 /** "Your turn" (Gabo, 2026-12-26): when each of the two cues fires, and when it must not. */
+import type { ShowNews } from '@/components/table/BoardShow';
 import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
@@ -15,8 +16,12 @@ const at = (turn: number, active: number, { priority = null, out = [], phase = '
 
 type P = { s: TableState; catching?: boolean; back?: Back | null; showing?: boolean; busy?: boolean };
 const start = (first: P) => {
-  const h = renderHook(({ s, showing = false, busy = false, ...o }: P) => useTurnSignal(s, { ...o, showing, busy }), { initialProps: first });
-  return { now: () => h.result.current, go: (p: P) => h.rerender(p) };
+  // (The live show, kept beside the table: BoardShow.tsx.)
+  const heard = new Set<() => void>(), show = { now: null as unknown as ShowNews['now'], subscribe: (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; } };
+  const set = (on = false) => { const now = (on ? {} : null) as ShowNews['now']; if (!!now !== !!show.now) { show.now = now; heard.forEach((f) => f()); } };
+  set(first.showing);
+  const h = renderHook(({ s, showing: _on, busy = false, ...o }: P) => useTurnSignal(s, { ...o, show, busy }), { initialProps: first });
+  return { now: () => h.result.current, go: (p: P) => act(() => { set(p.showing); h.rerender(p); }) };
 };
 const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
 const left = (s: TableState): Back => ({ left: { state: s, at: 0, cards: new Map(), boards: new Map() }, awayMs: 60_000 });

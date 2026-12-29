@@ -27,7 +27,7 @@ import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
 import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
 import { allWidth, NAME_SCALE, nameFit } from './laneNames';
-import { type HeldPlace, placeIn, useStillTold, withHeld } from './laneHold';
+import { type HeldPlace, placeIn, useStillTold, useSum, withHeld } from './laneHold';
 import { laneView, type LaneView, seatOfCard } from './laneSpots';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
@@ -112,6 +112,15 @@ function leaving(model: StageModel, layout: StageLayout, next: StageModel | null
   return left;
 }
 
+/** A total and its words; the number alone where it stands in a line of its own. It alone is drawn again when a death is seen. */
+function Sum({ state, held, of, now, words, red }: { state: TableState; held: readonly HeldPlace[]; of: string; now: number; words?: string; red?: boolean }) {
+  const styles = useThemedStyles(createStyles), n = useSum(state, held, of, now);
+  if (words === undefined) return <>{n || ''}</>;
+  if (!n) return null;
+  const say = <Text style={styles.at} numberOfLines={1}>{words}</Text>;
+  return <>{red ? say : null}<Text style={[styles.sum, red && styles.red]}>{n}</Text>{red ? null : say}</>;
+}
+
 export const CombatStage = memo(function CombatStage(p: StageProps) {
   const { state, width, height, line, measured = true } = p;
   // The damage moment: the fight as it stood, on the table as it was drawn (blowClock.ts). The table that comes after ends it.
@@ -125,7 +134,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   if (lastRaw && p.model && p.shows) {
     const lie = (x: string) => state.players.some((q) => q.zones.battlefield.includes(x)), here = new Set([...p.model.cards.values()].flatMap((c) => c.iids));
     const left = [...lastRaw.cards.values()].filter((c) => !c.iids.some((x) => here.has(x) || lie(x)));
-    if (left.length) held = [...held, ...left.map((c) => ({ key: c.key, iids: c.iids }))].flatMap((h) => { const at = placeIn(lastRaw.input, h.key); return at ? [{ key: h.key, iids: h.iids, at }] : []; });
+    const sums = left.length ? new Map(lastRaw.totals.flatMap((t) => (t.total ? [[t.key, t.total] as const] : []))) : undefined;
+    if (left.length) held = [...held, ...left.map((c) => ({ key: c.key, iids: c.iids, sums }))].flatMap((h) => { const at = placeIn(lastRaw.input, h.key); return at ? [{ key: h.key, iids: h.iids, at, sums: h.sums }] : []; });
   }
   if (held.length && (!p.model || !p.shows)) held = [];
   if (held !== holding && (held.length || holding.length)) setHeld(held);
@@ -179,6 +189,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       if (stands) from0(stands.key);
       else if (left) { left.spot = { x: land.box.x, y: land.box.y, w: land.box.width }; from0(left.key); }
       else { going.push({ key: land.iid, role: 'attacker', iids: [land.iid], mine: true, spot: { x: land.box.x, y: land.box.y, w: land.box.width }, home: p.homeOf(land.iid) }); from0(land.iid); }
+    }
+    // (A pile of blockers that now stand one by one, to divide damage among them: each comes from where the pile stood, not from its board.)
+    if (before && model && layout) for (const c of model.cards.values()) {
+      if (c.role !== 'blocker' || from.has(c.key) || before.model!.cards.has(c.key)) continue;
+      const pile = [...before.model!.cards.values()].find((x) => x.role === 'blocker' && x.of === c.of && x.iids.length > 1 && x.iids.includes(c.iids[0])), at = pile && before.layout!.spots.get(pile.key);
+      if (at) from.set(c.key, { box: { x: at.x, y: at.y, width: at.w, height: at.w * CARD_RATIO }, n: 0 });
     }
     const fresh = new Set(going.map((g) => g.key));
     now = { state, model, layout, land, from, frame: layout ?? kept.frame, ms, n: kept.n + 1, going: [...(layout ? kept.going.filter((g) => !fresh.has(g.key) && !g.iids.some((x) => back.has(x))) : []), ...going] };
@@ -319,21 +335,20 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         <Pressable onPress={() => p.onWhole?.(q.seat)} style={styles.moreN} accessibilityRole="button" accessibilityLabel={tw('stage.moreA11y', { n })}>{n0}</Pressable>
       ), { w: 30, touch: !still }));
     }
+    const wasSum = (key: string) => held.find((h) => h.sums?.get(key))?.sums!.get(key) ?? 0;
     for (const t of m.totals) {
       // (A part that waits while another is wide: its words fade where they stand, with its cards.)
       const waits = wide !== undefined && t.part !== null && t.part !== wide;
       const spot = waits ? opened?.totals.get(t.key) : layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
       if (!spot) continue;
-      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}>{t.total || ''}</Text></Text>, { w: 74 })); continue; }
+      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}><Sum state={state} held={held} of={t.key} now={t.total ?? 0} /></Text></Text>, { w: 74 })); continue; }
       const mineToSend = m.picking === 'attack', live = mineToSend && !!t.more && !waits;
-      if (!t.total && !(mineToSend && t.more > 0)) continue;
+      if (!t.total && !wasSum(t.key) && !(mineToSend && t.more > 0)) continue;
       const red = m.kind !== 'attack';
       const words = m.kind === 'watch' && m.attacker !== null ? tw('stage.whoAt', { who: state.players[m.attacker].name, name: t.name }) : m.kind === 'defend' ? (t.planeswalker ? tw('stage.at', { name: t.name }) : tw('stage.atYou')) : tw('stage.at', { name: t.name });
       things.push(label(`tot:${t.key}`, spot.x, spot.y - 1, (
         <Pressable disabled={!live} accessible={!waits} accessibilityElementsHidden={waits} importantForAccessibility={waits ? 'no-hide-descendants' : 'auto'} onPress={() => p.onAll?.(t.key)} hitSlop={{ top: 8, bottom: 10, left: 10, right: 10 }} style={[styles.total, { maxWidth: m.kind === 'attack' ? Math.max(90, (waits ? partW(opened!) : nameW) + 8) : 190 }]} accessibilityRole={mineToSend && t.more ? 'button' : 'text'} accessibilityLabel={mineToSend && t.more ? `${words} ${t.total ?? 0}. ${tw('stage.allAt', { name: t.name })}` : `${words} ${t.total ?? 0}`} testID={mineToSend && t.more ? `lane-all-${t.key}` : `lane-total-${t.key}`}>
-          {red ? <Text style={styles.at} numberOfLines={1}>{words}</Text> : null}
-          {t.total ? <Text style={[styles.sum, red && styles.red]}>{t.total}</Text> : null}
-          {!red && t.total ? <Text style={styles.at} numberOfLines={1}>{words}</Text> : null}
+          <Sum state={state} held={held} of={t.key} now={t.total ?? 0} words={words} red={red} />
           {mineToSend && t.more ? <Text style={styles.all}>{tw('stage.all')}</Text> : null}
         </Pressable>
       ), { w: width, touch: live, gone: waits }));

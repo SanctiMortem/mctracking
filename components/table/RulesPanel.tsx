@@ -27,7 +27,7 @@ import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { skipsAsks } from '@/rules/engine/asks';
-import { passLevelOf, refusedDeclaration } from '@/rules/engine/live';
+import { passLevelOf, refusedDeclaration, snapshotOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -2073,6 +2073,8 @@ export function DivideBody({ q, state, answer, draftKey }: { q: Extract<Question
   const left = q.total - total;
   const short = q.parts.some((p, i) => p.need !== undefined && amounts[i] < p.need);
   const past = q.parts.some((p, i) => p.past && amounts[i] > 0);
+  // (Damage a creature has already: what tells one of several alike from the others.)
+  const marked = (id: string) => (combat && state ? snapshotOf(state)?.overlay.damage[id] ?? 0 : 0);
   const bump = (i: number, d: number) => setAmounts((a) => a.map((n, k) => (k === i ? Math.max(0, n + d) : n)));
   // Combat damage (510.1c) may give a blocker nothing; dividing a spell's or ability's damage or counters
   // gives each one at least 1 (601.2d): the engine's question says which.
@@ -2088,7 +2090,7 @@ export function DivideBody({ q, state, answer, draftKey }: { q: Extract<Question
           <RowPicture card={state && cardIn(state, p.id)} label={p.label} />
           <View style={{ flex: 1 }}>
             <ManaText style={styles.divideLabel}>{p.label}</ManaText>
-            {p.need !== undefined ? <Text style={styles.hint}>{tw('choice.lethal', { n: p.need })}</Text> : p.past ? <Text style={styles.hint}>{tw('choice.past')}</Text> : null}
+            {p.need !== undefined ? <Text style={styles.hint}>{tw('choice.lethal', { n: p.need })}{marked(p.id) ? ` · ${tw('st.damageMarked', { n: marked(p.id) })}` : ''}</Text> : p.past ? <Text style={styles.hint}>{tw('choice.past')}</Text> : null}
           </View>
           <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= (each1 ? 1 : 0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.minus', { kind: p.label })} style={[styles.stepBtn, amounts[i] <= (each1 ? 1 : 0) && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
           <Text style={styles.divideNum}>{amounts[i]}</Text>
