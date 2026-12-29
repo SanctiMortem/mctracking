@@ -12,6 +12,7 @@ import { defaultAnswer } from '@/rules/engine/sandbox';
 import { rulesPlug } from '@/rules/engine/server';
 import type { Question } from '@/rules/stack/resolve';
 import CARDS from './cards.json';
+import RECORDS from './records.json';
 
 type Raw = { typeLine: string; manaCost: string | null; power: string | null; toughness: string | null; text: string; colors: string[]; small: string | null; normal: string | null };
 const raw = CARDS as Record<string, Raw>;
@@ -23,7 +24,7 @@ function defOf(name: string): CardDef {
   if (!c) throw new Error(`No card ${name} in preview/cards.json`);
   const mv = [...(c.manaCost ?? '').matchAll(/\{([^}]+)\}/g)].reduce((n, [, s]) => n + (/^\d+$/.test(s) ? Number(s) : 1), 0);
   const token = /^Token/.test(c.typeLine);
-  return { id: `${token ? 'token:' : 't:'}${name}`, name, typeLine: c.typeLine, oracleText: c.text, imageNormal: ART.on ? c.normal : null, imageSmall: ART.on ? c.small : null, faces: null, manaCost: c.manaCost, manaValue: mv, power: c.power, toughness: c.toughness, oracleId: null, colors: c.colors };
+  return { id: `${token ? 'token:' : 't:'}${name}`, name, typeLine: c.typeLine, oracleText: c.text, imageNormal: ART.on ? c.normal : null, imageSmall: ART.on ? c.small : null, faces: null, manaCost: c.manaCost, manaValue: mv, power: c.power, toughness: c.toughness, oracleId: (c as { oracleId?: string }).oracleId ?? null, colors: c.colors };
 }
 
 interface SeatSpec { field: string[]; tokens: [string, number][]; hand: string[] }
@@ -42,11 +43,13 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
     if (big === 'crowd') SPECS[3] = { ...SPECS[3], field: [...Array(60).fill('Grizzly Bears'), ...SPECS[3].field] };
+    const extra = { recon: [0, 'Reconnaissance'], maze0: [0, 'Maze of Ith'], maze1: [1, 'Maze of Ith'] }[String(big)] as [number, string] | undefined;
+    if (extra) SPECS[extra[0]] = { ...SPECS[extra[0]], field: [extra[1], ...SPECS[extra[0]].field] };
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -57,7 +60,7 @@ export class CombatGame {
       return { deckId: `d${i}`, name: `${NAMES[i]}'s deck`, commanders: [], library: [...count].map(([n, quantity]) => ({ def: defOf(n), quantity })) };
     });
     const tokens = SPECS.map((s) => s.tokens.map(([n]) => defOf(n)));
-    this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.library.map((l) => l.def), ...tokens[seat]] })), {});
+    this.catalog = buildCatalog(decks.map((d, seat) => ({ seat, defs: [...d.library.map((l) => l.def), ...tokens[seat]] })), RECORDS as unknown as Parameters<typeof buildCatalog>[1]);
     let k = 7;
     const rng = () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
     const plug = rulesPlug(this.catalog, fixedRolls(20, 1, 1, 1));
@@ -188,6 +191,26 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   gobl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.gob(); },
   /** As t, Ana's name a long one. */
   tl: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.t(); },
+  /** The stop after combat damage. rc: he controls Reconnaissance, his Courser and Brute at Ana, the Courser dies on her Craw Wurm; his to pass, damage next. */
+  rc: () => {
+    const g = new CombatGame(0, false, 'recon');
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Boggart Brute'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Craw Wurm', 'Centaur Courser']]);
+    return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+  },
+  /** ra: the same attack, and Ana controls Maze of Ith. */
+  ra: () => {
+    const g = new CombatGame(0, false, 'maze1');
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Boggart Brute'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Craw Wurm', 'Centaur Courser']]);
+    return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+  },
+  /** rm: Ana attacks him (Drake, Hill Giant), he controls Maze of Ith; he is asked for blocks. */
+  rm: () => {
+    const g = new CombatGame(1, false, 'maze0');
+    g.act(1, { kind: 'advance', seat: 1, until: 'declare_attackers', attackers: ['Wind Drake', 'Hill Giant'].map((n) => ({ iid: g.field(1, n)[0], defender: 0 })) } as RulesAction);
+    return g.until(() => g.asked(0));
+  },
   /** As k, nobody blocking: nobody dies. */
   kn: () => {
     const g = new CombatGame(0);

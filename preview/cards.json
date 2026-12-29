@@ -346,5 +346,29 @@
   ],
   "small": "https://cards.scryfall.io/small/front/1/8/1864e25e-f940-47e5-9439-ab721049c690.jpg?1783942988",
   "normal": "https://cards.scryfall.io/normal/front/1/8/1864e25e-f940-47e5-9439-ab721049c690.jpg?1783942988"
+ },
+ "Reconnaissance": {
+  "typeLine": "Enchantment",
+  "manaCost": "{W}",
+  "power": null,
+  "toughness": null,
+  "text": "{0}: Remove target attacking creature you control from combat and untap it. (If you activate during end of combat, the creature will untap after it deals combat damage.)",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/a/1/a16012d8-703c-4385-8769-13e3caba3fc6.jpg?1783946529",
+  "normal": "https://cards.scryfall.io/normal/front/a/1/a16012d8-703c-4385-8769-13e3caba3fc6.jpg?1783946529",
+  "oracleId": "32599d7c-243b-447b-9d5d-e8e29830ac61"
+ },
+ "Maze of Ith": {
+  "typeLine": "Land",
+  "manaCost": "",
+  "power": null,
+  "toughness": null,
+  "text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402",
+  "normal": "https://cards.scryfall.io/normal/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402",
+  "oracleId": "38a12bd7-4394-44a8-91a0-6a4ff7fa4f71"
  }
 }

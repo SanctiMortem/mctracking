@@ -1,0 +1,94 @@
+{
+ "32599d7c-243b-447b-9d5d-e8e29830ac61": {
+  "name": "Reconnaissance",
+  "faces": [
+   {
+    "name": "Reconnaissance",
+    "abilities": [
+     {
+      "kind": "activated",
+      "costs": [
+       {
+        "kind": "mana",
+        "mana": "{0}"
+       }
+      ],
+      "effects": [
+       {
+        "kind": "remove_from_combat",
+        "what": {
+         "quantifier": "target",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "attacking"
+         ],
+         "controller": "you"
+        }
+       },
+       {
+        "kind": "untap",
+        "what": {
+         "quantifier": "that"
+        }
+       }
+      ],
+      "isManaAbility": false
+     }
+    ]
+   }
+  ]
+ },
+ "38a12bd7-4394-44a8-91a0-6a4ff7fa4f71": {
+  "name": "Maze of Ith",
+  "faces": [
+   {
+    "name": "Maze of Ith",
+    "abilities": [
+     {
+      "kind": "activated",
+      "costs": [
+       {
+        "kind": "tap"
+       }
+      ],
+      "effects": [
+       {
+        "kind": "untap",
+        "what": {
+         "quantifier": "target",
+         "is": [
+          "attacking"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       {
+        "kind": "prevent_damage",
+        "to": {
+         "quantifier": "that"
+        },
+        "amount": "all",
+        "combatOnly": true,
+        "duration": "end_of_turn"
+       },
+       {
+        "kind": "prevent_damage",
+        "from": {
+         "quantifier": "that"
+        },
+        "amount": "all",
+        "combatOnly": true,
+        "duration": "end_of_turn"
+       }
+      ],
+      "isManaAbility": false
+     }
+    ]
+   }
+  ]
+ }
+}
