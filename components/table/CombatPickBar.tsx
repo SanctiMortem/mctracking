@@ -176,7 +176,7 @@ export function LaneStrip({ onHeight, children }: { onHeight: (height: number) =
  * How many of a pile go, in place of the whole bar while the pile is the last thing touched (the board's scene 2): full
  * size buttons, the count between them; a tap on the count puts the bar back.
  */
-export const PileBar = memo(function PileBar({ pick, state }: { pick: CombatPick; state: TableState }) {
+export const PileBar = memo(function PileBar({ pick, state, sends = true }: { pick: CombatPick; state: TableState; /** Its own "Attack with n"; not where the right column has that button beside it (sideways). */ sends?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { there, ask } = pick;
   if (!there || !ask) return null;
@@ -195,7 +195,7 @@ export const PileBar = memo(function PileBar({ pick, state }: { pick: CombatPick
       </Pressable>
       {step('+', tw('number.plus'), there.n + 1, there.n >= there.most, 'pile-more')}
       {step(tw('stage.pileAll'), tw('stage.pileAll'), there.most, there.n >= there.most, 'pile-all')}
-      <Pressable onPress={pick.confirm} disabled={!n || pick.sent} accessibilityRole="button" testID="pile-go" style={({ pressed }) => [styles.pileGo, (!n || pick.sent) && styles.off, pressed && styles.pressed]}><Text style={styles.pileGoText} numberOfLines={2} maxFontSizeMultiplier={1.1}>{tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n })}</Text></Pressable>
+      {sends ? <Pressable onPress={pick.confirm} disabled={!n || pick.sent} accessibilityRole="button" testID="pile-go" style={({ pressed }) => [styles.pileGo, (!n || pick.sent) && styles.off, pressed && styles.pressed]}><Text style={styles.pileGoText} numberOfLines={2} maxFontSizeMultiplier={1.1}>{tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n })}</Text></Pressable> : null}
     </View>
   );
 });
@@ -207,7 +207,7 @@ export function PickButtons({ pick, lane, off, compact, stacked }: { pick: Comba
   const attack = pick.ask?.kind === 'attack';
   return (
     <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="pick-buttons">
-      <TurnButton compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={off || pick.sent} />
+      <TurnButton roomy compact={compact} label={tw(attack ? 'ask.noAttack' : 'ask.noBlock')} onPress={pick.none} disabled={off || pick.sent} />
       <TurnButton big compact={compact} primary={n > 0 && !off} label={n ? tw(attack ? 'ask.attackWith' : 'ask.blockWith', { n }) : attack && pick.lifted?.length ? tw('pick.tapWhom') : tw(attack ? (lane ? 'stage.dragYours' : 'pick.tapAttack') : lane ? 'stage.drawYours' : 'pick.tapBlock')} onPress={pick.confirm} disabled={off || !n || pick.sent} />
     </View>
   );

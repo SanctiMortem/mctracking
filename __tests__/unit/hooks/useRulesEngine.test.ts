@@ -61,7 +61,7 @@ describe('useRulesEngine', () => {
     const stone = lib.find((i) => result.current.game.state.cards[i].defId === 'Mind Stone')!;
     act(() => { result.current.game.dispatch({ type: 'move', seat: 0, iids: [stone], to: 'battlefield' }); });
     const actions = result.current.rules!.cardActions(stone);
-    expect(actions.map((a) => a.label)).toEqual(['Mana', 'Activate', 'Put a trigger on the stack']);
+    expect(actions.map((a) => a.label)).toEqual(['Mana', 'Activate', 'Add a missed trigger or ability…']);
     expect(actions[1].hint).toMatch(/Sacrifice/);
     act(() => actions[1].onPress());
     // {1} to pay and nothing floating: the pay sheet asks (Mind Stone itself isn't a source for its own cost).

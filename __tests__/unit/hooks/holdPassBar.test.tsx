@@ -161,18 +161,51 @@ it('in a combat too the main button never gives way: at least 84 wide, no shrink
   expect(flat(screen.getByTestId('pile-count').props.style).minWidth).toBeGreaterThanOrEqual(62);
 });
 
-it("the owner's list, in his order, then the end of the turn; against the computer its own setting after them", () => {
+it('three groups: just once, every time, questions; the same options in the three cases, and a hint only where it is chosen', () => {
   const g = table();
-  const v = render(<Bars g={g} c={controls(g)} />);
-  const five = ['Pass until something targets me', 'Pass everything, even aimed at me', 'Hold next priority (once)', 'Hold in any step if I could answer', 'Hold every priority'];
-  const ends = ['Hold before the turn ends: once', 'Hold before the turn ends: always'];
-  const rows = () => screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string).filter((l) => /^(Pass until|Pass everything|Hold |Stop for)/.test(l));
-  fireEvent.press(screen.getByTestId('pass-setting'));
-  expect(rows()).toEqual([...five, ...ends]);
-  v.unmount();
-  render(<Bars g={g} c={{ ...controls(g), local: true } as RulesControls} />);
-  fireEvent.press(screen.getByTestId('pass-setting'));
-  expect(rows()).toEqual([...five, 'Stop for their spells if I could respond (default against the computer)', ...ends]);
+  const once = ['# Just once', 'Hold next priority (once)', 'Hold before the turn ends: once', 'Hold before the turn ends: always'];
+  const asks = ['# Questions', 'When nothing in my hand fits: Always ask me', "When nothing in my hand fits: Skip what I can't do"];
+  const T = 'Pass until something targets me', C = 'Hold in any step if I could answer', R = 'Stop for their spells if I could respond (default against the computer)', H = 'Hold every priority', P = 'Pass everything, even aimed at me';
+  const flat = (st: unknown) => Object.assign({}, ...([st].flat(4).filter(Boolean) as object[])) as Record<string, unknown>;
+  type N = { type?: string; props?: Record<string, unknown>; children?: unknown[] | null };
+  const rows = () => {
+    const out: string[] = [];
+    const walk = (n: unknown): void => {
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      const x = n as N;
+      if (!x || typeof x !== 'object') return;
+      if (x.props?.accessibilityRole === 'button') { out.push(String(x.props.accessibilityLabel)); return; }
+      if (x.type === 'Text' && flat(x.props?.style).textTransform === 'uppercase') { out.push(`# ${(x.children ?? []).join('')}`); return; }
+      (x.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON());
+    return out.slice(out.indexOf('# Just once'), out.indexOf(asks[2]) + 1);
+  };
+  const cases: [Partial<RulesControls>, LiveTable, string[]][] = [
+    [{}, g, [T, C, H, P]],
+    [{ local: true } as Partial<RulesControls>, g, [T, C, R, H, P]],
+    [{}, new LiveTable(CARDS, [['Heal'], []]).act({ kind: 'start' }), [H, P]],
+  ];
+  for (const [more, at, standing] of cases) {
+    const v = render(<Bars g={at} c={{ ...controls(at), ...more } as RulesControls} />);
+    fireEvent.press(screen.getByTestId('pass-setting'));
+    expect(rows()).toEqual([...once, '# Every time', ...standing, ...asks]);
+    // Every option is a whole touch target.
+    for (const l of rows().filter((x) => !x.startsWith('#'))) expect(flat(screen.getByLabelText(l).props.style).minHeight).toBeGreaterThanOrEqual(44);
+    // Every option says what it does to a screen reader, shown or not.
+    for (const l of rows().filter((x) => !x.startsWith('#'))) expect(screen.getByLabelText(l).props.accessibilityHint.length).toBeGreaterThan(10);
+    v.unmount();
+  }
+  // Shown: under what is on (its warning, for Pass everything), and what "before the turn ends" is; nothing under the rest.
+  for (const [level, seen, unseen] of [['targeted', /The default at a table/, /You give up your responses/], ['casts', /You give up your responses/, /The default at a table/]] as const) {
+    const at = table().act({ kind: 'pass_level', seat: 0, level });
+    const v = render(<Bars g={at} c={controls(at)} />);
+    fireEvent.press(screen.getByTestId('pass-setting'));
+    expect(screen.getByText(seen)).toBeTruthy();
+    for (const no of [unseen, /Stops at every priority/, /Stops at any priority/, /Stops only on your turn/, /Stops for you once/, /then it turns off/, /until you turn it off/, /that you hold nothing/]) expect(screen.queryByText(no)).toBeNull();
+    for (const yes of [/whatever is picked below/, /nobody can tell what you hold/]) expect(screen.getByText(yes)).toBeTruthy();
+    v.unmount();
+  }
 });
 
 it('what is on is what it shows: the choice, a Hold next on top of it, and the end of the turn, each set and taken back by itself', () => {
@@ -190,16 +223,17 @@ it('what is on is what it shows: the choice, a Hold next on top of it, and the e
   expect(screen.getByTestId('pass-setting-name').props.children).toBe('Hold 1');
   tap(ONCE);
   expect(screen.getByTestId('pass-pop')).toBeTruthy(); // stays open: the check is what it answers with
-  expect(on()).toEqual([ALL, NEXT, ONCE]);
+  expect(on()).toEqual([NEXT, ONCE, ALL]);
+  for (const now of [/Stops for you once/, /then it turns off/]) expect(screen.getByText(now)).toBeTruthy();
   expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Hold next priority.*Pass everything.*turn ends: once/);
   expect(screen.getByText(/Holding before the turn ends, once/)).toBeTruthy();
   tap(ALWAYS);
   expect(g.snap.holdEnd).toEqual({ 0: 'always' });
   // Another choice from the list: the Hold next and the end of the turn stay.
   tap('Hold every priority');
-  expect(on()).toEqual([NEXT, 'Hold every priority', ALWAYS]);
+  expect(on()).toEqual([NEXT, ALWAYS, 'Hold every priority']);
   tap('Pass until something targets me');
-  expect(on()).toEqual(['Pass until something targets me', NEXT, ALWAYS]);
+  expect(on()).toEqual([NEXT, ALWAYS, 'Pass until something targets me']);
   tap(NEXT);
   tap(ALWAYS);
   expect(on()).toEqual(['Pass until something targets me']);
