@@ -3,7 +3,7 @@
  * where the card is drawn (its copy in the lane, not its empty place on the board), and what dies in the lane is shown where
  * it stood there, never over another card. With one side wide, with "Whole table", with the board as a list.
  */
-import { drawn } from '../../helpers/renders';
+import { drawn, seen } from '../../helpers/renders';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: ({ testID }: { testID?: string }) => require('react').createElement(require('react-native').View, { testID }) }));
 const mockTaps: Record<string, (iid: string) => void> = {};
@@ -218,8 +218,12 @@ it('the lane closed since: on their board again', async () => {
 it('the show costs the table nothing: no card of the lane or the boards is drawn again as it begins', async () => {
   const p = await fight();
   murder(p, 1, p.real(0, 'Bear 0'));
-  const all = await (async () => { let r!: Promise<void>; const n = drawn(() => { r = pass(1200) as Promise<void>; }); await r; return n; })();
-  expect(all.by.LightCard ?? 0).toBe(0);
+  // (Counted once the time has passed: `drawn` itself only sees what happens at once.)
+  drawn(() => {});
+  await pass(1200);
+  const all = seen();
+  expect(all.of('Act')).toBe(1);
+  expect(['LightCard', 'FieldCard', 'Mat', 'TableBoard'].map((n) => [n, all.of(n)])).toEqual([['LightCard', 0], ['FieldCard', 0], ['Mat', 0], ['TableBoard', 0]]);
 });
 
 it('the board a list: there is no lane to look in, and the show stays away', async () => {
