@@ -19,10 +19,11 @@ import { faceDownNamed, lastingIsSaid, lineForChange, saysWhatFollows } from './
 import { chanceSecret, choiceSecret, maskedValues, placeSecret } from './secret';
 import { TWINS } from './twin';
 import { byHand, freshMemory, type Check, type Memory, type Step, type Violation } from './types';
+import { wayOn } from './wayOn';
 import { readable } from './words';
 import { commanderHome, zones } from './zones';
 
-export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange];
+export const CHECKS: Check[] = [goesOn, wayOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange];
 export type { Check, Violation } from './types';
 
 export class Watch {

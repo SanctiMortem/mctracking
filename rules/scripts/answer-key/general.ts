@@ -11,6 +11,7 @@ import { apply } from '@/game/core';
 import { logTruth, noGhosts, nothingSilent, stepOf } from '../invariants/log';
 import { priority, rememberActor } from '../invariants/priority';
 import { byHand, freshMemory, type Check, type Memory } from '../invariants/types';
+import { afterByHand, wayOnFrom } from '../invariants/wayOn';
 import { readable } from '../invariants/words';
 import type { Stage } from '../audit/stage';
 import type { PlayedStep, Trace } from './trace';
@@ -22,6 +23,7 @@ export const GENERAL = {
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
   window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked; whoever passed after the damage with something to use is not stopped at end of combat for the same again when nothing has happened since',
   blocks: 'as the declare blockers step begins, an attacked player with an untapped creature that nothing keeps from blocking has been asked for their blocks, whatever was done with priority before',
+  way: 'no table is reached in which every answer to what is asked, or the pass of the player with priority, is refused: nor when, at each kind of question, a card is moved by hand that sets something off',
   lasting: 'a note about what a card leaves behind for a while (a delayed trigger, something given to a permanent or a player, a prevention) says until when, if it has an end',
 } as const;
 export type General = keyof typeof GENERAL;
@@ -227,9 +229,19 @@ export function lastingWrong(s: PlayedStep): string[] {
   return [...out];
 }
 
+/** 117.3, 117.5: a question or a priority that nobody can go on from (wayOn.ts); with a move by hand, once an item for each kind of question (`had`). */
+export function wayWrong(s: PlayedStep, had: Set<string>): string[] {
+  const p = snapshotOf(s.after)?.pending, kind = p ? `${p.kind} ${p.ask?.key ?? ''}` : 'priority', first = !had.has(kind);
+  // (Priority once: the next pass played shows that the one before it was accepted.)
+  if (!first && !p) return [];
+  had.add(kind);
+  const now = wayOnFrom(s.after, s.stage.behaviourOf);
+  return now && 'why' in now ? [now.why] : now && p && first ? afterByHand(s.after, s.stage.behaviourOf) : [];
+}
+
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], lasting: [] }, memories = new Map<Stage, Memory>(), gone = new Map<Stage, LetGo>(), blockers = new Map<Stage, Set<string>>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], way: [], lasting: [] }, memories = new Map<Stage, Memory>(), probed = new Map<Stage, Set<string>>(), gone = new Map<Stage, LetGo>(), blockers = new Map<Stage, Set<string>>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -255,6 +267,7 @@ export function generalOf(tr: Trace): GeneralResult {
     blockers.set(s.stage, asked);
     for (const w of blocksWrong(s, asked.has(`${s.before.turn}`))) bad.blocks.push(`${s.words}: ${w}`);
     if (s.events.some((e) => e.type === 'step' && e.step === 'declare_blockers')) asked.clear();
+    for (const w of wayWrong(s, probed.get(s.stage) ?? probed.set(s.stage, new Set()).get(s.stage)!)) bad.way.push(`${s.words}: ${w}`);
     for (const w of lastingWrong(s)) bad.lasting.push(`${s.words}: ${w}`);
     const letGo = letGoAfter(s, gone.get(s.stage) ?? new Map());
     gone.set(s.stage, letGo);

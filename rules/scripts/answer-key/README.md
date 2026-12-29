@@ -7,7 +7,7 @@ engine, on every change, with no judge. Numbers, open faults and what the key ca
 |---|---|
 | `trace.ts` | plays one item alone and returns every line with the table as it stood then, the questions, the refusals, the stack |
 | `checks.ts` | the vocabulary and the one evaluator |
-| `general.ts` | the seven facts every item has with nobody writing them: who is asked, what the log says changed, what the notes say, where a jump ends, whether combat's last moments were given, whether blocks were asked, whether a note says until when. Counted apart |
+| `general.ts` | the eight facts every item has with nobody writing them: who is asked, what the log says changed, what the notes say, where a jump ends, whether combat's last moments were given, whether blocks were asked, whether somebody could always go on (after a move by hand too), whether a note says until when. Counted apart |
 | `key.ts` | the key on disk (`rules/data/answer-key/round<N>.json`), a play held against it |
 | `show.ts` | an item for its author: `--blind` (plays, moments, questions, no results) or in full |
 | `draft.ts` | drafts into the key: checks their form, merges them with the auditors' words |

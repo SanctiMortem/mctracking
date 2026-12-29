@@ -110,7 +110,7 @@ describe.each([['against the computer', true], ['at a table', false]])('the ques
     expect((g.question as { among: string[] }).among).toContain(bear);
   });
 
-  it.each([['sacrificed', { how: 'sacrifice' as const }], ['moved to the graveyard', {}]])('the face-down creature %s by hand: it comes back first, then blocks are asked with it', (_w, extra) => {
+  it.each([['sacrificed', { sacrifice: true as const }], ['moved to the graveyard', {}]])('the face-down creature %s by hand: it comes back first, then blocks are asked with it', (_w, extra) => {
     const { g, bear, pass } = open();
     g.manual(1, [{ type: 'move', seat: 1, iids: [bear], to: 'graveyard', ...extra }]);
     for (let i = 0; i < 8 && g.snap.stack.items.length; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
@@ -119,6 +119,17 @@ describe.each([['against the computer', true], ['at a table', false]])('the ques
     expect((g.question as { among: string[] }).among).toContain(bear);
     g.answer([bear]);
     expect(g.t.players[1].life).toBe(40);
+  });
+
+  it('sacrificed by hand, then undone: it is back, and offered again', () => {
+    const { g, bear } = open();
+    const before = JSON.stringify([g.question, g.t.players[1].zones.battlefield, g.t.cards[bear]]);
+    g.manual(1, [{ type: 'move', seat: 1, iids: [bear], to: 'graveyard', sacrifice: true }]);
+    expect(g.t.players[1].zones.battlefield).not.toContain(bear);
+    expect([...g.engine.handle(1, { kind: 'undo' }).messages.values()].some((m) => m.t === 'reject')).toBe(false);
+    expect(JSON.stringify([g.question, g.t.players[1].zones.battlefield, g.t.cards[bear]])).toBe(before);
+    g.answer([bear]);
+    expect(g.t.step).not.toBe('declare_attackers');
   });
 
   it('a creature that just leaves by hand: asked again without it', () => {
