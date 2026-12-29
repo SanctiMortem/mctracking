@@ -22,9 +22,9 @@ export function useFoot(lift: Lift | undefined, from = 0) {
   return useAnimatedStyle(() => ({ bottom: from + (lift ? lift.value : 0) }), [lift, from]);
 }
 
-/** The line's own way in and out, from under the edge. `there`: it takes the place of words that stood there, so it is up at once. */
-export function useSlide(up: boolean, height: number, there = false) {
-  const at = useSharedValue(there && up ? 1 : 0);
+/** The line's own way in and out, from under the edge. */
+export function useSlide(up: boolean, height: number) {
+  const at = useSharedValue(0);
   useEffect(() => { at.value = withTiming(up ? 1 : 0, { duration: LINE_MOVE_MS }); }, [up, at]);
   return useAnimatedStyle(() => ({ transform: [{ translateY: (1 - at.value) * height }] }), [height]);
 }

@@ -1,0 +1,152 @@
+[
+ {
+  "id": "R12-005",
+  "verdict": "right",
+  "rule": "601.2f, 603.3b, 701.27a, 704.5g",
+  "why": "Four creatures bring the cost to five and the tapped Visionary counts; the play trigger resolves first (its ruling says so), so the 4/3 back face is what dies with the other three. Life 38/40 and both graveyards are correct, front face up."
+ },
+ {
+  "id": "R12-010",
+  "verdict": "right",
+  "rule": "118.7, 202.3, 603.2",
+  "why": "Medallion lowers only generic mana. Eidolon misses its own casting, sees Char at mana value 3 and ignores Recording at 4 (rulings on both Medallion and Eidolon). 40, 38, 36 for You and 36 for Opp add up; seven Mountains spent."
+ },
+ {
+  "id": "R12-015",
+  "verdict": "right",
+  "rule": "700.2h, 608.2c, 702.88a",
+  "why": "Five mana for both modes, search then draw in printed order, You at 37. Rebound is given before Brainstorm resolves, it is exiled, offered in the next upkeep as an option, and the second time it goes to the graveyard; four cards in hand.",
+  "words": "The search log says the card was put 'into their library' and then shuffled, which hides that it ended on top. The put-back log names the two cards; it should be checked that only their owner sees those names."
+ },
+ {
+  "id": "R12-020",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Deflecting Swat on a spell with two targets lets only one of them be changed: the other instance of the target is never asked about",
+  "rule": "115.7d, 608.2n, 608.2b",
+  "why": "Choosing new targets lets the player change any number of the targets, and Return the Favor has two separate ones. Opp was asked only once and only the change-target mode moved to Swat; the copy mode's target was never offered, although Swat was still an instant spell on the stack and legal there too. So Favor resolved, copied the Bolt, and You ended at 34 instead of 37. The refusal of Cara's free casting and the note for the underpaid one are fine.",
+  "words": "The single question doesn't say which of the two modes' targets it is about; afterwards the stack line shows the new target as 's3' instead of a name."
+ },
+ {
+  "id": "R12-025",
+  "verdict": "right",
+  "rule": "603.2, 118.9, 115.7d",
+  "why": "Gatekeeper skips its own casting, hits Opp for the Bolt and You for Swat; Daredevil answers the latter with 2 to Opp; the Bolt is turned to Opp. 33 and 38 are correct. Only one card could be exiled and only one opponent targeted, so no question was needed."
+ },
+ {
+  "id": "R12-030",
+  "verdict": "right",
+  "rule": "603.2, 603.3c, 702.9b, 508.1a",
+  "why": "One trigger per turn at the second card, put on the stack after the drawing spell is finished, mode and target asked of its controller. The block and the tapped attacker are refused; 38 and 37 are correct."
+ },
+ {
+  "id": "R12-035",
+  "verdict": "right",
+  "rule": "702.30a, 608.2h, 608.2d",
+  "why": "Target chosen on stacking, number on resolution; 5 to each, Dragon dies. Echo reads the life total on resolution (the Hellion ruling), so {1} after the Bolt; no trigger in the following upkeep.",
+  "words": "The echo question runs its parts together ('If not: sacrifice this costs {1}'). Damage to a creature has no log line."
+ },
+ {
+  "id": "R12-040",
+  "verdict": "right",
+  "rule": "614.1c, 603.2, 700.2",
+  "why": "The number is chosen on entering, the Bolt gives a card before it resolves, Uhura survives with 3 damage. Sensors' first card is the second of the turn: one Graviton trigger, none for the draw step. In turn C the used mode is greyed and refused; two red 1/1 Officers.",
+  "words": "The Bolt's 3 damage to the creature has no log line."
+ },
+ {
+  "id": "R12-045",
+  "verdict": "right",
+  "rule": "603.2e, 509.1h, 120.7, 510.2",
+  "why": "Path's own trigger resolves above its ability (its ruling), each attacker takes 2, the blocks trade places and both attackers stay blocked. The seventh counter gives 20 to You and Daredevil 20 to Opp before the Bolt. 18 and 15, the three deaths and the land play are correct."
+ },
+ {
+  "id": "R12-050",
+  "verdict": "right",
+  "rule": "707.10, 603.3b, 614.1a, 616.1",
+  "why": "Order of the two triggers was asked, the copy kept X=1 and added no counter. Each Earthquake deals 1 to You and Daredevil's answer is doubled only for his own damage. 38, 36, 36 and 2 damage on Daredevil are correct.",
+  "words": "The target question names 1 damage though 2 will be dealt after doubling. 'The next time You casts' is bad grammar."
+ },
+ {
+  "id": "R12-055",
+  "verdict": "right",
+  "rule": "614.12a, 707.9b, 603.3b, 608.2d, 302.6",
+  "why": "Only own creatures are offered for the copy; the copy has all types and the landfall ability. Three triggers with order, mode and target each; tap or untap decided on resolution. Mimic can't attack, tapped Dragon can't block, Dani at 37.",
+  "words": "The two mode questions for the original and the copy read exactly alike, and the refusal of the Mimic's attack uses the copied name, so it can be read as speaking of the original. Retreat's question on resolution doesn't name the target."
+ },
+ {
+  "id": "R12-060",
+  "verdict": "right",
+  "rule": "119.7, 603.7a, 113.7a, 603.2b",
+  "why": "Vortex 1 to You, lifelink gains nothing after its last ability, the Orb trigger resolves with the Orb gone and brings the Dragon back at this end step (Orb ruling). Paid spells trigger nothing. 39, 34, 40, 40 are correct.",
+  "words": "'You's life total' is bad grammar."
+ },
+ {
+  "id": "R12-065",
+  "verdict": "right",
+  "rule": "602.2b, 608.2c, 502.3, 122.1",
+  "why": "Bombs: draw, counter, damage equal to counters, change of control, both times; the counter stays. The Armor's 6/6 hits for 6, the Ox stays tapped in the untap step, one energy is paid, untap and trample counter. 38 and 33, one energy left.",
+  "words": "'You now controls' is bad grammar."
+ },
+ {
+  "id": "R12-070",
+  "verdict": "right",
+  "rule": "614.12a, 603.3b, 400.7, 607.2d",
+  "why": "A card for each casting at mana value 4 while the spell is still on the stack; the Believe or Doubt choice comes only on entering and is made anew the second time. The Doubt trigger may return its own source; no end step trigger with Believe.",
+  "words": "The choice on entering shows only the two names, not what each does."
+ },
+ {
+  "id": "R12-075",
+  "verdict": "right",
+  "rule": "601.2c, 608.2n, 202.3, 603.10a",
+  "why": "Both early tries are refused with three cards in the graveyard; with the Whisper there it is four and the target is legal. The Investigators see their own death and make one 2/2 black Horror enchantment creature token.",
+  "words": "The choice on entering shows only the two names."
+ },
+ {
+  "id": "R12-080",
+  "verdict": "right",
+  "rule": "614.1a, 614.5, 120.7",
+  "why": "Char's two parts are doubled one by one (Furnace ruling: the source stays the original one): 8 and 4. Daredevil triggers once for the 4 dealt and his 4 is doubled as a new event. 36 and 24 are correct."
+ },
+ {
+  "id": "R12-085",
+  "verdict": "right",
+  "rule": "608.2g, 118.9, 603.3d, 614.1a",
+  "why": "Scorn is cast during the resolution without mana (Gearhulk ruling), mode and target asked then, Graviton dies and Scorn is exiled. Doubt offers the two nonland permanents and draws a card. The second Gearhulk finds no instant and its trigger is removed with a note.",
+  "words": "The choice on entering shows only the two names."
+ },
+ {
+  "id": "R12-090",
+  "verdict": "right",
+  "rule": "616.1c, 614.12a, 603.10a, 608.2b, 113.7a",
+  "why": "Surveil shows the card to its owner only. The copy makes its own choice (Image ruling on 'as enters' abilities), is sacrificed before the Bolt, which then does nothing; only the original makes a Horror. Doubt still resolves, the land is refused, Investigators and Counterspell in hand.",
+  "words": "Permanent and copy both stand on the stack as Phenomenon Investigators, so the sacrifice and the Doubt trigger can't be told apart by name."
+ },
+ {
+  "id": "R12-095",
+  "verdict": "right",
+  "rule": "702.196a, 702.196b, 509.1b, 514.2",
+  "why": "The card can be cast from the graveyard for its mana cost plus a returned creature. With Scotty alone the casting is refused; Lab Bear is returned as a cost and the spell is exiled after resolving (Scotty ruling). 4/3, block refused, Opp 36, 2/3 again next turn.",
+  "words": "The label for that cost reads 'return to hand (Scotty, Miracle Worker)': meant as the source, it looks as if Scotty were the creature returned, and nothing says beforehand that Lab Bear will be taken.",
+  "unsure": true
+ },
+ {
+  "id": "R12-100",
+  "verdict": "right",
+  "rule": "701.62a, 708.2, 702.2c, 702.19b, 702.15f",
+  "why": "Choice between the two cards given only to their owner; the public log says 'a face-down card'. The sacrificed card makes no tokens and lies open in the graveyard. 6/6 with the three keywords, 1 and 5 assigned, one gain of 6: 46 and 35.",
+  "words": "The log never says that the sacrificed face-down creature was Wurmcoil Engine; one has to look in the graveyard."
+ },
+ {
+  "id": "R12-105",
+  "verdict": "right",
+  "rule": "613.4b, 613.4c, 613.7, 514.2",
+  "why": "Base 1/1 plus two counters is 3/3, the later effect makes it 6/7. The free Theory is exiled, Gearhulk blocks at once and dies to 6; the Ox survives 5 damage and is 5/5 after cleanup."
+ },
+ {
+  "id": "R12-110",
+  "verdict": "right",
+  "rule": "603.12, 702.30a, 702.15b, 704.3",
+  "why": "Hellion's 3 to each, no life gained from the later Collar. Elektra's target is asked only after her 2 to You. Echo costs {3} (Hellion ruling), combat gains 6 and both creatures die together: You 9, Opp 40, Collar unattached.",
+  "words": "The echo question runs its parts together."
+ }
+]

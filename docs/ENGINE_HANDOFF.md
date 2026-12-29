@@ -36,6 +36,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 - AI-vs-AI sim on the real app decks: `npx tsx rules/scripts/ai-sim.ts --games 62 --turns 40` (`--seed`, `--decks "A,B"`, `TRACE=1`). Needs `rules/data/generated` (app-decks.json + oracle bulk; gitignored, symlink it from the main checkout).
 - A game someone sent ("Game log for debugging"): `npx tsx rules/scripts/replay-solo-log.ts <file> --list` (see "Solo game logs" at the end).
 - Table smoke: `table-server/scripts/rules-smoke.cts` (see ship step 2).
+- **All gates at once: `bash rules/scripts/gates.sh <folder for the outputs> [types replay jest key phones games seams library smoke]`.** Each ends with one line that says how much it looked at ("GATE jest: ok, 2412 tests passed"), and one that looked at nothing fails. Quote those lines in a hand-over, with their numbers. `GATES_IN=<worktree>` runs them on another worktree.
 - Judge-sim and bench data exports are gitignored; borrow from `.claude/worktrees/judge-sim-6e496f/rules/data/generated` and `.claude/worktrees/relaxed-lewin-7e7ba5` if missing.
 
 ## Ship checklist (every finished batch)

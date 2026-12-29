@@ -1,11 +1,11 @@
 /** The general facts of the answer key (rules/scripts/answer-key/general.ts) say so when something is wrong: each is shown a play that was tampered with. */
 import type { TableEvent } from '../../../game/types';
-import { askedWrong, generalOf, jumpWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
+import { askedWrong, generalOf, jumpWrong, lastingWrong, noteWrong, windowWrong } from '../../../rules/scripts/answer-key/general';
 import { playItem, type Trace } from '../../../rules/scripts/answer-key/trace';
 import { snapshotOf } from '../../../rules/engine/live';
 
 jest.setTimeout(60000);
-const nothing = { asked: [], log: [], notes: [], jump: [], window: [] };
+const nothing = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] };
 const good = (id: string): Trace => { const t = playItem(id); expect(generalOf(t).bad).toEqual(nothing); return t; };
 const noted = (t: Trace, re: RegExp) => { const s = t.steps.find((x) => snapshotOf(x.after)?.recent?.some((n) => re.test(n)))!; return { s, note: snapshotOf(s.after)!.recent!.find((n) => re.test(n))! }; };
 
@@ -50,4 +50,14 @@ it('a moment after combat damage that came and went though somebody had a use fo
   const on = { ...s, events: [...s.events, { type: 'step', seat: 0, step: 'end_of_combat' }, { type: 'step', seat: 0, step: 'main2' }] } as never;
   expect(windowWrong(on).join()).toMatch(/Reconnaissance in combat_damage.*Reconnaissance in end_of_combat/);
   expect(windowWrong({ ...(on as typeof s), action: { kind: 'advance', seat: 0, until: 'next_turn' } })).toEqual([]);
+});
+
+it('a note about something that ends, without its end', () => {
+  const { s, note } = noted(good('R12-039'), /copy it/);
+  expect(note).toMatch(/^Cursed Recording: the next time you cast an instant or sorcery spell this turn, copy it/);
+  expect(lastingWrong(s)).toEqual([]);
+  // (What it said until 28 December 2026.)
+  const rules = s.after.rules as unknown as { state: Record<string, unknown> } & Record<string, unknown>;
+  const shorter = (o: unknown): unknown => JSON.parse(JSON.stringify(o).split(' this turn, copy it').join(', copy it'));
+  expect(lastingWrong({ ...s, after: { ...s.after, rules: shorter(rules) } } as never).join()).toMatch(/delayed trigger of Cursed Recording ends \(end of turn\)/);
 });

@@ -1,0 +1,34 @@
+[
+ {
+  "id": "R12-039",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "Ruled misleading text by the lead (docs/seams-disputes.md, D-31). The first judge says right with a remark, the second misleading text, unsure."
+ },
+ {
+  "id": "R12-082",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "Ruled misleading text by the lead (docs/seams-disputes.md, D-31). Both judges say right, the first with the same remark; the note is the same as R12-039's."
+ },
+ {
+  "id": "R12-050",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "By the lead's ruling on D-31 the same note is the same fault wherever it appears. Neither judge named it; the sixth general fact found it on the measured engine."
+ },
+ {
+  "id": "R12-112",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note about the copy to come leaves out that it lasts only this turn",
+  "rule": "603.7b",
+  "why": "By the lead's ruling on D-31 the same note is the same fault wherever it appears. Neither judge named it; the sixth general fact found it on the measured engine."
+ }
+]

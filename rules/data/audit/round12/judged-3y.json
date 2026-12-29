@@ -1,0 +1,143 @@
+[
+ {
+  "id": "R12-113",
+  "verdict": "right",
+  "rule": "605.3b, 608.2h, 611.2c, 510.3a, 514.2",
+  "why": "The first bonus went to the creature wearing the Jitte on resolution and stayed there after the move, as the ruling on moving it says; the second went to the Ox. 4 to Opp (36), You 39 from the Talisman, one trigger for two counters, bonuses and damage gone after the turn.",
+  "words": "The Talisman's point of damage is logged only as a life loss, without naming the source."
+ },
+ {
+  "id": "R12-118",
+  "verdict": "right",
+  "rule": "613.4b, 613.7, 509.1b, 510.1b, 514.2",
+  "why": "The latest base power and toughness effect won each time: 3/2, 1/1, 3/2. The block was refused, it stayed the same attacker, 3 damage put Opp at 37, and afterwards it is a tapped noncreature land."
+ },
+ {
+  "id": "R12-123",
+  "verdict": "right",
+  "rule": "603.3b, 700.2b, 510.4, 608.2g",
+  "why": "The land's ability triggered nothing; Brainstorm did. First step 2 damage, second 2 and 3: Opp 33. The end step trigger let You pick the opponent, offered the free cast during resolution as the ruling requires, and the used mode was closed for the second trigger. The card was drawn before Sol Ring entered.",
+  "words": "The phone line at the free cast first lists only Swamp as revealed, while the next line names both cards."
+ },
+ {
+  "id": "R12-128",
+  "verdict": "right",
+  "rule": "603.3b, 603.3c, 506.4, 509.1h, 510.1c, 701.27",
+  "why": "Both triggers, mode, target and order were given to You. With its blocker gone the attacker stayed blocked and dealt nothing, so no Jitte trigger. The Incubator got one counter and turned into a 1/1 artifact creature."
+ },
+ {
+  "id": "R12-133",
+  "verdict": "right",
+  "rule": "702.19b, 510.2, 702.15b, 704.3, 704.5a, 104.2a",
+  "why": "Too little damage on the blocker was refused and 4/2 accepted. All damage was simultaneous: You 46, Opp -2. The Angel died in the first check and Opp lost in the repeat, in line with the ruling that the Angel only protects while controlled.",
+  "words": "'You wins the game' is clumsy; the table's own game-over field remains empty though the note announces the win."
+ },
+ {
+  "id": "R12-138",
+  "verdict": "right",
+  "rule": "510.4, 608.2c, 603.3, 510.1c, 601.3",
+  "why": "First-strike damage, then priority; the spell finished, draw included, before the trigger exiled the next card. No damage in the second step. The Bolt was cast from exile for its normal cost: You 37, Opp 37.",
+  "words": "The permission note says 'their next turn' where the player addressed is You. The Cannonade target question leaves out the 3 damage to the caster."
+ },
+ {
+  "id": "R12-143",
+  "verdict": "right",
+  "rule": "603.2, 603.3c, 700.17, 702.111b, 702.9b",
+  "why": "Only the second draw of the turn triggered, and the mode was asked after the spell's instructions were done. The dilemma trigger resolved first (38 and 42). Every block was refused for a true reason; 3 damage put Opp at 35."
+ },
+ {
+  "id": "R12-148",
+  "verdict": "right",
+  "rule": "614.12, 603.6a, 700.17, 603.3b, 702.111b",
+  "why": "The Sanctuary entered untapped and its trigger was no draw. One trigger for the second draw; both mode choices drained first, 38/42 and then 36/44. The lone Bear couldn't block, and Opp ended at 33."
+ },
+ {
+  "id": "R12-153",
+  "verdict": "right",
+  "rule": "105.2, 700.2a, 701.6a, 113.7a, 608.2h",
+  "why": "The blue-black spell was targetable, the other mode was closed, and the new Island paid for Negate. Negate, then Tyrant's Scorn, then the trigger of the dead creature for 2: Opp 38, You 40."
+ },
+ {
+  "id": "R12-158",
+  "verdict": "right",
+  "rule": "115.7a, 601.2f, 608.2d, 113.7a, 120.3a",
+  "why": "The additional cost was asked and paid, three mana in all. The trigger counts as having one target, and the new one was chosen on resolution by the caster, as the ruling says. You 43, then 36; Opp 40.",
+  "words": "The Pizza's target question leaves out the 3 damage to its controller, which happens whatever the target is."
+ },
+ {
+  "id": "R12-163",
+  "verdict": "right",
+  "rule": "614.12, 603.3b, 601.2c, 700.2a, 701.6a",
+  "why": "The recovered card was drawn in time and used on Counterspell. Each controller's own graveyard was counted, so the destroy mode was closed. The second magecraft draw came before resolution, Ponder resolved with its order and shuffle choices, and You ended with two Islands."
+ },
+ {
+  "id": "R12-168",
+  "verdict": "right",
+  "rule": "118.8, 119.4, 115.7a, 301.5d, 502.3, 608.2d",
+  "why": "5 life was paid on casting (35). Only Cara's other creature was offered as new target, on resolution and to the caster. The Elf became 4/4, stayed tapped in the untap step, and for one energy untapped and gained menace, with one energy left."
+ },
+ {
+  "id": "R12-173",
+  "verdict": "right",
+  "rule": "704.5f, 113.7a, 608.2h, 107.1a, 702.15c",
+  "why": "The Germ died when the Equipment left. The ability resolved without its source, using current life totals: 20 and 18. Last known lifelink gave 38: You 58, Opp 19. Batterskull returned to hand.",
+  "words": "The one damage event is logged as two separate life gains; nothing here depended on it."
+ },
+ {
+  "id": "R12-178",
+  "verdict": "right",
+  "rule": "118.9, 202.3, 603.3b, 602.5, 602.2b",
+  "why": "Refused with five artifacts and legal with the 4/4 token as the sixth. The enchantment was exiled as a cost, and losing an artifact afterwards changed nothing, as the ruling says. Both cards returned to hand.",
+  "words": "The free way of casting appears as 'other' in the log."
+ },
+ {
+  "id": "R12-183",
+  "verdict": "right",
+  "rule": "700.2b, 608.2c, 608.2h, 707.2, 608.2b",
+  "why": "Modes were chosen as the trigger went on the stack; You 37. The same creature was allowed for both modes and was copied from its last existence without the counter, as the ruling says. The token saw the draw and became 2/2; Swords had no legal target."
+ },
+ {
+  "id": "R12-188",
+  "verdict": "expected_wrong",
+  "rule": "702.15b, 120.3f",
+  "why": "The expected final 38 for You forgets that the Orb gave the creature lifelink when its trigger dealt 2 to Opp on Abrade: You went to 42 and the later 2 from Your own Mountain leaves 40. The engine has that. The rest matches: return at Opp's end step, a new exile choice, only the new card counting, no trigger on the Bolt, Opp 35.",
+  "fault": "expectation leaves out the lifelink gain of 2"
+ },
+ {
+  "id": "R12-193",
+  "verdict": "right",
+  "rule": "107.1a, 701.10g, 704.5a, 704.3, 101.2",
+  "why": "Halves were rounded down first and then doubled: 40, 36, 40 and 22. Cara and Dani lost together, Opp survived at 1, and You at 0 kept playing because of the Angel, as its ruling says."
+ },
+ {
+  "id": "R12-198",
+  "verdict": "right",
+  "rule": "603.4, 903.4, 700.2b, 702.26a, 702.26b, 608.2b",
+  "why": "Cara's own spell didn't trigger; Your Counterspell and Opp's Swords, both cast on Cara's turn, did, with the mode asked of You. The Signet offered only blue and black. Phased out, the target was illegal and no life was gained; it came back before untapping, 4/4 with its counter."
+ },
+ {
+  "id": "R12-203",
+  "verdict": "right",
+  "rule": "608.2h, 903.8, 106.4, 702.3b, 603.2, 500.5",
+  "why": "Nine opposing tapped lands gave nine red; five paid for the commander with one tax step and four remained. The defender's ability hit all four players, and the damage to You triggered once: 39, 39, 38, 39. The unspent mana vanished with the phase."
+ },
+ {
+  "id": "R12-208",
+  "verdict": "right",
+  "rule": "614.12, 700.2b, 707.2, 613.1a, 613.1f, 514.2",
+  "why": "3 lifelink damage: 37 and 43. As a copy it kept both counters and, until the turn ended, the two granted keywords, but lost its own abilities, as the ruling says. Next turn it was still a 5/5 copy without keywords.",
+  "words": "The refused block names only flying, not that the attacker can't be blocked at all; the reason given is true."
+ },
+ {
+  "id": "R12-213",
+  "verdict": "right",
+  "rule": "702.8a, 608.2g, 118.9, 603.3b, 506.4, 614.1a, 302.6",
+  "why": "The flash creature didn't trigger The Vision; the free spell, cast while the trigger resolved as the ruling requires, did. The card was drawn first, the Dragon exiled, the spell exiled instead of going to the graveyard. The new creature blocked, killed the Ox and survived."
+ },
+ {
+  "id": "R12-218",
+  "verdict": "right",
+  "rule": "603.6a, 122.1h, 608.2b, 400.7, 122.2",
+  "why": "The Spacecraft without counters was never offered as a creature. The creature came back with a finality counter, which didn't stop the return to hand; the other spell had no legal target. Recast for its normal cost, it had no counter."
+ }
+]

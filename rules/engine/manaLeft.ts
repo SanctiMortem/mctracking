@@ -5,6 +5,18 @@
  */
 import { costTotal, MANA_KEYS, payFromPool, payLots, poolTotal, type CostParts, type ManaKey, type SnowPool } from './mana';
 
+/** The mana there is to pay with, by kind, and each way to pay as how many of each kind it spends (in the order of `have`). */
+export interface SpendAsk { have: [ManaKey, number][]; ways: number[][] }
+
+/** The pools a payment may leave, told as what is spent. */
+export function spendAsk(pool: SnowPool, left: SnowPool[]): SpendAsk {
+  const have = MANA_KEYS.filter((k) => (pool[k] ?? 0) > 0).map((k): [ManaKey, number] => [k, pool[k]!]);
+  return { have, ways: left.map((p) => have.map(([k, n]) => n - (p[k] ?? 0))) };
+}
+
+/** Which way these symbols are ("W", "W", "G"); -1: none of them. */
+export const wayOf = (s: SpendAsk, spent: readonly unknown[]): number => s.ways.findIndex((w) => w.reduce((a, b) => a + b, 0) === spent.length && s.have.every(([k], i) => spent.filter((x) => x === k).length === w[i]));
+
 /** More ways to spend than this aren't laid out: the pool pays in its usual order (colourless first, "any" last). */
 const MOST = 1500;
 

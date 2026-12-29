@@ -3180,3 +3180,20 @@ Read one by one (27 December): where "the table came out different" it is the wo
 - two-5038 (Marisi v Galadriel): 2 differences; the computer plays on from line 97
   - turn 9, declare_blockers, line 96 (pass, seat 0): the table came out different; back on course at line 104
   - turn 10, declare_blockers, line 118 (pass, seat 1): the table came out different; back on course at line 127
+
+## 2026-12-28: a player called "You" is spoken to as one: "you cast", "your next turn" (rules/stack/secondPerson.ts); words only
+
+- interactionsOpen-4 (interactionsOpen: J-22: instructions followed one after another are separate events for "one or more" (603.2c, 608.2c) Cracked Earth Technique on one land twice: two events): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 11 (pass, seat 1): something out of sight came out different: rules.notes; back on course at line 11
+- judgesTriggers-1 (judgesTriggers: keywords-04: a spell targeting a ward creature with both its targets makes one ward trigger): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): the table came out different; back on course at line 5
+- judgesTriggers-2 (judgesTriggers: keywords-04: two different ward creatures targeted by one spell make a ward trigger each): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): something out of sight came out different: rules.private.1.question.items.0.label, rules.private.1.question.items.1.label, rules.waiting.items.0.text; back on course at line 5
+- judgesTriggers-3 (judgesTriggers: triggers-01: Gitrog and Turntimber Sower leaving with the land do not trigger): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 12 (pass, seat 1): something out of sight came out different: rules.notes; back on course at line 12
+- judgesTriggers-17 (judgesTriggers: triggers-03: the token made before the delayed trigger existed does not trigger it): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 10 (pass, seat 1): something out of sight came out different: rules.notes; back on course at line 10
+- judgesPay-27 (judgesPay: pay-03 (open-03): ward and "counter it unless its controller pays" pay-03-b: a face-down disguise creature, ward given by another permanent, ward on its controller's turn): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 15 (answer, seat 0): the table came out different; back on course at line 18
+- liveEffects3-11 (liveEffects3: copies and prevention from permanents "as this enters, you may have it become a copy of a creature until end of turn, except it has haste": then it is itself again): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 4 (pass, seat 0): the table came out different; back on course at line 6

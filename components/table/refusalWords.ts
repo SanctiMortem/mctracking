@@ -204,7 +204,7 @@ export function changedWords(note: string): string | null {
   if (barred) return tw(barred[4] ? 'sp.countersNotMoved' : 'sp.countersNotPut', { name: barred[1], what: barred[2], src: barred[3], from: barred[4] ?? '' });
   const none = /^(.+) can't get (.+) counters \((.+)\)$/.exec(note);
   if (none) return tw('sp.countersNotGot', { name: none[1] === 'the goldfish' ? tw('sp.goldfish') : none[1], what: none[2], src: none[3] });
-  const skip = /^(.+) skips this (upkeep step|draw step|untap step|combat phase|turn)$/.exec(note);
+  const skip = /^(.+) skips? this (upkeep step|draw step|untap step|combat phase|turn)$/.exec(note);
   return skip ? tw('sp.skipsThis', { name: skip[1], what: tw(`sp.step.${skip[2]}`) }) : null;
 }
 

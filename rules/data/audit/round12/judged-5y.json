@@ -1,0 +1,150 @@
+[
+ {
+  "id": "R12-115",
+  "verdict": "right",
+  "rule": "613.1a, 707.2, 514.2, 700.2b",
+  "why": "2 unblocked damage, three modes offered, the copy keeps the one-turn bonus (4/2) and is 3/2 and blockable next turn; both landfall triggers got their own mode and target. The rulings that a copy loses its old abilities and takes only printed values are followed.",
+  "words": "The log line 'Untapped Elven Raft-Steerer' doesn't say which of the two so named it was."
+ },
+ {
+  "id": "R12-120",
+  "verdict": "right",
+  "rule": "614.1a, 603.4, 608.2h",
+  "why": "4 to each player from Ian, 4 more in combat, then 8 and 5 undoubled from the sorcery: 28 and 27. Only the worthy creature was offered for the equip.",
+  "words": "The attack question and the 'may' speak of 2 damage while 4 will be dealt; it is the amount before the doubling, which the table shows."
+ },
+ {
+  "id": "R12-125",
+  "verdict": "right",
+  "rule": "502.3, 702.19b, 510.4, 611.2a",
+  "why": "First strike kills both blockers before they deal damage, 3 tramples over, one energy is paid and one left, the exiled land is played as the land drop a turn later. Life 38 and 33.",
+  "words": "'until the end of their next turn' says 'their' of You."
+ },
+ {
+  "id": "R12-130",
+  "verdict": "right",
+  "rule": "702.184a, 302.6, 122.1h, 702.9b",
+  "why": "Station with a creature cast this turn gives ten counters, the Spacecraft attacks and can't be blocked by the Ox, the reanimated creature is exiled by its finality counter. As the rulings say, only how long the Spacecraft was controlled matters."
+ },
+ {
+  "id": "R12-135",
+  "verdict": "right",
+  "rule": "700.2b, 613.1a, 514.2",
+  "why": "The used mode is shown as off, the copy keeps counters and flying (5/5) and loses flying at cleanup; it is blocked in the last turn and no mode is asked. The rulings on the lost abilities agree."
+ },
+ {
+  "id": "R12-140",
+  "verdict": "right",
+  "rule": "702.136a, 101.2, 702.15b",
+  "why": "Riot asked once on entering without the stack; the counterspell could be cast and aimed but did nothing and went to the graveyard; 5 lifelink damage: 45, 35, 40. Matches the ruling about targeting spells that can't be countered."
+ },
+ {
+  "id": "R12-145",
+  "verdict": "right",
+  "rule": "704.5a, 101.2, 122.1b, 702.19b, 702.15b",
+  "why": "At -1 the player stays in; the ability's target is chosen and the card exiled as cost; an 11/8 deals 5 and 6, gains 11 to 10 life, survives and stays untapped."
+ },
+ {
+  "id": "R12-150",
+  "verdict": "right",
+  "rule": "700.2d, 603.3b, 701.53a, 302.6, 502.3",
+  "why": "Both modes with three targets for the printed cost, the token comes first with three counters, the sorcery is countered, the tapped attacker refused, the transformed token hits for 3 while the tapped creatures can't block."
+ },
+ {
+  "id": "R12-155",
+  "verdict": "right",
+  "rule": "602.5d, 608.2b, 608.2d, 602.2b",
+  "why": "Activation refused with the trigger on the stack; number chosen on resolution, 5 to player and creature; the card was exiled as cost and the ability fizzled when its only target was destroyed. No echo trigger later.",
+  "words": "The number question says 'target creature' without naming the chosen Dragon."
+ },
+ {
+  "id": "R12-160",
+  "verdict": "by_hand",
+  "fault": "a colourless cost cast with red mana is let through with a 'pay it by hand' note",
+  "rule": "107.4c, 118.3a, 700.2a, 105.2",
+  "why": "The real line is right: multicolored spell countered, creature dies, 37 life, the last cast refused for want of a target. But in the try with only a Mountain the engine let the colourless cost through and left the payment to the players with a note.",
+  "words": "The pay sheet knew that no payment could be found."
+ },
+ {
+  "id": "R12-165",
+  "verdict": "right",
+  "rule": "202.2, 105.2, 115.1, 734.1",
+  "why": "The four-card graveyard makes the counter legal; a blue-black spell counts as blue; the red spell and the colourless Island are refused as targets and the mana comes back; the artifact enters without a counter and the blue creature is destroyed.",
+  "words": "A cast that is taken back first logs as cast."
+ },
+ {
+  "id": "R12-170",
+  "verdict": "right",
+  "rule": "603.3a, 700.2a, 113.7a",
+  "why": "The untargeted trigger can't be chosen for the change-target mode; the artifact is destroyed first and its trigger still deals 2 to the land's controller; the later Island does nothing. Agrees with the ruling on who controls the land at resolution.",
+  "words": "The opponent's land play logs as 'Island → battlefield' instead of 'Played'."
+ },
+ {
+  "id": "R12-175",
+  "verdict": "right",
+  "rule": "122.1h, 400.7, 608.2b, 122.2",
+  "why": "The trigger works although the Spacecraft is no creature; returning to hand isn't replaced by exile; the first burn spell fizzles; the recast creature has no counter and goes to the graveyard."
+ },
+ {
+  "id": "R12-180",
+  "verdict": "right",
+  "rule": "702.92a, 702.6c, 704.5f, 608.2b",
+  "why": "The Germ lives as a 4/4, equip worthy is refused for want of a legal target, 4 lifelink damage without tapping, the Equipment returned in response, the Germ dies and the removal spell fizzles.",
+  "words": "'an artifact an opponent controls' for one you don't control: the same thing with two players."
+ },
+ {
+  "id": "R12-185",
+  "verdict": "right",
+  "rule": "601.2f, 603.2c, 608.2h, 113.7a",
+  "why": "Cost reduced by four creatures to five mana; four triggers of the enchantment's controller, 13 each to the creatures' last controllers: 27, 27, 40, 14. The Equipment stays unattached.",
+  "words": "In the order question three triggers carry the creature's name and the Germ's carries none; it can only be told by elimination.",
+  "unsure": true
+ },
+ {
+  "id": "R12-190",
+  "verdict": "right",
+  "rule": "614.1d, 603.3c, 701.6a, 400.7, 121.1",
+  "why": "Both lands enter untapped and trigger; the flash creature counters the first trigger, dies to the burn spell, is put on top of the library and is the next card drawn."
+ },
+ {
+  "id": "R12-195",
+  "verdict": "right",
+  "rule": "603.2, 603.4, 118.3, 702.26b, 702.26d, 502.1",
+  "why": "Each spell triggers exactly the right permanents; the players who could pay were tapped out; the creature is phased out before the burn spell resolves and returns with its counter before untapping; two cards drawn, no draw for the opponent.",
+  "words": "The 'draw 1 card?' question doesn't say that the payment was not made; the note afterwards does."
+ },
+ {
+  "id": "R12-200",
+  "verdict": "right",
+  "rule": "608.2d, 101.4, 608.2c, 120.3a",
+  "why": "The sorcery triggers 2 damage to its caster first; the numbers were asked one by one with nothing shown on the other phones and revealed after; both highest took 5, all but the lowest discarded and drew seven. The rulings on ties and secrecy are met."
+ },
+ {
+  "id": "R12-205",
+  "verdict": "right",
+  "rule": "702.88a, 700.17, 603.4, 608.2g",
+  "why": "Rebound exiles the card and offers it free in the next upkeep with the mode asked anew, then it goes to the graveyard; the end step trigger comes only in turns with a chosen mode; the found spell is cast at once, without rebound, or stays exiled. The rulings on dilemmas and on casting during resolution agree.",
+  "words": "'their next upkeep' said of You."
+ },
+ {
+  "id": "R12-210",
+  "verdict": "right",
+  "rule": "701.6a, 608.2h, 119.3",
+  "why": "The countered spell gives no draw, priority comes back before the draw spell, the largest creature is exiled for 5 life and the count is taken at resolution: three cards, 3 life, 42.",
+  "words": "'School Daze: countered by School Daze' doesn't tell whose is whose."
+ },
+ {
+  "id": "R12-215",
+  "verdict": "right",
+  "rule": "614.12a, 707.9b, 603.3b, 113.7a, 608.2b",
+  "why": "The opponent's trigger draws before the copy enters; the copy choice comes first, then an own number; the two triggers were ordered by their controller, the draw still happens after the sacrifice and the burn spell fizzles. The ruling that 'as enters' abilities of the copied creature work is met.",
+  "words": "The copy's number question doesn't say what the number is for, as the original's did; the creature just chosen is on the table for all to read.",
+  "unsure": true
+ },
+ {
+  "id": "R12-220",
+  "verdict": "right",
+  "rule": "205.4c, 603.3b, 701.27c, 601.2f",
+  "why": "2 damage as the ability resolves, the exiled card costs its mana, the creature transforms before that spell resolves (as the ruling says) and stays tapped; nonbasics count 1, 2 and 0: 36, 36, 40."
+ }
+]

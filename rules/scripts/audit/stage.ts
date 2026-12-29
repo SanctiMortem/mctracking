@@ -18,6 +18,7 @@ import { withGrantedAbilities } from '../../engine/statics';
 import { ownWords } from '../../stack/ask';
 import type { Answer, Question } from '../../stack/resolve';
 import { Scene, eagerAnswer, type Placement } from '../judge-sim/scene';
+import type { DealtLine } from '../../state/overlay';
 
 const basic = (name: string, m: string): CardDef => ({ id: `basic-${name}`, name, typeLine: `Basic Land — ${name}`, oracleText: `({T}: Add {${m}}.)`, imageNormal: null, imageSmall: null, faces: null, colors: [], manaCost: '', manaValue: 0 });
 const BASICS = [basic('Plains', 'W'), basic('Island', 'U'), basic('Swamp', 'B'), basic('Mountain', 'R'), basic('Forest', 'G')];
@@ -68,7 +69,7 @@ export class Stage extends Scene {
   toDamage() {
     const from = this.damageSteps;
     for (let i = 0, turn = this.t.turn; i < 60 && this.damageSteps === from && this.t.turn === turn && !this.crashed && !this.snap?.stuck; i++) { if (this.snap?.pending) { this.replies(); continue; } const p = this.snap?.stack.priority; if (p === null || p === undefined || !this.act({ kind: 'pass', seat: p }, 'pass')) break; }
-    if (this.damageSteps === from) this.note('SCRIPT: no combat damage step came');
+    if (this.damageSteps === from) this.say_('! SCRIPT: no combat damage step came');
     return this;
   }
 
@@ -107,22 +108,27 @@ export class Stage extends Scene {
   }
   /**
    * What each combat damage step of an action dealt, as the engine recorded it (after prevention, 120.4b): said right before the step's own
-   * events, so the line stands on the table the damage was dealt on. "" for a step that dealt nothing. The engine keeps one combat's record:
-   * where another combat began in the same action, the one before is said to be unknown.
+   * events, so the line stands on the table the damage was dealt on. "" for a step that dealt nothing. The engine keeps the combat that is on
+   * and the one that ended last, until the turn's cleanup: a step whose record is gone by the end of the action is said to be unknown.
    */
   private struck(before: TableState, events: TableEvent[]): string[] {
+    const steps = events.flatMap((e) => (e.type === 'step' ? [e.step as string] : []));
+    if (!steps.includes('combat_damage')) return [];
     const last = [...events].reverse().find((e) => e.type === 'rules'), o = last ? snapshotOf({ ...before, rules: (last as { state: TableState['rules'] }).state })?.overlay : undefined;
-    const dealt = (o?.combat?.dealt?.length ? o.combat : o?.lastCombat)?.dealt ?? [], steps = events.flatMap((e) => (e.type === 'step' ? [e.step] : []));
-    const begun = steps.lastIndexOf('beginning_of_combat'), out: string[] = [];
-    let k = begun < 0 ? snapshotOf(before)?.overlay.combat?.damageSteps ?? 0 : 0;
-    steps.forEach((step, i) => {
-      if (step !== 'combat_damage') return;
-      if (i < begun) { out.push('  damage: not known (another combat began in the same action)'); return; }
+    // The combats this action went through, in order; the first may have been on already.
+    let n = 0, k = snapshotOf(before)?.overlay.combat?.damageSteps ?? 0;
+    const at = steps.map((s) => { if (s === 'beginning_of_combat') n++; return n; }), rest = steps.slice(steps.lastIndexOf('beginning_of_combat') + 1);
+    const over = rest.some((s) => !['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat'].includes(s));
+    const kept = new Map<number, { dealt?: DealtLine[] } | null | undefined>(over ? [[n, o?.lastCombat]] : [[n, o?.combat], [n - 1, o?.lastCombat]]);
+    return steps.flatMap((step, i) => {
+      if (step === 'beginning_of_combat') k = 0;
+      if (step !== 'combat_damage') return [];
       k++;
-      const now = dealt.filter((d) => d.step === k);
-      out.push(now.length ? `  damage: Combat damage${now[0].firstStrike ? ' (first strike)' : ''}: ${now.map((d) => damageWords(d, (x) => (x === d.source ? d.sourceName : d.toName) ?? this.name(x), (s) => before.players[s]?.name ?? `seat ${s}`)).join(' · ')}` : '');
+      if (!o || !kept.has(at[i])) return ['  damage: not known (another combat came after it in the same action)'];
+      if (steps.slice(i).includes('cleanup') && !kept.get(at[i])) return ['  damage: not known (the turn ended in the same action)'];
+      const now = (kept.get(at[i])?.dealt ?? []).filter((d) => d.step === k);
+      return [now.length ? `  damage: Combat damage${now[0].firstStrike ? ' (first strike)' : ''}: ${now.map((d) => damageWords(d, (x) => (x === d.source ? d.sourceName : d.toName) ?? this.name(x), (s) => before.players[s]?.name ?? `seat ${s}`)).join(' · ')}` : ''];
     });
-    return out;
   }
   /** Apply one event, with its log line as seat 0 reads it. */
   private log(e: TableEvent) {
