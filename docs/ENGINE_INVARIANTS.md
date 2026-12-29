@@ -51,7 +51,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like; R5-023, 150; and a spell said to leave a hand, in about 150 staged scenes of round 5 |
 | **no replaced event logged** | A replaced event isn't logged beside what happened instead | 614.6 | R3-073 |
 | **nothing happens unsaid** | What left the stack is in its history; nothing disappears from a public zone; nothing indestructible is destroyed | 405.1, 608.2n, 702.12b | none (my own) |
-| **one zone each** | One zone per object, its owner's; tokens only on the battlefield; what leaves loses tapped, counters, copy, control | 400.1, 400.3, 400.7, 111.7, 304.4, 704.5d | R2-190 in part |
+| **one zone each** | One zone per object, its owner's, a permanent with its controller; tokens only on the battlefield; what leaves loses tapped, counters, copy, control | 110.2, 400.1, 400.3, 400.7, 111.7, 304.4, 704.5d | R2-190 in part |
 | **a commander may go home** | A commander in a graveyard or exile is there only after its owner was asked | 903.9a, 704.6d | none (my own) |
 | **state-based actions done** | Nobody has priority while a state-based action is due | 704.3, 704.5, 704.6c | none (my own) |
 | **what lasts ends** | Effects and damage are gone when their time is over | 514.2, 511.3, 611.2b, 120.6 | none (my own) |

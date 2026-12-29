@@ -12,8 +12,8 @@ export const owned = (t: TableState): Record<number, number> => {
 
 export const zones: Check = {
   name: 'one zone each',
-  asserts: 'each object is in exactly one zone; hands, libraries and graveyards hold only their owner\'s cards; tokens are nowhere but on the battlefield; an instant or sorcery card is never on the battlefield; what a permanent had (tapped, counters, attachments, copy, control) is gone once it left',
-  rules: '400.1, 400.3, 400.7, 111.7, 304.4, 704.5d',
+  asserts: 'each object is in exactly one zone; hands, libraries and graveyards hold only their owner\'s cards; tokens are nowhere but on the battlefield; an instant or sorcery card is never on the battlefield; a permanent lies on the battlefield of whoever controls it; what a permanent had (tapped, counters, attachments, copy, control) is gone once it left',
+  rules: '110.2, 400.1, 400.3, 400.7, 111.7, 304.4, 704.5d',
   run: (s, say, m) => {
     const t = s.after, seen = new Map<string, string>();
     const stack = new Set(snap(t)?.overlay.spells ?? []);
@@ -35,6 +35,8 @@ export const zones: Check = {
       if (off && c.controller !== c.owner) say(`controlled by another in a ${z}`, nameIn(t, iid));
       if (off && z !== 'exile' && c.faceDown && !stack.has(iid) && !s.now?.pending) say(`face down in a ${z}`, nameIn(t, iid));
       if (off && c.faceIndex && !stack.has(iid)) say(`back face up in a ${z}`, `${nameIn(t, iid)} (712.8a)`);
+      // (What the boards, the drag and the counts of each player go by.)
+      if (!off && c.controller !== p.seat && s.before.cards[iid]?.controller !== c.controller) say('on another player\'s battlefield', `${nameIn(t, iid)}, controlled by ${t.players[c.controller]?.name}, lies with ${p.name}'s`);
       if (!off && !m.byHand && !c.faceDown && d) {
         const tl = d.faces?.[c.faceIndex ?? 0]?.typeLine ?? d.typeLine ?? '';
         if (/^(\w+ )*(Instant|Sorcery)\b/.test(tl.split(' // ')[0]) && !c.copyOf) say('an instant or sorcery on the battlefield', `${nameIn(t, iid)} (304.4)`);

@@ -17,6 +17,18 @@ const market = (id) => {
 };
 const sacrifice = (s, bear) => { s.will(/sacrifice/i, { raw: [bear] }, 1); s.use(MARKET, 1, 1); s.settle(); s.show('back'); };
 
+/** You have Jeering Instigator face down, High Market and three Mountains; Opp's commander, Lab Dragon, is out and tapped. */
+const taken = (id) => {
+  const s = new Stage(id, [{ battlefield: ['Jeering Instigator', MARKET, 'Mountain', 'Mountain', 'Mountain'] }, { command: ['Lab Dragon'], hand: ['Forest'] }], { turn: 8 });
+  const boss = s.find('Lab Dragon', 1), down = s.find('Jeering Instigator', 0);
+  s.setup({ type: 'move', seat: 1, iids: [boss], to: 'battlefield' }); s.setup({ type: 'tap', seat: 1, iids: [boss], tapped: true });
+  s.setup({ type: 'flip', seat: 0, iid: down, faceDown: true }); s.show('before');
+  s.will(/target/i, { raw: [boss] }, 0);
+  s.act({ kind: 'turn_face_up', seat: 0, iid: down, pay: { sources: s.sources(['Mountain', 'Mountain', 'Mountain'], 0) } }, 'turns Jeering Instigator face up, paying with 3 Mountains');
+  s.settle(); s.show('taken');
+  return { s, boss };
+};
+
 play({
   'R11-016'() {
     const { s, bear } = market('R11-016');
@@ -42,5 +54,16 @@ play({
     s.show('asked');
     s.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [bear], to: 'graveyard' }] }); s.show('by hand');
     s.will(/block with/, { raw: [bear] }, 1); s.toDamage(); s.show('damage');
+  },
+  /** A creature turned face up takes the other player's commander for the turn: it untaps, attacks, and goes home. */
+  'R11-020'() {
+    const { s } = taken('R11-020');
+    s.attack(['Lab Dragon']); s.toDamage(); s.show('damage');
+    s.to('next_turn'); s.show('their turn');
+  },
+  /** The same, and it is sacrificed to the taker's High Market. */
+  'R11-021'() {
+    const { s, boss } = taken('R11-021');
+    s.will(/sacrifice/i, { raw: [boss] }, 0); s.will(/command zone/i, true, 1); s.use(MARKET, 1, 0); s.settle(); s.show('sacrificed');
   },
 });
