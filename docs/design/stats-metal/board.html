@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stats: metal and facts</title>
+<meta name="claude:search" content="A design board for the statistics page of a phone app that tracks card games among friends. It shows the leaderboard page as it is today and three colour treatments in navy with gold, silver and bronze drawn as metal, plus three ways to place short did-you-know facts on the page. Buttons switch the look, the placement and the colour theme on one live phone-sized page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#0a0d12;--ink:#e8ecf4;--ink2:#b6c7e8;--dim:#8a95a8;--rule:#2c3544;--gold:#e9c400;--serif:'Noto Serif',Georgia,serif;--sans:'Work Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--page)}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+.pg{max-width:1180px;margin:0 auto;padding:22px 14px 72px}
+h1,h2,h3{font-family:var(--serif);margin:0;text-wrap:balance}h1{font-size:28px;line-height:1.2}h2{font-size:23px;line-height:1.25}h3{font-size:18px;line-height:1.3}
+p{margin:0;max-width:68ch}.lead{color:var(--ink2);margin-top:10px}
+section{padding-top:40px}
+.say{margin-top:12px;border-left:2px solid var(--gold);padding:2px 0 2px 14px;color:var(--ink2)}.say b{color:var(--ink)}
+/* controls */
+.bar{position:sticky;top:0;z-index:50;background:var(--page);border-bottom:1px solid var(--rule);padding:8px 0;margin-top:16px;display:grid;gap:6px}
+.bar .rw{display:flex;align-items:center;gap:6px}.bar .rw>span{flex:none;width:46px;color:var(--dim);font-size:13px}
+.seg{display:flex;flex:1;gap:4px;min-width:0}
+.seg button,.xb{flex:1;min-width:0;min-height:40px;padding:0 6px;border-radius:8px;border:1px solid #3a4554;background:#1c222e;color:var(--ink);font:600 13.5px var(--sans);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.xb{flex:none;padding:0 12px}
+button:focus-visible,a:focus-visible,.rowp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.now{margin:10px auto 8px;max-width:375px;color:var(--ink2);font-size:14px;min-height:42px}
+.live{display:flex;justify-content:center}
+.zm{flex:none}
+/* option write-ups */
+.opt{margin-top:26px;padding-top:18px;border-top:1px solid var(--rule)}
+.opt header{display:flex;gap:12px;align-items:flex-start}.tag{flex:none;font:700 15px/30px var(--serif);min-width:38px;text-align:center;border:1px solid #3a4554;border-radius:6px;color:var(--ink2)}
+.opt header p{color:var(--ink2);margin-top:4px}.opt .facts{color:var(--dim);font-size:15px}.facts b{font-weight:600;color:var(--ink2)}
+.pick{font:600 12px/20px var(--sans);font-style:normal;color:var(--gold);border:1px solid var(--gold);border-radius:10px;padding:0 8px;margin-left:8px;vertical-align:3px;white-space:nowrap}
+.rowp{display:flex;gap:18px;overflow-x:auto;padding:14px 4px 14px;margin:0 -4px;scroll-snap-type:x proximity}
+figure{flex:none;margin:0;scroll-snap-align:start}figcaption{margin-bottom:8px;font:600 14px/20px var(--sans)}figcaption span{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.crop{overflow:hidden;border-radius:10px;border:1px solid var(--rule)}
+.tw{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;font-size:14.5px;min-width:640px}th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule)}th{color:var(--dim);font-weight:600}td{color:var(--ink2)}td:first-child{color:var(--ink);font-weight:600}
+ul.pl{margin:10px 0 0;padding-left:20px;color:var(--ink2)}ul.pl li{margin-top:6px;max-width:68ch}
+.dbt{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px;margin-top:16px}
+.dbt>div{border:1px solid var(--rule);border-radius:10px;padding:14px}.dbt p{color:var(--ink2);font-size:15px;margin-top:6px}
+.pair{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.pair>div{flex:0 0 234px}.pair .crop{width:234px}.pair small{display:block;color:var(--dim);font-size:13px;margin-bottom:6px;font-weight:600}
+.map{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}.map>div{width:96px}.map small{display:block;color:var(--dim);font-size:12.5px;line-height:16px;margin-top:6px}
+.wf{background:#10141a;border:1px solid var(--rule);border-radius:8px;padding:6px;display:grid;gap:4px}.wf i{display:block;border-radius:3px;background:#242c3a;height:10px}.wf i.t{height:26px}.wf i.c{height:18px}.wf i.f{background:var(--gold);height:8px}.wf i.f2{background:var(--gold);height:20px}.wf i.l{background:none;border-bottom:2px dotted var(--gold);height:4px;border-radius:0}.wf i.s{background:repeating-linear-gradient(90deg,var(--gold) 0 14px,transparent 14px 17px);height:12px}.wf i.g{background:repeating-linear-gradient(90deg,var(--gold) 0 40px,transparent 40px 44px);height:24px}
+footer{margin-top:52px;color:var(--dim);font-size:14px;border-top:1px solid var(--rule);padding-top:16px}footer p+p{margin-top:6px}
+
+/* ───────── the app's page (375 wide), as the code draws it ───────── */
+.mk{--bg:#10141a;--sf:#1c222e;--el:#242c3a;--tx:#e8ecf4;--t2:#b6c7e8;--mu:#8a95a8;--g:#e9c400;--gl:#fff6b0;--ga:#c4a600;--gd:#9a8200;--gc:#6b5600;--on:#10141a;--ok:#4a9e6a;--er:#d96070;--bd:#3a455460;--bd2:#3a4554;
+  width:375px;background:var(--bg);color:var(--tx);font:400 13px/18px var(--sans);padding:14px 16px 28px;display:flex;flex-direction:column;gap:16px;text-align:left;overflow:hidden}
+.mk.th2{--bg:#121110;--sf:#201d1a;--el:#2b2622;--tx:#f5efe6;--t2:#d9cbb8;--mu:#9c9085;--g:#ffb224;--gl:#ffe6a8;--ga:#f07f1c;--gd:#c2600f;--gc:#7a2e12;--on:#1a1206;--ok:#62bd82;--er:#ff7480;--bd:#6b5a3e66;--bd2:#6b5a3e}
+.mk>*{flex:none}
+.mk b{font-weight:inherit}
+.r1{--m:var(--g);--ml:var(--gl);--ma:var(--ga);--md:var(--gd);--flat:var(--g)}
+.r2{--m:#b4bfce;--ml:#f4f7fb;--ma:#8f9bab;--md:#5f6a79;--flat:#c3ccdb}
+.r3{--m:#b9733f;--ml:#f1c9a0;--ma:#96582c;--md:#643513;--flat:#c98a52}
+.ttl{font:700 24px/30px var(--serif)}
+.chips{display:flex;gap:8px;margin:-6px 0 -4px;overflow:hidden}.chips span{flex:none;padding:8px 14px;border-radius:99px;border:1px solid var(--bd);background:var(--sf);color:var(--t2);font:600 13px/18px var(--sans)}.chips .on{background:color-mix(in srgb,var(--g) 13%,transparent);border-color:color-mix(in srgb,var(--g) 60%,transparent);color:var(--g)}
+.hl{display:flex;background:var(--sf);border-radius:8px;padding:8px 0}.hl div{flex:1;text-align:center;padding:0 4px}.hl div+div{border-left:1px solid var(--bd)}.hl .w{flex:1.7}.hl b{display:block;font:600 20px/26px var(--serif)}.hl span{font-size:11px;line-height:14px;color:var(--mu)}
+.lens{display:flex;background:var(--sf);border-radius:8px;padding:3px;gap:3px}.lens span{flex:1;min-height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:500 13px var(--sans);color:var(--mu);position:relative}.lens .on{background:var(--g);color:var(--on)}
+.pod{position:relative;display:flex;align-items:flex-end;gap:6px;padding:12px 8px 0;border-radius:10px;overflow:hidden;border:1px solid var(--gc);background:var(--sf)}
+.pc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative}
+.crown{height:18px;display:block}.crown svg{display:block}
+.pa{position:relative;border-radius:8px;margin-top:2px;padding:2px;background:var(--flat)}.pa .art{border-radius:6px}
+.art{display:block;overflow:hidden;background:var(--el)}.art svg{display:block;width:100%;height:100%}
+.coin{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:500 11px var(--sans);color:#14161b;background:var(--flat)}
+.pn{font:600 13px/16px var(--serif);text-align:center;margin-top:6px;min-height:32px}.r1 .pn{font-size:14px;line-height:17px}
+.ps{font-size:11px;line-height:14px;color:var(--mu);text-align:center;margin-bottom:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{position:relative;align-self:stretch;border-radius:6px 6px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:4px;background:var(--flat);overflow:hidden}
+.pb b{font:600 24px/28px var(--serif);color:#14161b}.r1 .pb b{font-size:32px;line-height:36px}.pb i{font-style:normal;font-size:11px;line-height:14px;color:#14161bcc}
+.shd{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-8px 0 -10px}.shd b{font:600 15px/20px var(--serif);color:var(--t2)}.shd a{font:500 13px/18px var(--sans);color:var(--g)}
+.ch{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;background:var(--sf);border-radius:8px;overflow:hidden;margin-top:6px}
+.ch .fill{position:absolute;left:0;top:0;bottom:0;background:var(--g);opacity:.1}
+.ch .rk{width:20px;text-align:center;font:600 15px var(--serif);color:var(--mu);position:relative}.ch .art{width:46px;height:38px;border-radius:4px;position:relative;flex:none}
+.ch .wd{flex:1;min-width:0;position:relative}.ch .wd b{display:block;font:500 15px/20px var(--sans)}.ch .wd span{font-size:12px;line-height:16px;color:var(--mu)}
+.ch .nm{text-align:right;position:relative}.ch .nm b{display:block;font:600 20px/24px var(--serif)}.ch .nm span{font-size:11px;line-height:14px;color:var(--mu)}
+/* facts */
+.fc{display:flex;align-items:center;gap:12px;background:var(--sf);border-radius:8px;border-left:3px solid var(--tc);padding:10px 12px;--tc:var(--t2)}
+.fc.gold{--tc:var(--g)}.fc.good{--tc:var(--ok)}.fc.bad{--tc:var(--er)}
+.fc .v{font:600 30px/36px var(--serif);min-width:56px;max-width:120px;text-align:center;color:var(--tc);white-space:nowrap}.fc .v.s{font-size:20px}
+.fc .w{flex:1;min-width:0}.fc .w small{display:block;font:500 11px/14px var(--sans);color:var(--tc)}.fc .w p{font-size:13px;line-height:18px;margin:0}.fc .w p b,.tl p b,.nw span b,.cap2 b{font-weight:500;color:var(--tx)}
+.strip{display:flex;gap:8px;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.strip::-webkit-scrollbar,.fps::-webkit-scrollbar{display:none}
+.tl{flex:none;width:132px;min-height:104px;background:var(--sf);border-radius:8px;border-top:3px solid var(--tc);padding:10px;--tc:var(--t2)}.tl.gold{--tc:var(--g)}.tl.good{--tc:var(--ok)}.tl.bad{--tc:var(--er)}
+.tl b.v{display:block;font:600 26px/30px var(--serif);color:var(--tc);white-space:nowrap;overflow:hidden}.tl b.v.s{font-size:17px}.tl p{font-size:12px;line-height:16px;color:var(--t2);margin:4px 0 0}
+/* charts */
+.cht{background:var(--sf);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.chh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.chh b{font:600 15px var(--serif)}.chh span{font-size:11px;color:var(--mu)}
+.rr{display:flex;align-items:center;gap:8px;min-height:18px}.rr span{width:104px;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr .trk{flex:1;height:8px;border-radius:4px;background:var(--el);overflow:hidden}.rr .br{position:relative;height:8px;border-radius:4px;background:var(--t2);transform-origin:left}.rr.r1 .br,.rr.r2 .br,.rr.r3 .br{background:var(--flat)}.rr b{width:36px;text-align:right;font:500 12px var(--sans)}.rr.r1 b{color:var(--g)}
+.vs{display:flex;gap:4px}.vc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.vh{height:62px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.vh.dn{justify-content:flex-start}
+.vl{align-self:stretch;height:1px;background:var(--bd2)}.vb{width:14px;border-radius:2px;position:relative}.vb.up{background:var(--ok);transform-origin:bottom}.vb.down{background:var(--er);transform-origin:top}.vn{font:500 10px/14px var(--sans)}.vn.up{color:var(--ok)}.vn.down{color:var(--er)}.vnm{font-size:10px;color:var(--mu);margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mds{display:flex;background:var(--sf);border-radius:8px;padding:12px 4px}.md{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}.md .avw{position:relative;border-radius:50%;padding:0}
+.av{width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g);display:flex;align-items:center;justify-content:center;font:600 18px var(--serif)}
+.md .coin{top:-4px;right:-6px;width:16px;height:16px;font-size:10px}.md.r0 .coin{background:var(--el);color:var(--t2)}.md span{font-size:12px}.md>b{font:600 15px var(--serif)}.md.r1>b,.md.r2>b,.md.r3>b{color:var(--flat)}
+.tls{display:flex;gap:8px}.bt{position:relative;flex:1;min-height:76px;border-radius:10px;padding:12px;background:var(--el);border:1px solid var(--bd2);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.bt b{font:600 17px/22px var(--serif);position:relative}.bt span{font-size:12px;line-height:16px;color:var(--t2);padding-right:14px;position:relative}.bt i{position:absolute;right:10px;top:8px;font-style:normal;font-size:18px;color:var(--mu)}
+.bt.gd{background:var(--g);border-color:var(--g);color:var(--on)}.bt.gd span,.bt.gd i{color:var(--on)}
+
+/* ───────── the new facts (placements 1 to 3), common to looks A, B, C ───────── */
+.fp{margin:0}.fps{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}
+.fps>*{flex:none;width:100%;scroll-snap-align:start;min-width:0}
+.fpc{display:flex;justify-content:space-between;align-items:center;margin-top:6px;min-height:14px}.fpc small{font:500 11px/14px var(--sans);color:var(--mu)}.pips{display:flex;gap:5px}.pips i{width:5px;height:5px;border-radius:50%;background:var(--bd2)}.pips i.on{background:var(--g)}
+.plq{background:var(--sf);border-radius:10px;border:1px solid var(--gc);padding:12px 0 10px;overflow:hidden}
+.plh{display:flex;justify-content:space-between;align-items:baseline;padding:0 14px}.plh b{font:600 15px/20px var(--serif);color:var(--t2)}.plh small{font:500 11px var(--sans);color:var(--mu)}
+.plq .fps{margin:8px 0 0;padding:0 14px;scroll-padding:0 14px;gap:10px}.plq .fps>*{width:calc(100% - 30px)}
+.pq{min-height:112px;background:var(--el);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center}.pq b.v{font:600 40px/46px var(--serif);color:var(--g);white-space:nowrap}.pq p{font-size:15px;line-height:21px;margin:2px 0 0;color:var(--t2)}.pq p b{font-weight:500;color:var(--tx)}
+.plc{display:flex;gap:6px;padding:10px 14px 0}.plc a{flex:1;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--bd);font:500 12.5px var(--sans);color:var(--mu);cursor:pointer}.plc a.on{border-color:color-mix(in srgb,var(--g) 60%,transparent);color:var(--g)}
+.cap2{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:18px;color:var(--t2);margin-top:-8px;padding:0 4px}.cap2 i{font-style:normal;color:var(--g);font-size:9px;flex:none}.cht .cap2{margin-top:6px;padding:8px 0 0;border-top:1px solid var(--bd)}
+.wall{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nw{background:var(--sf);border-radius:8px;padding:10px 12px;min-height:74px}.nw b.v{display:block;font:600 24px/28px var(--serif);color:var(--tx);white-space:nowrap}.nw span{display:block;font-size:12px;line-height:16px;color:var(--t2);margin-top:2px}
+
+/* ───────── the three looks. Every surface below is a straight gradient plus one light line: what an SVG gradient or two plain views draw. ───────── */
+.lk-a .fc,.lk-b .fc,.lk-c .fc{border-left:0;border:1px solid var(--bd);--tc:var(--tx)}
+.lk-a .fc .w small,.lk-b .fc .w small,.lk-c .fc .w small{color:var(--g)}
+.lk-a .tl,.lk-b .tl,.lk-c .tl{border-top:0;border:1px solid var(--bd);--tc:var(--tx)}
+.lk-a .fc.gold,.lk-a .tl.gold{--tc:var(--g)}
+.lk-b .fc,.lk-c .fc,.lk-b .tl,.lk-c .tl,.lk-b .nw b.v,.lk-c .nw b.v{--tc:var(--g)}.lk-b .nw b.v,.lk-c .nw b.v{color:var(--g)}
+.lk-a .pq b.v{color:var(--tx)}
+
+/* A · Medals only: metal on the crown, the frames and the small medals. Everything else goes quiet. */
+.lk-a .lens .on{background:var(--el);color:var(--g)}.lk-a .lens .on::after{content:"";position:absolute;left:22%;right:22%;bottom:5px;height:2px;border-radius:1px;background:var(--g)}
+.lk-a .pod{border-color:var(--bd)}
+.lk-a .pa,.lk-b .pa,.lk-c .pa{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m))}
+.lk-a .coin,.lk-b .coin,.lk-c .coin{background:linear-gradient(160deg,var(--ml),var(--m) 45%,var(--md));box-shadow:0 0 0 1px var(--md);text-shadow:0 1px 0 color-mix(in srgb,var(--ml) 70%,transparent)}
+.lk-a .md.r0 .coin,.lk-b .md.r0 .coin,.lk-c .md.r0 .coin{background:var(--el);box-shadow:0 0 0 1px var(--bd2);text-shadow:none}
+.lk-a .pb{background:var(--el);border-top:2px solid var(--m)}.lk-a .pb::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--ml);opacity:.7}
+.lk-a .pb b{color:var(--m)}.lk-a .pb i{color:var(--mu)}
+.lk-a .ch .fill{background:var(--t2);opacity:.07}
+.lk-a .rr .br{background:var(--mu);opacity:.75}.lk-a .rr.r1 .br{background:var(--g);opacity:1}.lk-a .rr.r2 .br,.lk-a .rr.r3 .br{background:var(--mu)}
+.lk-a .md>b{color:var(--tx)}.lk-a .md.r1>b{color:var(--g)}
+.lk-a .vb.up{background:color-mix(in srgb,var(--ok) 70%,var(--sf))}.lk-a .vb.down{background:color-mix(in srgb,var(--er) 70%,var(--sf))}
+.lk-a .bt.gd{background:color-mix(in srgb,var(--g) 5%,var(--el));border-color:var(--gc);color:var(--tx)}.lk-a .bt.gd b{color:var(--g)}.lk-a .bt.gd span{color:var(--t2)}.lk-a .bt.gd i{color:var(--g)}
+
+/* B · Forged metal: satin gold, silver and bronze on the blocks, the bars, the switch and the tile. */
+.sat{background:linear-gradient(180deg,var(--ml) 0,var(--m) 24%,var(--ma) 68%,var(--md) 100%)}
+.lk-b .pb,.lk-c .pb{background:linear-gradient(180deg,var(--ml) 0,var(--m) 22%,var(--ma) 66%,var(--md) 100%)}
+.lk-b .pb::before,.lk-c .pb::before,.lk-b .bt.gd::before,.lk-c .bt.gd::before,.lk-b .lens .on::before,.lk-c .lens .on::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:#fff;opacity:.55}
+.lk-b .pb b,.lk-c .pb b,.lk-b .bt.gd b,.lk-c .bt.gd b{text-shadow:0 1px 0 color-mix(in srgb,var(--ml) 65%,transparent)}
+.lk-b .pb i,.lk-c .pb i{color:#14161bd9}
+.lk-b .pod,.lk-c .pod{border-color:color-mix(in srgb,var(--g) 38%,var(--bd2))}
+.lk-b .lens .on,.lk-c .lens .on{--m:var(--g);--ml:var(--gl);--ma:var(--ga);--md:var(--gd);background:linear-gradient(180deg,var(--ml) 0,var(--m) 26%,var(--ma) 74%,var(--md) 100%);overflow:hidden}
+.lk-b .ch .fill,.lk-c .ch .fill{opacity:1;background:color-mix(in srgb,var(--g) 9%,transparent);border-right:1.5px solid color-mix(in srgb,var(--g) 55%,transparent)}
+.lk-b .rr .br,.lk-c .rr .br{background:var(--mu)}.lk-b .rr.r1 .br,.lk-b .rr.r2 .br,.lk-b .rr.r3 .br,.lk-c .rr.r1 .br,.lk-c .rr.r2 .br,.lk-c .rr.r3 .br{background:var(--m)}
+.lk-b .rr .br::before,.lk-c .rr .br::before,.lk-b .vb::before,.lk-c .vb::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:4px 4px 0 0;background:#fff;opacity:.38}
+.lk-b .rr .br::after,.lk-c .rr .br::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0 0 4px 4px;background:#000;opacity:.28}
+.lk-b .rr.r2 b,.lk-c .rr.r2 b{color:#b4bfce}.lk-b .rr.r3 b,.lk-c .rr.r3 b{color:#c98a52}
+.lk-b .md .avw,.lk-c .md .avw{padding:2px;background:var(--bd2)}.lk-b .md.r1 .avw,.lk-b .md.r2 .avw,.lk-b .md.r3 .avw,.lk-c .md.r1 .avw,.lk-c .md.r2 .avw,.lk-c .md.r3 .avw{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m))}
+.lk-b .av,.lk-c .av{background:var(--el);color:var(--t2);width:38px;height:38px;font-size:16px}.lk-b .md.r1 .av,.lk-c .md.r1 .av{color:var(--g)}
+.lk-b .md.r1>b,.lk-b .md.r2>b,.lk-b .md.r3>b,.lk-c .md.r1>b,.lk-c .md.r2>b,.lk-c .md.r3>b{color:var(--m)}
+.lk-b .vb.up,.lk-c .vb.up,.vsm .vb.up{background:linear-gradient(90deg,var(--g),var(--ga))}.lk-b .vb.down,.lk-c .vb.down,.vsm .vb.down{background:var(--mu);opacity:.8}
+.lk-b .vn.up,.lk-c .vn.up,.vsm .vn.up{color:var(--g)}.lk-b .vn.down,.lk-c .vn.down,.vsm .vn.down{color:var(--mu)}
+.vss .vb.up{background:var(--ok)!important}.vss .vb.down{background:var(--er)!important;opacity:1!important}.vss .vn.up{color:var(--ok)!important}.vss .vn.down{color:var(--er)!important}
+.lk-b .bt.gd,.lk-c .bt.gd{--m:var(--g);--ml:var(--gl);--ma:var(--ga);--md:var(--gd);background:linear-gradient(180deg,var(--ml) 0,var(--m) 22%,var(--ma) 70%,var(--md) 100%);border-color:var(--gd)}
+.lk-b .bt:not(.gd),.lk-c .bt:not(.gd){border-color:#8f9bab}
+
+/* C · Trophy hall: B, polished: a light from above, a slanted sheen, engraved places, framed plaques. */
+.lk-c .pod{background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--g) 20%,var(--sf)) 0,var(--sf) 62%);border-color:color-mix(in srgb,var(--g) 60%,var(--bd2))}
+.lk-c .pb{background:linear-gradient(118deg,var(--md) 0,var(--ma) 16%,var(--m) 30%,var(--ml) 43%,var(--m) 55%,var(--ma) 78%,var(--md) 100%);border-radius:3px 3px 0 0}
+.lk-c .pb::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(180deg,#fff9,#fff0)}
+.lk-c .pb .eng{position:absolute;right:6px;bottom:-8px;font:700 54px/1 var(--serif);color:#000;opacity:.08}
+.lk-c .hl{border:1px solid color-mix(in srgb,var(--g) 30%,var(--bd2))}.lk-c .hl b{color:var(--g)}
+.lk-c .shd b::before{content:"◆";font-size:8px;color:var(--g);margin-right:8px;vertical-align:3px}
+.lk-c .rr .trk,.lk-c .rr .br{height:10px}
+.lk-c .bt.gd{background:linear-gradient(118deg,var(--md) 0,var(--ma) 14%,var(--m) 30%,var(--ml) 44%,var(--m) 56%,var(--ma) 80%,var(--md) 100%)}
+.lk-c .bt:not(.gd){background:linear-gradient(180deg,color-mix(in srgb,#b4bfce 16%,var(--el)),var(--el))}
+.lk-c .fc,.lk-c .pq,.lk-c .nw{border:1px solid color-mix(in srgb,var(--g) 34%,var(--bd2))}
+.lk-c .cht{border:1px solid var(--bd)}
+
+/* arrival: once, transform and opacity only */
+@media (prefers-reduced-motion:no-preference){
+.go .pb{animation:rise .65s cubic-bezier(.33,1,.68,1) both}.go .r1 .pb{animation-delay:.12s}.go .r3 .pb{animation-delay:.06s}
+.go .br,.go .ch .fill{animation:growx .65s cubic-bezier(.33,1,.68,1) both;transform-origin:left}.go .vb{animation:growy .65s cubic-bezier(.33,1,.68,1) both}
+.go .glint{animation:glint .9s .85s ease-in-out both}
+}
+.glint{position:absolute;top:0;bottom:0;left:0;width:46%;background:linear-gradient(90deg,#fff0,#fffb 50%,#fff0);transform:translateX(-140%) skewX(-20deg);pointer-events:none}
+@keyframes rise{from{transform:translateY(100%)}to{transform:none}}@keyframes growx{from{transform:scaleX(0)}to{transform:none}}@keyframes growy{from{transform:scaleY(0)}to{transform:none}}
+@keyframes glint{from{transform:translateX(-140%) skewX(-20deg)}to{transform:translateX(330%) skewX(-20deg)}}
+</style></head>
+<body><div class="pg">
+<h1>Stats: metal that shines, facts placed with intent</h1>
+<p class="lead">The page keeps its layout: podium, rankings, graphs, facts. Two things change. The colours stop being flat and bright and become the app’s navy with gold, silver and bronze that read as metal. And the “Did you know” facts get a place instead of one card and a row of leftovers.</p>
+<p class="say"><b>How to answer:</b> a letter and a number, for example “B and 1”. Tap the buttons below: the page under them changes in place, so you can compare at the same spot. Open it on your phone too.</p>
+
+<div class="bar" id="bar">
+  <div class="rw"><span>Look</span><div class="seg" id="s-look"></div></div>
+  <div class="rw"><span>Facts</span><div class="seg" id="s-facts"></div></div>
+  <div class="rw"><span>Colours</span><div class="seg" id="s-theme"></div><button class="xb" id="replay" type="button">↻ Arrive</button></div>
+</div>
+<p class="now" id="now"></p>
+<div class="live"><div class="zm" id="live"></div></div>
+
+<section id="looks"><h2>The three looks</h2>
+<p class="lead">All three use only the theme’s own colours: its gold, with the light and dark ends the theme already defines for “gold shine”, and one fixed silver and one fixed bronze. Nothing moves that didn’t move before, except one optional glint in C.</p>
+
+<article class="opt"><header><span class="tag">A</span><div><h3>Medals only</h3>
+<p>Metal only where a place is shown: the crown, the frames round the three pictures, the small numbered medals. The big coloured blocks become navy with a metal edge and a metal number. Bars go grey with only the leader in gold; the gold switch and the gold tile become outlined. The calmest of the three.</p>
+<p class="facts"><b>Adds to the drawing:</b> 7 small gradient pictures (crown, 3 frames, 3 medals), drawn once. Removes 3 filled blocks’ worth of colour, no new views.</p>
+<p class="facts"><b>Weak spot:</b> you asked for gold that shines; here it glints in small places and the page may feel too shy.</p></div></header></article>
+
+<article class="opt"><header><span class="tag">B</span><div><h3>Forged metal <em class="pick">My recommendation</em></h3>
+<p>The podium blocks are bars of satin gold, silver and bronze: light at the top edge, deep at the foot, numbers set into them. The same metal carries into the race bars (a light line on top, a shadow below), the rings round the top three players, the Decks / Players switch and the Leaderboards tile. “Wins vs expected” becomes gold above the line and steel below, so green and red leave the page.</p>
+<p class="facts"><b>Adds to the drawing:</b> about 16 gradient pictures drawn once (3 blocks, crown, 3 frames, 3 medals, 3 rings, switch, tile, and one shared for the bars) and 2 thin plain views on each bar for the light line and the shadow. Still pictures: nothing per frame.</p>
+<p class="facts"><b>Weak spot:</b> the theme’s gold is a lemon yellow; satin tames it but a large gold tile is still a lot of yellow. If that bothers you, B with A’s outlined tile is a small change.</p></div></header></article>
+
+<article class="opt"><header><span class="tag">C</span><div><h3>Trophy hall</h3>
+<p>B, polished. A light falls on the podium from above, the blocks have a slanted sheen like a trophy, the place is engraved large in each block, the numbers band and the fact cards get a thin gold frame, section titles get a small gold mark. One glint crosses the gold block once when the page arrives (press “Arrive”).</p>
+<p class="facts"><b>Adds to the drawing:</b> B plus a spotlight picture, 3 engraved numbers, frames on 6 to 10 cards (a border, no extra view) and one moving view for the glint: 0.9 s, once, moved by position only on the phone’s own drawing thread, nothing after it.</p>
+<p class="facts"><b>Weak spot:</b> the nearest to “too much”. Polished gold in lemon yellow can tip back toward toy-like, which is what you want out.</p></div></header></article>
+
+<h3 style="margin-top:30px">Each look in both colour sets</h3>
+<p class="lead">Justice of the Light beside Dragonfire Hoard, the top of the page. Gold follows the theme; silver and bronze are the same in both. Scroll sideways.</p>
+<div class="rowp" tabindex="0" role="group" aria-label="Six crops, scroll sideways" id="crops"></div>
+
+<h3 style="margin-top:22px">Today and the three looks, whole page</h3>
+<p class="lead">Side by side for a big screen; on a phone the buttons at the top are easier.</p>
+<div class="rowp" tabindex="0" role="group" aria-label="Four whole pages, scroll sideways" id="fulls"></div>
+</section>
+
+<section id="facts"><h2>Where the facts go</h2>
+<p class="lead">Today the page has about 22 facts: one card under the podium, then 21 small tiles in one row you swipe. Each option below is in the page above (the “Facts” buttons). In all three the red, green and grey edges go: a fact is a number and a sentence.</p>
+<div class="map">
+  <div><div class="wf"><i class="t"></i><i class="f"></i><i></i><i></i><i class="s"></i><i class="c"></i><i></i><i class="c"></i><i></i></div><small><b>Today</b><br>one card, then a row of tiles</small></div>
+  <div><div class="wf"><i class="t"></i><i class="f"></i><i></i><i></i><i class="c"></i><i></i><i class="f"></i><i class="c"></i><i class="f"></i><i></i></div><small><b>1</b> · beside what they talk about</small></div>
+  <div><div class="wf"><i class="t"></i><i></i><i></i><i class="f2"></i><i class="c"></i><i></i><i class="c"></i><i></i></div><small><b>2</b> · one plaque</small></div>
+  <div><div class="wf"><i class="t"></i><i class="l"></i><i></i><i></i><i class="c"></i><i class="l"></i><i></i><i class="c"></i><i class="l"></i><i class="g"></i><i class="g"></i><i></i></div><small><b>3</b> · captions and a wall of numbers</small></div>
+</div>
+
+<article class="opt"><header><span class="tag">1</span><div><h3>Beside what they talk about <em class="pick">My recommendation</em></h3>
+<p>Three fact cards, each full width, each sitting under the thing it is about: deck facts under the podium, player facts between the players and their graph, facts about the games before the last tiles. Each card holds its group (5, 11 and 6 facts): swipe it sideways for the next, dots or “2 / 11” say where you are. Nothing turns by itself.</p>
+<p class="facts"><b>Adds to the drawing:</b> less than today. 3 cards on screen and the next one of each waiting, about 6 cards drawn instead of 22.</p>
+<p class="facts"><b>Weak spot:</b> most facts are behind a swipe. If nobody swipes, they see three.</p></div></header></article>
+
+<article class="opt"><header><span class="tag">2</span><div><h3>One plaque</h3>
+<p>All the facts in one designed place, between the chase and the race: a framed plaque with one fact at a time, the number large, the sentence in full, the next one peeking in from the right. Three buttons under it jump to Decks, Players or The games. The rest of the page has no fact cards.</p>
+<p class="facts"><b>Adds to the drawing:</b> the least. 2 or 3 cards drawn at a time.</p>
+<p class="facts"><b>Weak spot:</b> it is one stop on the page: scroll past it and the page has no facts at all. It is also nearest to the old carousel you moved away from.</p></div></header></article>
+
+<article class="opt"><header><span class="tag">3</span><div><h3>Captions and a wall of numbers</h3>
+<p>No swiping. The facts about something on the page become one line under it (under the podium, the race, the players, the graph). The facts about the games stand together near the end as a wall of eight numbers, two across, with “All 22 facts” opening the rest in place.</p>
+<p class="facts"><b>Adds to the drawing:</b> 4 lines and 8 tiles, about 12 small things instead of 22; the rest only when opened.</p>
+<p class="facts"><b>Weak spot:</b> the captions are quiet; the page loses the big number card under the podium. The wall is the longest addition to the page (about 340 points tall).</p></div></header></article>
+
+<h3 style="margin-top:22px">The three placements, whole page</h3>
+<p class="lead">Drawn in look B. Side by side for a big screen.</p>
+<div class="rowp" tabindex="0" role="group" aria-label="Three whole pages, scroll sideways" id="places"></div>
+
+<p class="say" style="margin-top:18px"><b>A change of words comes with any of the three.</b> Fourteen of today’s facts are labels, not sentences (“Dani Most Active Player”, “34 matches Total Pod Matches · across 9 players”). In the new placements I wrote them as sentences (“Dani has played the most matches”). “Today” above shows the current wording. This is new text in English and Spanish; say if you would rather keep the labels.</p>
+</section>
+
+<section id="pick"><h2>What I would build</h2>
+<p class="say"><b>B and 1.</b> B is the one that does what you asked: gold and silver that look like metal, carried through the page, without adding anything that moves. 1 is what you first asked for (facts between the stats) and it fixes the row of leftovers by giving every fact the full width. C’s spotlight and glint are there if B is not enough; A is there if B is too much.</p>
+
+<h3 style="margin-top:26px">Small doubts: point at one of each</h3>
+<div class="dbt">
+  <div><h3>D1 · Wins vs expected</h3><p>B and C draw it gold above, steel below. Green and red say “good, bad” faster but are the two brightest colours left on the page.</p>
+    <div class="pair"><div><small>D1a · gold and steel (in B, C)</small><div class="crop" id="d1a"></div></div><div><small>D1b · green and red</small><div class="crop" id="d1b"></div></div></div></div>
+  <div><h3>D2 · One glint on arrival</h3><p>A band of light crosses the gold block once as the page opens. In C; could be added to B. Cost: one view, 0.9 s, once. With “reduce motion” on it does not play.</p>
+    <div class="pair"><div><small>D2a · B, still</small><div class="crop" id="d2a"></div></div><div><small>D2b · B with the glint</small><div class="crop" id="d2b"></div><button class="xb" id="d2play" type="button" style="margin-top:8px;width:100%">▶ Play</button></div></div></div>
+  <div><h3>D3 · Bronze beside Dragonfire’s gold</h3><p>Dragonfire’s gold is orange, so third place sits close to first in colour. They still differ in how light they are and in the number. D3b makes bronze darker and redder in that theme only.</p>
+    <div class="pair"><div><small>D3a · the same bronze</small><div class="crop" id="d3a"></div></div><div><small>D3b · a darker copper</small><div class="crop" id="d3b"></div></div></div></div>
+  <div><h3>D4 · Labs “Gold shine”</h3><p>The app has a Labs choice for how gold catches light on buttons (off, feathered, moving band). <b>D4a:</b> Stats is always metal, whatever that choice says (my pick: it is the look of the page, not an effect). <b>D4b:</b> Stats goes flat when the choice is “off”.</p></div>
+</div>
+</section>
+
+<section id="cost"><h2>What it costs the phone</h2>
+<p class="lead">Estimates from reading the code; each is measured in a test when it is built. The budget in the performance notes: switching Decks / Players / Commanders draws 169 components, no fact or chart among them.</p>
+<div class="tw"><table>
+<tr><th></th><th>Drawn once as the page opens</th><th>On switching the list</th><th>Moves</th><th>Asked of the server</th></tr>
+<tr><td>Today</td><td>1 fact card and 21 tiles</td><td>169</td><td>bars and blocks grow once, 0.65 s</td><td>as now</td></tr>
+<tr><td>Look A</td><td>+7 gradient pictures</td><td>169 (the metal parts are kept, not redrawn)</td><td>the same</td><td>nothing new</td></tr>
+<tr><td>Look B</td><td>+ about 16 gradient pictures, + 2 thin views per bar (16 to 22)</td><td>169, same reason</td><td>the same</td><td>nothing new</td></tr>
+<tr><td>Look C</td><td>B + a spotlight, 3 engraved numbers</td><td>169</td><td>+ one glint, 0.9 s, once</td><td>nothing new</td></tr>
+<tr><td>Facts 1</td><td>about 6 cards instead of 22</td><td>0 (kept)</td><td>only your finger</td><td>nothing new</td></tr>
+<tr><td>Facts 2</td><td>2 to 3 cards instead of 22</td><td>0</td><td>only your finger</td><td>nothing new</td></tr>
+<tr><td>Facts 3</td><td>4 lines and 8 tiles instead of 22</td><td>0</td><td>none</td><td>nothing new</td></tr>
+</table></div>
+<ul class="pl">
+<li><b>How the metal is drawn:</b> with <code>react-native-svg</code> gradients, already in the app (the gold buttons use it in <code>components/ui/GoldFinish.tsx</code>). No gradient library is added, so no store build. Thin things (bars) use two plain views instead of a picture.</li>
+<li><b>Not used:</b> gradient-filled text, glows that only iPhones draw, anything that loops.</li>
+<li><b>Android:</b> the same drawings; nothing here depends on iOS shadows.</li>
+</ul>
+</section>
+
+<section id="seen"><h2>What I looked at, and what I could not</h2>
+<ul class="pl">
+<li><b>Read:</b> the page and its parts in the code (<code>app/(tabs)/stats.tsx</code>, <code>components/stats/LeaderboardParts.tsx</code>, <code>didYouKnow.ts</code>), both themes, and the capture the earlier session made of the built parts.</li>
+<li><b>“Today” here is redrawn</b> from the code’s sizes and colours, with an invented pod of nine and 37 decks. It is not a capture from a phone, and I did not run the app: the laptop was too busy (load 23) to start it.</li>
+<li><b>Pictures of commanders</b> are stand-ins. Real art is busier and darker, which helps metal frames read; worth one look on a phone before shipping.</li>
+<li><b>Colours on a phone screen</b> will be a little more vivid than on a laptop.</li>
+</ul>
+</section>
+
+<footer><p>Names and numbers are invented, in the shapes the app has. Nothing on this page is in the app.</p></footer>
+</div>
+
+<script>
+// ── An invented pod (the same one the earlier Stats boards used) ──
+const DECKS = [
+  ['Dragons of Tarkir', 'Atarka, World Render', 12, 6, 50, 0], ['Queen of Embers', 'Lathliss, Dragon Queen', 10, 4, 40, 1], ['Treasure Storm', 'Goldspan Dragon', 11, 4, 36, 2],
+  ['Slow Burn', 'Balefire Dragon', 9, 3, 33, 3], ['Party Tricks', 'Celebrant', 6, 2, 33, 4], ['Night Shift', 'Shinobi', 7, 2, 29, 5], ['The Hoard', 'Hoarding Dragon', 8, 2, 25, 6], ['Satyr Rush', 'Fanatic of Xenagos', 5, 1, 20, 7],
+];
+const PLAYERS = [['Marisol', 43, 3.6], ['Iker', 39, 2.4], ['Dani', 30, 1.1], ['Renata', 29, 0.4], ['Tomás', 26, 0.1], ['Octavio', 25, -0.1], ['Lucía', 19, -1.2], ['Bruno', 11, -1.4]];
+// k: key, g: group, v/n/t: today's value, name, words; sv/sn/st: the same as a sentence (when it differs)
+const FACTS = [
+  { g: 'decks', tone: 'gold', v: '50%', n: 'Dragons of Tarkir', t: 'is the pod’s best deck: 6 of 12 won.' },
+  { g: 'games', tone: 'plain', v: '34 matches', t: 'Total Pod Matches · across 9 players', sv: '34', st: 'matches played by the pod, across 9 players.' },
+  { g: 'decks', tone: 'good', v: '3', n: 'Dragons of Tarkir', t: 'has won its last 3 games in a row.' },
+  { g: 'players', tone: 'plain', v: '23 matches', n: 'Dani', t: 'Most Active Player', sv: '23', st: 'has played the most matches.' },
+  { g: 'decks', tone: 'bad', v: '0–3', n: 'Mono-Red Again', t: 'is still looking for its first win.' },
+  { g: 'players', tone: 'plain', v: '43%', n: 'Marisol', t: 'Top Winner', st: 'wins more often than anyone.' },
+  { g: 'decks', tone: 'plain', v: '37', t: 'decks have been played; 9 have the 5 matches it takes to be ranked.' },
+  { g: 'games', tone: 'plain', v: '61 h 20 m', t: 'Total Pod Play Time · of Commander, all-time', st: 'of Commander played, all-time.' },
+  { g: 'decks', tone: 'gold', v: '48%', n: 'Atarka, World Render', t: 'is the winningest commander, over 15 matches.' },
+  { g: 'players', tone: 'plain', v: '2 wins', n: 'Lucía', t: 'Most Infect Wins', sv: '2', st: 'has the most wins by infect.' },
+  { g: 'players', tone: 'good', v: '+3.6', n: 'Marisol', t: 'has more wins than their pods’ sizes would predict.' },
+  { g: 'players', tone: 'plain', v: '5 wins', n: 'Dani', t: 'Most Combo Wins', sv: '5', st: 'has the most wins by combo.' },
+  { g: 'players', tone: 'bad', v: '−1.4', n: 'Bruno', t: 'is short of the wins their pods’ sizes would predict.' },
+  { g: 'players', tone: 'plain', v: '31 dmg', n: 'Iker', t: 'Biggest Hit · Lathliss, Dragon Queen · commander damage', sv: '31', st: 'dealt the biggest hit: commander damage with Lathliss, Dragon Queen.' },
+  { g: 'players', tone: 'gold', v: '9', n: 'Marisol', t: 'has the most wins, in 21 matches.' },
+  { g: 'players', tone: 'plain', v: '148 life', n: 'Renata', t: 'Most Life Healed · across every match', sv: '148', st: 'has gained the most life, across every match.' },
+  { g: 'games', tone: 'plain', v: '512 life', t: 'Total Life Lost (Pod) · across every match', sv: '512', st: 'life lost by the pod, across every match.' },
+  { g: 'players', tone: 'plain', v: '44 life', n: 'Marisol', t: 'Biggest Life Swing · turn 9', sv: '44', st: 'made the biggest life swing, on turn 9.' },
+  { g: 'games', tone: 'plain', v: '3 h 12 m', t: 'Longest Match · by wall-clock time', st: 'was the longest match.' },
+  { g: 'games', tone: 'plain', v: 'T5.4', t: 'Aggression · avg turn matches turn violent', st: 'is the turn, on average, when a match turns violent.' },
+  { g: 'games', tone: 'plain', v: '2 m 48 s', t: 'Avg Turn Time · wall-time per completed turn', st: 'is the average turn.' },
+  { g: 'players', tone: 'plain', v: '6 losses', n: 'Bruno', t: 'Current Loss Streak', sv: '6', st: 'has lost the last 6 games in a row.' },
+];
+const LOOKS = { today: ['Today', 'as the app is now'], a: ['A', 'Medals only'], b: ['B', 'Forged metal'], c: ['C', 'Trophy hall'] };
+const PLACES = { today: ['Today', 'one card, then a row of tiles'], 1: ['1', 'Beside what they talk about'], 2: ['2', 'One plaque'], 3: ['3', 'Captions and a wall of numbers'] };
+const THEMES = { j: 'Justice of the Light', d: 'Dragonfire Hoard' };
+
+// ── Stand-in pictures ──
+const HUES = [['#7a2410', '#d9853b'], ['#4c1c66', '#c0507a'], ['#6e4410', '#e0b45a'], ['#28421f', '#c9b04a'], ['#4a2440', '#d07050'], ['#1f2c52', '#7d6fc0'], ['#143f48', '#5fb0a0'], ['#3c4a1c', '#a8c060']];
+let uid = 0;
+const art = (i, w, h) => { const [a, b] = HUES[i % 8], id = `a${++uid}`; return `<span class="art" style="width:${w}px;height:${h}px"><svg viewBox="0 0 100 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="84" fill="url(#${id})"/><path d="M22 70C30 34 52 20 84 18 62 30 52 48 56 70z" fill="#fff" opacity=".5"/></svg></span>`; };
+const crown = (look) => { const id = `c${++uid}`; const fill = look === 'today' ? 'var(--flat)' : `url(#${id})`; return `<span class="crown"><svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ml)"/><stop offset=".45" style="stop-color:var(--m)"/><stop offset="1" style="stop-color:var(--md)"/></linearGradient></defs><path d="M2 16h26l1.5-11-7.5 5.5L15 1 8 10.5.5 5z" fill="${fill}"/></svg></span>`; };
+
+// ── The page's parts ──
+const sentence = (f, plain) => { const v = plain ? f.v : f.sv ?? f.v, t = plain ? f.t : f.st ?? f.t; return { v, html: `${f.n ? `<b>${f.n}</b> ` : ''}${t}` }; };
+const factCard = (f, plain) => { const s = sentence(f, plain); return `<div class="fc ${f.tone}"><b class="v${s.v.length > 5 ? ' s' : ''}">${s.v}</b><div class="w"><small>Did you know</small><p>${s.html}</p></div></div>`; };
+const tile = (f) => { const s = sentence(f, true); return `<div class="tl ${f.tone}"><b class="v${s.v.length > 7 ? ' s' : ''}">${s.v}</b><p>${s.html}</p></div>`; };
+const pager = (g) => { const fs = FACTS.filter((f) => f.g === g); return `<div class="fp"><div class="fps">${fs.map((f) => factCard(f, false)).join('')}</div><div class="fpc">${fs.length <= 6 ? `<span class="pips">${fs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : '<span></span>'}<small class="cnt">1 / ${fs.length}</small></div></div>`; };
+const plaque = () => { const order = ['decks', 'players', 'games'], fs = order.flatMap((g) => FACTS.filter((f) => f.g === g)); const at = order.map((g) => fs.findIndex((f) => f.g === g));
+  return `<div class="plq"><div class="plh"><b>Did you know</b><small class="cnt">1 / ${fs.length}</small></div><div class="fps">${fs.map((f) => { const s = sentence(f, false); return `<div class="pq"><b class="v">${s.v}</b><p>${s.html}</p></div>`; }).join('')}</div><div class="plc">${['Decks', 'Players', 'The games'].map((n, i) => `<a data-go="${at[i]}" class="${i ? '' : 'on'}">${n}</a>`).join('')}</div></div>`; };
+const cap = (html) => `<div class="cap2"><i>◆</i><span>${html}</span></div>`;
+const wall = () => { const xs = [['31', '<b>Iker</b> dealt the biggest hit'], ['148', '<b>Renata</b> has gained the most life'], ['44', '<b>Marisol</b> made the biggest life swing'], ['3 h 12 m', 'the longest match'], ['T5.4', 'the turn when matches turn violent'], ['2 m 48 s', 'the average turn'], ['6', '<b>Bruno</b> has lost the last 6 in a row'], ['0–3', '<b>Mono-Red Again</b> is still without a win']];
+  return `<div class="shd"><b>The pod in numbers</b><a>All 22 facts</a></div><div class="wall">${xs.map(([v, t]) => `<div class="nw"><b class="v">${v}</b><span>${t}</span></div>`).join('')}</div>`; };
+
+const podium = (look, glint) => `<div class="pod">${[1, 0, 2].map((i) => { const d = DECKS[i], r = i + 1, s = [96, 76, 68][i], h = [96, 74, 60][i];
+  return `<div class="pc r${r}">${r === 1 ? crown(look) : '<span class="crown"></span>'}<div class="pa">${art(d[5], s - 4, Math.round(s * 0.84) - 4)}<b class="coin">${r}</b></div><div class="pn">${d[0]}</div><div class="ps">${d[1]}</div><div class="pb" style="height:${h}px">${look === 'c' ? `<span class="eng">${r}</span>` : ''}<b>${d[4]}%</b><i>${d[3]} of ${d[2]} won</i>${glint && r === 1 ? '<span class="glint"></span>' : ''}</div></div>`; }).join('')}</div>`;
+const chase = () => `<div><div class="shd" style="margin-bottom:-4px"><b>The chase</b><a>All 37</a></div>${[3, 4].map((i) => { const d = DECKS[i]; return `<div class="ch"><span class="fill" style="width:${d[4]}%"></span><span class="rk">${i + 1}</span>${art(d[5], 46, 38)}<div class="wd"><b>${d[0]}</b><span>${d[1]}</span></div><div class="nm"><b>${d[4]}%</b><span>${d[3]} of ${d[2]} won</span></div></div>`; }).join('')}</div>`;
+const race = (foot = '') => `<div class="cht"><div class="chh"><b>The race</b><span>decks’ win rate</span></div>${DECKS.map((d, i) => `<div class="rr ${i < 3 ? `r${i + 1}` : ''}"><span>${d[0]}</span><div class="trk"><div class="br" style="width:${d[4] * 2}%"></div></div><b>${d[4]}%</b></div>`).join('')}${foot}</div>`;
+const players = () => `<div><div class="shd" style="margin-bottom:2px"><b>Players</b><a>All 9</a></div><div class="mds">${PLAYERS.slice(0, 5).map((p, i) => `<div class="md r${i < 3 ? i + 1 : 0}"><div class="avw"><div class="av">${p[0][0]}</div><b class="coin">${i + 1}</b></div><span>${p[0]}</span><b>${p[1]}%</b></div>`).join('')}</div></div>`;
+const vs = (look, mode, foot = '') => { const metal = mode ? mode === 'metal' : look === 'b' || look === 'c'; return `<div class="cht ${mode === 'metal' ? 'vsm' : mode === 'status' ? 'vss' : ''}"><div class="chh"><b>Wins vs expected</b><span>${metal ? 'gold' : 'green'}: more wins than expected</span></div><div class="vs">${PLAYERS.map((p) => { const up = p[2] >= 0, h = Math.max(2, Math.abs(p[2]) / 3.6 * 46), n = `${up ? '+' : '−'}${Math.abs(p[2]).toFixed(1)}`;
+  return `<div class="vc"><div class="vh">${up ? `<span class="vn up">${n}</span><span class="vb up" style="height:${h}px"></span>` : ''}</div><div class="vl"></div><div class="vh dn">${up ? '' : `<span class="vb down" style="height:${h}px"></span><span class="vn down">${n}</span>`}</div><span class="vnm">${p[0]}</span></div>`; }).join('')}</div>${foot}</div>`; };
+const tiles = () => `<div class="tls"><div class="bt gd"><b>Leaderboards</b><span>17 boards to top</span><i>›</i></div><div class="bt"><b>Matchup</b><span>Head-to-head between players, decks or …</span><i>›</i></div></div>`;
+const topPart = () => `<div class="ttl">Stats</div><div class="chips"><span>All my matches</span><span class="on">Friday Dragons</span><span>Work pod</span></div>
+<div class="hl"><div><b>34</b><span>matches</span></div><div class="w"><b>61 h 20 m</b><span>played</span></div><div><b>9</b><span>players</span></div><div><b>37</b><span>decks</span></div></div>
+<div class="lens"><span class="on">Decks</span><span>Players</span><span>Commanders</span></div>`;
+
+/** The whole page. look: today|a|b|c; place: today|1|2|3; theme: j|d. */
+function page({ look, place, theme, go = false, glint = look === 'c' }) {
+  const body = place === 'today' ? [podium(look, glint), factCard(FACTS[0], true), chase(), `<div><div class="shd" style="margin-bottom:2px"><b>Did you know</b></div><div class="strip">${FACTS.slice(1).map(tile).join('')}</div></div>`, race(), players(), vs(look), tiles()]
+    : place === '1' ? [podium(look, glint), pager('decks'), chase(), race(), players(), pager('players'), vs(look), pager('games'), tiles()]
+    : place === '2' ? [podium(look, glint), chase(), plaque(), race(), players(), vs(look), tiles()]
+    : [podium(look, glint), cap('<b>Dragons of Tarkir</b> has won its last 3 games in a row.'), chase(), race(cap('<b>37</b> decks have been played; 9 have the 5 matches it takes to be ranked.')), players(), cap('<b>Dani</b> has played the most: 23 matches.'), vs(look, null, cap('<b>Marisol</b> has 3.6 more wins than expected; <b>Bruno</b> 1.4 fewer.')), wall(), tiles()];
+  return `<div class="mk lk-${look} ${theme === 'd' ? 'th2' : ''} ${go ? 'go' : ''}">${topPart()}${body.join('')}</div>`;
+}
+
+// ── The live page and its buttons ──
+const state = { look: 'today', place: 'today', theme: 'j' };
+// A link can name a combination: #b-1 or #c-2-d (look, facts, d for Dragonfire).
+const fromHash = () => { const [l, p, t] = location.hash.slice(1).split('-'); if (l in LOOKS && p in PLACES) { state.look = l; state.place = p; state.theme = t === 'd' ? 'd' : 'j'; return true; } return false; };
+fromHash();
+const $ = (id) => document.getElementById(id);
+function wire(root) {
+  for (const sc of root.querySelectorAll('.fps')) {
+    const host = sc.closest('.fp,.plq'), cnt = host.querySelector('.cnt'), pips = host.querySelectorAll('.pips i'), jumps = [...host.querySelectorAll('.plc a')], n = sc.children.length;
+    const step = () => sc.children[1] ? sc.children[1].offsetLeft - sc.children[0].offsetLeft : sc.clientWidth;
+    sc.addEventListener('scroll', () => { const i = Math.max(0, Math.min(n - 1, Math.round(sc.scrollLeft / step())));
+      if (cnt) cnt.textContent = `${i + 1} / ${n}`; pips.forEach((p, k) => p.classList.toggle('on', k === i));
+      if (jumps.length) { let on = 0; jumps.forEach((a, k) => { if (i >= +a.dataset.go) on = k; }); jumps.forEach((a, k) => a.classList.toggle('on', k === on)); } }, { passive: true });
+    jumps.forEach((a) => a.addEventListener('click', () => sc.scrollTo({ left: +a.dataset.go * step(), behavior: 'smooth' })));
+  }
+}
+function fit(el, max = 375) { const w = Math.min(max, document.documentElement.clientWidth - 16); el.style.zoom = String(w / 375); }
+function draw(go = true) {
+  const live = $('live'); live.innerHTML = page({ ...state, go }); wire(live); fit(live);
+  $('now').innerHTML = `<b style="color:var(--ink)">Look ${LOOKS[state.look][0]}</b> · ${LOOKS[state.look][1]}<br><b style="color:var(--ink)">Facts ${PLACES[state.place][0]}</b> · ${PLACES[state.place][1]}`;
+  for (const [id, key] of [['s-look', 'look'], ['s-facts', 'place'], ['s-theme', 'theme']]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === state[key]));
+  for (const m of document.querySelectorAll('.rowp .mk, .dbt .mk')) if (!m.dataset.fixed) m.classList.toggle('th2', state.theme === 'd');
+}
+const seg = (id, key, opts, order) => { $(id).innerHTML = order.map((v) => [v, opts[v]]).map(([v, label]) => `<button type="button" data-v="${v}" aria-pressed="false">${Array.isArray(label) ? label[0] : label}</button>`).join('');
+  $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; draw(key !== 'theme'); }); };
+seg('s-look', 'look', LOOKS, ['today', 'a', 'b', 'c']); seg('s-facts', 'place', PLACES, ['today', '1', '2', '3']); seg('s-theme', 'theme', THEMES, ['j', 'd']);
+$('replay').addEventListener('click', () => draw(true));
+
+// ── The still rows ──
+const fig = (title, sub, html, w, h) => `<figure style="width:${w}px"><figcaption>${title}<span>${sub}</span></figcaption><div class="crop" style="width:${w}px;${h ? `height:${h}px` : ''}"><div style="zoom:${w / 375}">${html}</div></div></figure>`;
+$('crops').innerHTML = ['a', 'b', 'c'].flatMap((l) => ['j', 'd'].map((t) => fig(`${LOOKS[l][0]} · ${LOOKS[l][1]}`, THEMES[t], page({ look: l, place: 'today', theme: t, glint: false }).replace('class="mk', 'data-fixed="1" class="mk'), 280, 400))).join('');
+$('fulls').innerHTML = ['today', 'a', 'b', 'c'].map((l) => fig(l === 'today' ? 'Today' : `${LOOKS[l][0]} · ${LOOKS[l][1]}`, l === 'today' ? 'as the app is now' : 'facts as today', page({ look: l, place: 'today', theme: 'j', glint: false }), 290)).join('');
+$('places').innerHTML = ['1', '2', '3'].map((p) => fig(`${p} · ${PLACES[p][1]}`, 'in look B', page({ look: 'b', place: p, theme: 'j', glint: false }), 290)).join('');
+for (const id of ['fulls', 'places']) wire($(id));
+const mini = (inner, look, extra = '') => `<div style="zoom:.62"><div class="mk lk-${look} ${extra}" style="padding:10px;gap:8px">${inner}</div></div>`;
+$('d1a').innerHTML = mini(vs('b', 'metal'), 'b'); $('d1b').innerHTML = mini(vs('b', 'status'), 'b');
+$('d2a').innerHTML = mini(podium('b', false), 'b');
+const d2 = () => { $('d2b').innerHTML = mini(podium('b', true), 'b', 'go'); if (state.theme === 'd') $('d2b').querySelector('.mk').classList.add('th2'); };
+d2(); $('d2play').addEventListener('click', d2);
+$('d3a').innerHTML = mini(podium('b', false), 'b', 'th2').replace('class="mk', 'data-fixed="1" class="mk');
+$('d3b').innerHTML = mini(podium('b', false), 'b', 'th2').replace('class="mk', 'data-fixed="1" class="mk').replace('class="pc r3"', 'class="pc r3" style="--m:#9a4f2a;--ml:#dba078;--ma:#7a3a1c;--md:#4c200c"');
+addEventListener('resize', () => fit($('live')));
+addEventListener('hashchange', () => { if (fromHash()) draw(true); });
+draw(true);
+</script>
+</body></html>
