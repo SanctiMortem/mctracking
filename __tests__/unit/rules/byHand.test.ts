@@ -272,6 +272,15 @@ describe('the line says what happened, not what was asked for', () => {
     expect(notes(plain)).toEqual([]);
   });
 
+  it("a creature another player took is theirs: said as theirs to its owner, and one's own to the player who has it", () => {
+    const g = start([], []), ogre = g.field('Ogre', 1)[0];
+    g.act({ kind: 'by_hand', seat: 0, edit: { what: 'control', iid: ogre, to: 0, until: 'permanent' } });
+    g.act(counter(ogre, 1));
+    g.act({ ...counter(ogre, 1), seat: 1, events: [{ type: 'counter', seat: 1, iid: ogre, kind: 'charge', delta: 1 }] });
+    expect(g.t.cards[ogre].counters.charge).toBe(2);
+    expect(notes(g).slice(1)).toEqual(["By hand: +1 charge on Gabo's Ogre"]);
+  });
+
   it('Destroy on the By hand sheet does what the player says: a shield counter or indestructible doesn\'t stop it (known, by choice)', () => {
     const g = start([], ['Rock']), rock = g.field('Rock', 1)[0], ogre = g.field('Ogre', 1)[0];
     expect(charsFor(view(g), g.behaviourOf)(rock)?.keywords.map((k) => k.toLowerCase())).toContain('indestructible');
