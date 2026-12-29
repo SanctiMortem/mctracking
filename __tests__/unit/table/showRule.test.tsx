@@ -267,7 +267,7 @@ it('a turn summed up: what died where its board still stands is a ghost in its p
   expect(scene.tallies).toEqual([{ key: 'w2', seat: 2, n: 1, x: 300, y: 84 }]);
 });
 
-it('before it happens a skull stands only on what would die: harm of another kind has none', () => {
+it('before it happens a skull stands only on what would die: harm of another kind has the plain mark', () => {
   const says = (kind: string) => { const t = table({ rules: { priority: 0, items: [item({ effects: [{ kind, what: 'target' }] as never, targets: { t0: [{ iid: 'bear' }] } as never })] } }); const w = aimWords(stopOf(t)!, t); return [w.tone, w.dies]; };
   for (const k of ['destroy', 'sacrifice']) expect([k, ...says(k)]).toEqual([k, 'bad', true]);
   for (const k of ['tap', 'return_to_hand', 'exile', 'damage']) expect([k, ...says(k)]).toEqual([k, 'bad', false]);

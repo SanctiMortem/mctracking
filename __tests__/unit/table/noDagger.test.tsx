@@ -33,7 +33,7 @@ it('a creature that dies of a hit: a skull where the hit lands and on the card i
   jest.useRealTimers();
 });
 
-it.each([['destroy', 'show-mark-dies'], ['damage', null]])('stopped before a spell that says %s: the mark on its target is %s', async (kind, mark) => {
+it.each([['destroy', 'show-mark-dies'], ['damage', 'show-mark-harm']])('stopped before a spell that says %s: the mark on its target is %s', async (kind, mark) => {
   jest.useFakeTimers();
   const state = { seq: 2, turn: 1, cards: { a: { iid: 'a', defId: 'a', controller: 0 }, z: { iid: 'z', defId: 'z', controller: 1 } }, defs: { a: { id: 'a', name: 'A' }, z: { id: 'z', name: 'Z' } }, players: [{ seat: 0, name: 'Me', zones: { battlefield: ['a'] } }, { seat: 1, name: 'Ana', zones: { battlefield: [] } }] };
   const item = { id: 's1', kind: 'spell', controller: 1, source: { iid: 'z', oracleId: null, name: 'Z' }, ability: null, effects: [{ kind, what: 'target', amount: 3 }], targets: { t0: [{ iid: 'a' }] }, text: 'Z', origin: 'engine' };

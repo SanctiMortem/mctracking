@@ -453,9 +453,8 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
   const grow = calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
   const pop = calm ? 1 : land.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   const landed = land.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
-  // The small mark on what it affects: a skull for what dies, a plus for help, a diamond for anything else. Harm that
-  // does not kill has no mark: its line and the words say it.
-  const mark = said?.dies ? 'dies' : said?.tone === 'bad' ? null : said?.tone ?? 'dies';
+  // The small mark on what it affects: a skull for what dies, a plus for help, a diamond for anything else (red, when it is harm).
+  const mark = said?.dies ? 'dies' : said?.tone === 'bad' ? 'harm' : said?.tone ?? 'dies';
   const glowOf = (k: Look) => (k.as === 'dead' || k.as === 'left' ? { color: T.danger, strength: 0.28 } : aim && k.as === 'hit' ? (show.swept ? { color: T.danger, strength: 0.5 } : { color: T.priority, strength: 1 }) : { color: T.muted, strength: aim ? 1 : 0.6 });
   return (
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
@@ -475,7 +474,7 @@ function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; pl
             return (
               <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: rise }] }]}>
                 <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}><BoardCard def={shownDef(t, c)} card={c && { ...c, tapped: false }} width={k.box.width} pt={null} /></View>
-                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
+                {marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' || marked === 'harm' ? T.danger : marked === 'good' ? T.online : T.text} edge={T.bg} /> : null}
                 {k.times ? <Text style={styles.times} maxFontSizeMultiplier={1.2}>{`×${k.times}`}</Text> : null}
               </Animated.View>
             );
@@ -593,7 +592,7 @@ function Glow({ color, deep }: { color: string; /** A pool of shade for words to
 }
 
 /** The small mark on a card's top right corner, a little over the edge so less of the picture is covered: the shape itself, with a thin dark edge so it reads on any art. */
-function Mark({ kind, size, color, edge }: { kind: 'dies' | 'good' | 'aim'; size: number; color: string; edge: string }) {
+function Mark({ kind, size, color, edge }: { kind: 'dies' | 'harm' | 'good' | 'aim'; size: number; color: string; edge: string }) {
   const shape = kind === 'dies'
     ? <Path d={SKULL} />
     : kind === 'good' ? <Path d="M6.9 2.5h2.2v4.4h4.4v2.2H9.1v4.4H6.9V9.1H2.5V6.900h4.400z" />
