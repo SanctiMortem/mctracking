@@ -20,7 +20,8 @@ jest.mock('@/components/table/TableCamera', () => ({
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
 // (The camera here never zooms out, so a card's place may fall outside its pane, which is then no place at all: here it is one.)
 jest.mock('@/components/table/showSpots', () => { const real = jest.requireActual('@/components/table/showSpots'); const all = async () => ({ x: 0, y: 0, width: 750, height: 640 }); return { ...real, measured: all, playerBox: async () => null, onPane: (at: { x: number; y: number }, c: { width: number; height: number }, q: { box: { x: number; y: number } }) => real.onPane(at, c, q) ?? { x: q.box.x + at.x, y: q.box.y + at.y, ...c } }; });
-jest.mock('@/services/labs/boardShow', () => ({ ...jest.requireActual('@/services/labs/boardShow'), getBoardShow: async () => 'all' }));
+const mockMode = { now: 'all' };
+jest.mock('@/services/labs/boardShow', () => ({ ...jest.requireActual('@/services/labs/boardShow'), getBoardShow: async () => mockMode.now }));
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => mockStore.get(k) ?? null, setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); }, deleteItemAsync: async () => {} }));
 
@@ -39,7 +40,7 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
 jest.setTimeout(60_000);
-beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); });
+beforeEach(() => { jest.useFakeTimers(); mockStore.clear(); mockMode.now = 'all'; });
 afterEach(() => { jest.useRealTimers(); });
 const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
 
@@ -226,4 +227,18 @@ it('the board a list: there is no lane to look in, and the show stays away', asy
   await pass(1500);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   expect(screen.queryByTestId(`show-hit-${p.seen(0, 'Bear 0')}`)).toBeNull();
+});
+
+it('the show off: a wide side stays wide, whatever a spell is aimed at and whoever dies out of sight', async () => {
+  mockMode.now = 'off';
+  const p = await fight();
+  fireEvent.press(screen.getByTestId('lane-side-2'));
+  await pass(1000);
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  expect(wideNow()).toBe(2);
+  p.until(() => !p.snap.stack.items.length);
+  await pass(1200);
+  expect(p.seen(0, 'Bear 0')).toBeUndefined();
+  expect(wideNow()).toBe(2);
 });
