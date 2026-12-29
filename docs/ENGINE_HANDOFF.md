@@ -52,7 +52,7 @@ Node first: `export PATH="/Users/gabrielasse/.local/node-v22.16.0-darwin-x64/bin
      Nothing may FAIL, general facts included, and **the count of known faults may only go down**: a repair that makes one hold takes its `known_fault` mark off
      (`rules/data/answer-key/`) and its row out of `docs/ENGINE_ANSWER_KEY.md`. Every audited or seam scene judged from now on goes into the key the same
      way (`rules/scripts/answer-key/README.md`), with a fact for each fault its judges found.
-   - `cd table-server && (npx wrangler dev --port 8788 --ip 127.0.0.1 &) ; ../node_modules/.bin/tsx scripts/rules-smoke.cts` prints ALL GOOD; then kill wrangler and workerd.
+   - `cd table-server && (npx wrangler dev --port 8788 --ip 127.0.0.1 &) ; ../node_modules/.bin/tsx scripts/rules-smoke.cts` prints "139 checks made, 139 expected" and ALL GOOD (another number fails: `EXPECTED` in the script changes with the checks); then kill wrangler and workerd.
 3. Push (repo SanctiMortem/mctracking; GaboAs gets 403): `gh auth switch --user SanctiMortem`, `git -c http.postBuffer=524288000 push origin develop`, `gh auth switch --user GaboAs`.
 4. `cd table-server && npx wrangler deploy`: every time `game/` or `rules/` changed, or table games run stale logic.
 5. Wait for Vercel: `gh api repos/SanctiMortem/mctracking/commits/<sha>/status --jq .state` reads `success`.
