@@ -87,6 +87,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^a card is cast from (.+) only when something lets you$/, 'onlyWhenLets', []],
   [/^from your (hand|graveyard|exile|command zone)$/, 'fromZone', ['zone']],
   [/^from (?:the top of )?your (library|graveyard|exile|command) \((.+)\)$/, 'fromZoneBy', ['zone', 'name']],
+  [/^instead of its mana cost$/, 'insteadOfCost', []],
   [/^no targets: each one$/, 'allTargets', []],
   [/^haste; back to your hand at the end step$/, 'dash', []],
   [/^exiled at the next end step; cast it from exile on a later turn$/, 'warp', []],

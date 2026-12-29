@@ -78,7 +78,7 @@ import { needsCombat } from './needsCombat';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
-import { addsWords, bestYield, costTotal, matchUnits, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, leftoverWays, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
+import { paidByLife, phyrexianKey, addsWords, bestYield, costTotal, matchUnits, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, leftoverWays, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
 import { leftovers, spendAsk, wayOf } from './manaLeft';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
@@ -412,6 +412,11 @@ export interface Payment {
    * the pool gives what it has and the shortfall is noted for everyone ("cast for 2 (engine expected 3)").
    */
   short?: { paid: number; expected: number };
+  /**
+   * 107.4f, 601.2b: how many Phyrexian symbols of each kind ("B", "G/U") are paid with 2 life, said on the pay sheet with the rest of
+   * the payment; none of them: all with mana. Left out (a phone from before 29 December 2026, the computer): each is asked.
+   */
+  byLife?: Record<string, number>;
 }
 
 export type { PayFor };
@@ -2491,6 +2496,7 @@ class Live {
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
   tapSources(seat: SeatId, pay?: Payment) {
     this.tappedFor = undefined;
+    if (pay?.byLife && !pay.self) this.byLife = pay.byLife;
     if (!pay?.sources?.length) return;
     this.nameSources(pay);
     const before = poolOf(this.snap, seat);
@@ -2505,6 +2511,8 @@ class Live {
   }
   /** What was floating before the sources named for the payment coming next were tapped (see `payFloating`). */
   private tappedFor?: { seat: SeatId; before: SnowPool | undefined };
+  /** The Phyrexian symbols the payment coming next pays with life, when the player has said (`Payment.byLife`). */
+  private byLife?: Record<string, number>;
   /**
    * 603.3b: an ability that triggers while a cost is being paid (a Treasure sacrificed for mana: "whenever you
    * sacrifice a Treasure") waits until a player would receive priority: it goes on the stack above the spell or
@@ -2567,7 +2575,8 @@ class Live {
     // 107.4f: each Phyrexian symbol is paid with one mana of its colour or with 2 life: the player says which.
     const phyrexian = parts.hybrid.filter((h) => h.includes('life'));
     if (phyrexian.length) {
-      const who = this.table.players[seat]?.name;
+      const who = this.table.players[seat]?.name, said = this.byLife && { ...this.byLife };
+      this.byLife = undefined;
       let life = 0;
       const kept: string[][] = [];
       let nth = 0;
@@ -2575,6 +2584,14 @@ class Live {
         if (!h.includes('life')) { kept.push(h); continue; }
         const colour = h.find((x) => x !== 'life');
         nth += 1;
+        if (said) {
+          const k = phyrexianKey(h)!;
+          if (!(Number(said[k]) > 0)) { kept.push(h.filter((x) => x !== 'life')); continue; }
+          const no = this.cantPayLifeToo(seat, life + 2);
+          if (no) throw new Error(`${what}: 2 life for {${k}/P} can't be paid: ${no}`);
+          said[k] -= 1; life += 2;
+          continue;
+        }
         // (Two or more symbols: each question says which one it is.)
         const which = phyrexian.length > 1 ? ` (${nth} of ${phyrexian.length})` : '';
         // (119.4, 119.8: not offered to a player who can't pay that life.)
@@ -3721,7 +3738,7 @@ class Live {
     const left = this.leftForMana(seat), life = left.life;
     const opts = { payFor, ...left };
     // 107.4f: a Phyrexian symbol may still be paid with life: asked as it is paid.
-    const least = withoutPhyrexian(parts, life ?? 0);
+    const least = this.byLife ? paidByLife(parts, this.byLife).parts : withoutPhyrexian(parts, life ?? 0);
     const from = (p: CostParts) => (costTotal(p) ? autoPayment(this.view, this.behaviourOf, seat, p, { pool, tied }, opts) : []);
     const got = from(least);
     if (got && !got.length) return;

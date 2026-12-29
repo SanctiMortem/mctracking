@@ -552,7 +552,7 @@ function WordsRow({ label, hint, onPress, selected, danger, primary, disabled, g
   return (
     <Pressable onPress={press} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
-      <ManaText style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</ManaText>
+      <ManaText style={[styles.rowText, label.length === 1 && styles.rowSign, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</ManaText>
       {hint ? <ManaText style={[styles.hint, selected && styles.hintOn, primary && styles.btnTextPrimary]}>{hint}</ManaText> : null}
     </Pressable>
   );
@@ -992,6 +992,8 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
     </>
   );
 }
+/** "convoke", "convoke or delve": the game's own words, as printed. */
+const helpWords = (h: { keyword: string }[]) => h.map((x) => x.keyword).join(tw('passingOn.or'));
 const askedMana = (q: PayQuestion, x?: number) => (q.mana?.cost ?? '').replace(/\{X\}/gi, x === undefined ? '{X}' : `{${x}}`);
 
 /** "Pay 3 life", "Sacrifice a land": the yes of a payment question. */
@@ -1016,6 +1018,8 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
   const wayOf = ask?.kind === 'cast' && ask.way ? ask.iid : null;
   const { cardActions } = rules;
   const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
+  const { payableWays } = rules;
+  const canPay = useMemo(() => (ways.length >= 2 ? payableWays?.(ways) ?? [] : []), [ways, payableWays]);
   if (!ask || held) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
@@ -1029,6 +1033,15 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
   const name = ask.backFace?.name ?? (ask.kind === 'turn_up' ? state.defs[state.cards[ask.iid]?.defId]?.name : undefined) ?? nameOf(state, ask.iid);
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
   const autoPay = ask.suggested;
+  // Life it takes: 2 for each Phyrexian symbol paid so (107.4f), and what the rest of its cost says. Said before anything is paid.
+  const life = 2 * (ask.byLife ?? []).reduce((n, r) => n + r.count, 0) + (ask.life ?? 0), mine = state.players[SEAT]?.life ?? 0;
+  // 702.51, 702.126, 702.66: what the mana leaves may be paid by tapping or exiling, asked as it is cast: that isn't paying too little.
+  const helped = short && (ask.helps ?? []).reduce((n, h) => n + h.max, 0) >= ask.total - paid;
+  // What the button does, in the words of what is happening: "anyway" is only for paying less than the rules ask.
+  const confirm = picked.length ? tw(`pay.tap${kind}`, { n: picked.length }) : !ask.total && life ? twn(`pay.life${kind}`, life) : !ask.total ? tw(ask.free ? 'pay.freeCast' : (ask.tied ?? []).some((t) => t.used) ? `pay.floating${kind}` : `pay.nothing${kind}`)
+    : floating && paid ? tw(`pay.floating${kind}`) : helped ? tw('pay.helpCast', { how: helpWords(ask.helps!) }) : tw(`pay.anyway${kind}`);
+  // Too little for this way while another on the sheet can be paid: what to do is said, not "anyway".
+  const elsewhere = short && !helped && canPay.some((w) => w !== ask.way);
   const go = () => rules.pay(ask, { sources: picked, colors });
   // (The plain way is told apart by the card's own cost, as the others are by theirs.)
   const printed = ways.length ? state.defs[state.cards[ask.iid]?.defId]?.manaCost ?? '' : '';
@@ -1116,6 +1129,19 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
         <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
         {ask.lines.length > 1 ? <ManaText style={styles.hint} accessibilityLabel={tw('paySheet.addsUp')}>{ask.lines.map(costLine).join(' ')}</ManaText> : null}
       </View>
+      {/* 107.4f: each Phyrexian symbol, with mana or with 2 life: chosen here with the rest of the payment. */}
+      {(ask.byLife ?? []).map((r) => {
+        const sym = `{${r.key}/P}`;
+        return r.max === 1 ? <Row key={`life-${r.key}`} selected={!!r.count} label={`${r.count ? '✓ ' : ''}${tw('pay.withLife', { sym })}`} hint={r.count ? tw('pay.withMana', { sym: `{${r.key}}` }) : tw('pay.instead', { sym: `{${r.key}}` })} onPress={() => rules.setPayLife(r.key, r.count ? 0 : 1)} /> : (
+          <View key={`life-${r.key}`} style={styles.payLine} accessibilityLabel={tw('pay.lifeTimes', { sym, n: r.count, of: r.max })}>
+            <ManaText style={styles.rowText} numberOfLines={1}>{tw('pay.withLifeEach', { sym })}</ManaText>
+            <Row label="−" disabled={r.count <= 0} onPress={() => rules.setPayLife(r.key, r.count - 1)} />
+            <Text style={styles.payCount}>{`× ${r.count}`}</Text>
+            <Row label="+" disabled={r.count >= r.max} onPress={() => rules.setPayLife(r.key, r.count + 1)} />
+          </View>
+        );
+      })}
+      {life ? <Text style={styles.hint} testID="pay-life">{twn('pay.lifeTotal', life, { from: mine, to: mine - life })}</Text> : null}
       {floating ? (
         <View style={styles.payLine}>
           <Text style={styles.hint}>{tw('pay.floating')}</Text>
@@ -1129,25 +1155,27 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
+      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{ask.helps?.length ? tw('pay.cantCoverWith', { how: helpWords(ask.helps) }) : tw('pay.cantCover')}</Text> : null}
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
-      <View style={styles.payLine}>
+      {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} countStyle={styles.hint} />
-      </View>
+      </View> : null}
       {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />
+      ) : elsewhere ? (
+        <Row primary disabled label={autoPay === null ? tw('pay.otherWay') : tw('pay.of', { n: paid, total: ask.total })} hint={autoPay === null ? tw('pay.otherWayWhy', { n: ask.total }) : tw('pay.orOtherWay')} onPress={() => {}} />
       ) : confirmShort ? (
         <>
           <Text style={styles.warn}>{tw('pay.shortAsk', { n: paid, total: ask.total })}</Text>
           <Row primary label={tw('common.continue')} hint={tw('pay.shortHint')} onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
         </>
       ) : (
-        <Row primary label={picked.length ? tw(`pay.tap${kind}`, { n: picked.length }) : floating ? tw(`pay.floating${kind}`) : tw(`pay.anyway${kind}`)}
-          hint={short ? tw('pay.of', { n: paid, total: ask.total }) : undefined}
-          onPress={() => (short ? setConfirmShort(true) : go())} />
+        <Row primary label={confirm}
+          hint={helped ? tw('pay.helpNext', { n: ask.total - paid, how: helpWords(ask.helps!) }) : short ? tw('pay.of', { n: paid, total: ask.total }) : undefined}
+          onPress={() => (short && !helped ? setConfirmShort(true) : go())} />
       )}
       </PanelFooter>
       {autoPay && (autoPay.length !== picked.length || autoPay.some((x) => !picked.includes(x)) || Object.keys(colors).length) ? (
@@ -2221,9 +2249,10 @@ const createStyles = (t: AppTheme) => ({
   scroller: { flexGrow: 0, flexShrink: 1 },
   footer: { paddingHorizontal: 16, paddingTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: t.colors.border.strong },
   body: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  row: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
+  row: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   rowSelected: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.accent.primaryContainer },
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
+  rowSign: { textAlign: 'center' as const },
   hint: { color: t.colors.text.secondary, fontSize: 12 },
   danger: { color: t.colors.status.error },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
