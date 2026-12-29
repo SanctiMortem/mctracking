@@ -15,9 +15,9 @@ jest.mock('@/components/table/DragLayer', () => ({
   useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
 }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
-const mockFits: unknown[] = [];
+const mockFits: unknown[] = [], mockGlides: unknown[] = [];
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); } }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: (b: unknown) => { mockFits.push(b); }, glide: (b: unknown) => { mockGlides.push(b); } }),
   TableViewport: ({ children }: { children: unknown }) => require('react').createElement(require('react-native').View, null, children),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -271,10 +271,14 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(StyleSheet.flatten(within(screen.getByTestId(`stage-card-${mineB}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '90deg' }]);
   expect(seenAt.filter((x) => x !== '+lane')).toEqual([]);
   expect(screen.queryByTestId('step-track')).toBeNull();
-  // Nor while it closes: your cards lie where they lay, only the dead have left. Then the rows are made anew, once.
-  expect(mockFits).toHaveLength(0);
+  // As it begins to close, the rows are made anew, once: your view goes with them on the walk's clock (theirs is still unseen, and simply there).
+  expect(mockGlides).toHaveLength(1);
   const lie = () => new Map(own().map((id) => [id, StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style)] as const).map(([id, a]) => [id, `${a.left}|${a.top}`]));
-  for (const [id, at] of lie()) expect([id, at]).toEqual([id, lay.get(id)]);
+  const next = lie();
+  expect(next.has(mineA)).toBe(false);
+  expect([...next].some(([id, at]) => at !== lay.get(id))).toBe(true);
+  expect(screen.getByTestId(`slot-${mineB}`, { includeHiddenElements: true }).props.glides).toBe(1);
+  mockFits.length = 0;
   await wait(COMBAT_TIMES.close.edge + 80);
   hook.onCommitFiberRoot = was0;
   // (Both for a moment as it arrives would do too, at the same place: never neither.)
@@ -284,7 +288,10 @@ it('sent: a drag is answered with what comes next and moves nothing; their block
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   log.closed = mockDrawn.cards;
-  expect(mockFits.length).toBeGreaterThan(0);
+  // Nothing changes at the end.
+  expect([...lie()]).toEqual([...next]);
+  expect(mockFits).toHaveLength(0);
+  expect(mockGlides).toHaveLength(1);
   // (Those that changed: tapped, hurt, gone. Once, at the close.)
   expect(log.closed).toBeLessThanOrEqual(8);
   expect(log.note).toBe(0);

@@ -3,11 +3,12 @@
  * alone, on the UI thread. React says a new place once; nothing here runs per frame in JS, and nothing loops. (The one
  * place for it: jest.setup.js stands in for this file, stageMotion.test.tsx tests the real one.)
  */
-import { createContext, type ReactNode, useContext, useEffect, useRef } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { createContext, memo, type ReactNode, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
+import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
+import { samePlace } from './samePlace';
 import type { Motions } from './stageClock';
 
 export interface Pose { x: number; y: number; scale?: number; scaleY?: number; opacity?: number }
@@ -84,3 +85,38 @@ export function Turn({ on, began = on, width, height, children }: { on: boolean;
   const turning = useAnimatedStyle(() => ({ transform: [{ rotate: `${v.value * 90}deg` }] }));
   return <Animated.View style={[{ width, height }, turning]}>{children}</Animated.View>;
 }
+
+type PlaceProps = { x: number; y: number; /** Which closing this is, while it begins; 0: none. */ glides?: number; way: SharedValue<number>; style?: StyleProp<ViewStyle>; children?: ReactNode } & Pick<ViewProps, 'pointerEvents' | 'testID' | 'accessibilityLabel'>;
+/**
+ * A place in your rows. Changed by the game it is simply there, as any view is. `glides` (the lane closes): it goes from the
+ * old place to the new one by the camera's clock (`way`, TableCamera glide). It then stays laid out where it was and carries the
+ * difference as a transform for good: a layout and a transform that change together may be a frame apart on a phone.
+ */
+export const Place = memo(function Place({ x, y, glides, way, style, children, ...rest }: PlaceProps) {
+  const leg = useSharedValue({ x0: 0, y0: 0, x1: 0, y1: 0 });
+  const at = useRef({ x, y, left: x, top: y, carries: false }).current;
+  const was = useRef({ x, y });
+  if (at.x !== x || at.y !== y) {
+    if (glides) at.carries = true;
+    if (!at.carries) { at.left = x; at.top = y; }
+    at.x = x; at.y = y;
+  }
+  const go = (from: { x: number; y: number }) => {
+    was.current = { x, y };
+    if (at.carries) leg.value = { x0: from.x - at.left, y0: from.y - at.top, x1: x - at.left, y1: y - at.top };
+  };
+  useLayoutEffect(() => { if (!glides) go({ x, y }); }, [x, y]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (Together with the clock's start, an effect of the table's: told sooner, they would stand at the end for a frame.)
+  // (At every closing, also when it stays: the clock starts anew, and the way it went at the last one is over.)
+  useEffect(() => { if (glides) go(was.current); }, [x, y, glides]); // eslint-disable-line react-hooks/exhaustive-deps
+  const moving = useAnimatedStyle(() => {
+    const { x0, y0, x1, y1 } = leg.value;
+    if (x0 === x1 && y0 === y1) return { transform: [{ translateX: x1 }, { translateY: y1 }] };
+    return { transform: [{ translateX: x0 + (x1 - x0) * way.value }, { translateY: y0 + (y1 - y0) * way.value }] };
+  });
+  return <Animated.View {...rest} style={[style, { left: at.left, top: at.top }, moving]}>{children}</Animated.View>;
+}, samePlace);
+/** The same on another player's board, whose rows never glide (they come up after the lane, already in their places). */
+export const PlaceStill = memo(function PlaceStill({ x, y, glides: _g, way: _w, style, ...rest }: PlaceProps) {
+  return <View {...rest} style={[style, { left: x, top: y }]} />;
+}, samePlace);

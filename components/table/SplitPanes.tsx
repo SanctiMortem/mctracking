@@ -96,12 +96,12 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
   }, [at, span, other, axis, last, pos, held, open]);
 
   const { tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai } = cameras.theirs;
-  const { tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi } = cameras.mine;
+  const { tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi, gliding: bg, k: bk, follow: bf } = cameras.mine;
   useAnimatedReaction(
     () => pos.value,
     (now, before) => {
       if (before === null || now === before || span <= 0) return;
-      refit({ tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi }, across ? span - now : other, across ? other : span - now);
+      refit({ tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi, glide: bg, k: bk, follow: bf }, across ? span - now : other, across ? other : span - now);
     },
     [span, other, across],
   );
