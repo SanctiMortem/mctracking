@@ -90,7 +90,7 @@ it('attacked: the attack is still what it says, with the step after it and the d
   g.act({ kind: 'start', flow: 'auto' }).act({ kind: 'pass', seat: 1 });
   g.act({ kind: 'answer', seat: 1, answer: g.field('Bear', 1) });
   expect([g.t.step, g.snap.stack.priority]).toEqual(['declare_attackers', 0]);
-  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/^Respond, or pass to choose your blocks\. · .*2 damage$/) }); // (said plainly and first since 2026-12-28: combatStopWords.test)
+  expect(said(g)).toMatchObject({ kind: 'attack', title: 'Ana attacks you', detail: expect.stringMatching(/^Nothing of yours can block now\. Respond, or pass without blocking\. · .*2 damage$/) }); // (they have a Forest and nothing else) (said plainly and first since 2026-12-28: combatStopWords.test)
   g.act({ kind: 'pass', seat: 0 });
   if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [] });
   if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
@@ -124,12 +124,13 @@ it('after combat damage: what the stop is for is named first, with its card; in 
   const door = g.field('Trap Door')[0];
   // First and whole, then the result; the card beside it is the one to use, not one that fought.
   expect(said(g)).toMatchObject({ kind: 'combat', hold: true, iid: door });
-  expect(said(g)!.detail).toMatch(/^Use Trap Door, or pass to the end of combat step · 2 to Ana/);
+  expect(said(g)!.detail).toMatch(/^Use Trap Door, or pass to end combat · 2 to Ana/);
   expect(said(g, last())!.detail).toBe(said(g)!.detail);
   await i18n.changeLanguage('es');
-  expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa al paso de fin de combate · /);
+  expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa para cerrar combate · /);
   await i18n.changeLanguage('en');
-  g.act({ kind: 'pass', seat: 0 });
+  // Asked at end of combat too (a raised hand): the same words. Otherwise the pass ends the combat, as they say.
+  g.act({ kind: 'hold', seat: 0, on: true }).act({ kind: 'pass', seat: 0 });
   expect(g.t.step).toBe('end_of_combat');
   expect(said(g, last())!.detail).toMatch(/^Last chance to use Trap Door, or pass to main phase 2 · /);
   // (Two rows beside "Registro" on a phone 375 wide hold about 72 letters: the ask and the result.)
@@ -137,5 +138,5 @@ it('after combat damage: what the stop is for is named first, with its card; in 
   expect(said(g, last())!.detail).toMatch(/^Última vez para Trap Door, o pasa a principal 2 · /);
   expect(said(g, last())!.detail.replace('Trap Door', 'Reconnaissance').length).toBeLessThanOrEqual(72);
   await i18n.changeLanguage('en');
-  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to the end of combat step/);
+  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to end combat/);
 });

@@ -5,12 +5,13 @@
  */
 import { STEPS, type SeatId, type TableEvent, type TableState } from '@/game/types';
 import { charsFor } from '../../engine/characteristics';
-import { snapshotOf } from '../../engine/live';
+import { lastCombatUses, snapshotOf } from '../../engine/live';
 import type { Question } from '../../stack/resolve';
 import { apply } from '@/game/core';
 import { logTruth, noGhosts, nothingSilent, stepOf } from '../invariants/log';
 import { priority, rememberActor } from '../invariants/priority';
 import { byHand, freshMemory, type Check, type Memory } from '../invariants/types';
+import { afterByHand, wayOnFrom } from '../invariants/wayOn';
 import { readable } from '../invariants/words';
 import type { Stage } from '../audit/stage';
 import type { PlayedStep, Trace } from './trace';
@@ -20,7 +21,9 @@ export const GENERAL = {
   log: 'no log line tells of something that did not change, or another number than the table shows, and no line, note, question or option has a hole in it',
   notes: 'no note says something of the table that the table does not show when the play is over',
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
-  window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked',
+  window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked; whoever passed after the damage with something to use is not stopped at end of combat for the same again when nothing has happened since',
+  blocks: 'as the declare blockers step begins, an attacked player with an untapped creature that nothing keeps from blocking has been asked for their blocks, whatever was done with priority before, and whichever later step was jumped to',
+  way: 'no table is reached in which every answer to what is asked, or the pass of the player with priority, is refused: nor when, at each kind of question, a card is moved by hand that sets something off',
   lasting: 'a note about what a card leaves behind for a while (a delayed trigger, something given to a permanent or a player, a prevention) says until when, if it has an end',
 } as const;
 export type General = keyof typeof GENERAL;
@@ -62,8 +65,27 @@ function readyOnAttackers(t: TableState, stage: Stage, seat: SeatId, iid: string
  * Who asked to go on (a jump, "End turn") and who chose not to be stopped are left out. And the other way round: a stop there that nobody
  * asked for (no raised hand, nothing just done) needs a card on that player's side of the table, or of theirs that everybody sees, that speaks of combat.
  */
+/** Who passed after a combat's last damage with something to use, and what: kept by this file from the plays alone, and gone with anything done but a pass. */
+export type LetGo = Map<SeatId, string[]>;
+export function letGoAfter(s: PlayedStep, was: LetGo): LetGo {
+  const sn = snapshotOf(s.before), a = s.action;
+  if (a.kind === 'hold' || a.kind === 'hold_end' || a.kind === 'ask_setting' || a.kind === 'pass_level') return was;
+  if (a.kind !== 'pass' || s.before.step !== 'combat_damage' || !sn || sn.stack.items.length) return new Map();
+  const uses = lastCombatUses(s.before, s.stage.behaviourOf, a.seat);
+  return uses.length ? new Map([...was, [a.seat, uses]]) : was;
+}
+/** Nothing was put on the stack during this play. */
+const quiet = (s: PlayedStep) => snapshotOf(s.before)?.stack.nextId === snapshotOf(s.after)?.stack.nextId;
+/** Asked at end of combat, by nobody's wish, about the very cards they let go by after the damage. */
+export function twiceAsked(s: PlayedStep, letGo: LetGo): string[] {
+  const end = snapshotOf(s.after), who = end?.stack.priority;
+  if (!end || who === null || who === undefined || s.after.step !== 'end_of_combat' || end.pending || end.stack.items.length || !quiet(s) || !letGo.has(who)) return [];
+  if ([end.holds, end.holdAll, end.holdCould, snapshotOf(s.before)?.holds].some((h) => h?.includes(who))) return [];
+  const uses = lastCombatUses(s.after, s.stage.behaviourOf, who);
+  return uses.length && uses.every((x) => letGo.get(who)!.includes(x)) ? [`${s.after.players[who].name} is asked at end of combat for what they let go by after the damage, and nothing has happened since`] : [];
+}
 const SPEAKS_OF_COMBAT = /attacking|blocking|blocked|combat|blocks/i;
-export function windowWrong(s: PlayedStep): string[] {
+export function windowWrong(s: PlayedStep, /** (These have just had their moment.) */ letGo: LetGo = new Map()): string[] {
   const a = s.action, now = snapshotOf(s.after)?.overlay, was = snapshotOf(s.before), out: string[] = [];
   if (byHand(a) || (a.kind === 'advance' && a.until !== 'next_turn') || !s.events.some((e) => e.type === 'step' && (e.step === 'combat_damage' || e.step === 'end_of_combat'))) return out;
   const combat = now?.combat ?? now?.lastCombat ?? was?.overlay.combat;
@@ -83,6 +105,7 @@ export function windowWrong(s: PlayedStep): string[] {
           if (p.seat === t.activeSeat && (a.kind === 'advance' || was?.endingTurn === t.turn)) continue;
           if (was?.passLevel?.[String(p.seat)] === 'computer' || (p.seat !== t.activeSeat && was?.passLevel?.[String(p.seat)] === 'casts')) continue;
           const card = t.players.flatMap((q) => q.zones.battlefield).find((x) => t.cards[x].controller === p.seat && readyOnAttackers(t, s.stage, p.seat, x));
+          if (card && open === 'end_of_combat' && quiet(s) && letGo.get(p.seat)?.includes(card)) continue;
           if (card) out.push(`${p.name} could use ${t.defs[t.cards[card].defId]?.name} in ${open} and got no priority there`);
         }
       }
@@ -91,6 +114,25 @@ export function windowWrong(s: PlayedStep): string[] {
     t = apply(t, e);
   }
   return out;
+}
+
+/**
+ * 509.1, 509.1a: blocks are declared as the declare blockers step begins, by who was attacked. This file's own small reading of who could: an
+ * untapped creature with power, an attacker with no keyword that keeps blockers away, and nothing in play that speaks of blocking.
+ */
+const EVADES = /flying|menace|shadow|fear|intimidate|skulk|horsemanship|walk|protection|unblockable/i;
+export function blocksWrong(s: PlayedStep, asked: boolean): string[] {
+  const a = s.action, sn = snapshotOf(s.before), at = s.events.findIndex((e) => e.type === 'step' && e.step === 'declare_blockers');
+  const combat = sn?.overlay.combat;
+  if (at < 0 || asked || !sn || !combat || byHand(a) || (a.kind === 'advance' && a.blockers)) return [];
+  const t = s.events.slice(0, at).reduce(apply, s.before), chars = charsFor({ table: t, overlay: sn.overlay }, s.stage.behaviourOf);
+  const all = t.players.flatMap((p) => p.zones.battlefield);
+  if (sn.overlay.effects?.length || sn.overlay.playerEffects?.length || all.some((x) => /block/i.test(JSON.stringify(s.stage.behaviourOf(t.cards[x].copyOf ?? t.cards[x].defId)?.faces ?? '')))) return [];
+  return t.players.flatMap((p) => {
+    if (p.lost || !combat.attackers.some((x) => x.defender === p.seat && all.includes(x.iid) && !(chars(x.iid)?.keywords ?? []).some((k) => EVADES.test(k)))) return [];
+    const able = all.find((x) => t.cards[x].controller === p.seat && !t.cards[x].tapped && /\bcreature\b/i.test((chars(x)?.typeLine ?? '').split(' — ')[0]));
+    return able ? [`${p.name} could block with ${t.defs[t.cards[able].defId]?.name} and was not asked`] : [];
+  });
 }
 
 /** What is wrong with a question, whoever it is about. */
@@ -187,9 +229,19 @@ export function lastingWrong(s: PlayedStep): string[] {
   return [...out];
 }
 
+/** 117.3, 117.5: a question or a priority that nobody can go on from (wayOn.ts); with a move by hand, once an item for each kind of question (`had`). */
+export function wayWrong(s: PlayedStep, had: Set<string>): string[] {
+  const p = snapshotOf(s.after)?.pending, kind = p ? `${p.kind} ${p.ask?.key ?? ''}` : 'priority', first = !had.has(kind);
+  // (Priority once: the next pass played shows that the one before it was accepted.)
+  if (!first && !p) return [];
+  had.add(kind);
+  const now = wayOnFrom(s.after, s.stage.behaviourOf);
+  return now && 'why' in now ? [now.why] : now && p && first ? afterByHand(s.after, s.stage.behaviourOf) : [];
+}
+
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] }, memories = new Map<Stage, Memory>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], blocks: [], way: [], lasting: [] }, memories = new Map<Stage, Memory>(), probed = new Map<Stage, Set<string>>(), gone = new Map<Stage, LetGo>(), blockers = new Map<Stage, Set<string>>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -210,8 +262,16 @@ export function generalOf(tr: Trace): GeneralResult {
     acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     for (const w of jumpWrong(s)) bad.jump.push(`${s.words}: ${w}`);
+    const asked = blockers.get(s.stage) ?? new Set<string>(), waits = snapshotOf(s.before)?.pending;
+    if (waits?.kind === 'combat' && waits.ask?.key === 'block') asked.add(`${s.before.turn}`);
+    blockers.set(s.stage, asked);
+    for (const w of blocksWrong(s, asked.has(`${s.before.turn}`))) bad.blocks.push(`${s.words}: ${w}`);
+    if (s.events.some((e) => e.type === 'step' && e.step === 'declare_blockers')) asked.clear();
+    for (const w of wayWrong(s, probed.get(s.stage) ?? probed.set(s.stage, new Set()).get(s.stage)!)) bad.way.push(`${s.words}: ${w}`);
     for (const w of lastingWrong(s)) bad.lasting.push(`${s.words}: ${w}`);
-    for (const w of windowWrong(s)) bad.window.push(`${s.words}: ${w}`);
+    const letGo = letGoAfter(s, gone.get(s.stage) ?? new Map());
+    gone.set(s.stage, letGo);
+    for (const w of [...windowWrong(s, letGo), ...twiceAsked(s, letGo)]) bad.window.push(`${s.words}: ${w}`);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)
     if (byHand(s.action) || !s.events.some((e) => e.type !== 'rules') && JSON.stringify(snapshotOf(s.before)?.recent) === JSON.stringify(snapshotOf(s.after)?.recent)) continue;

@@ -44,6 +44,10 @@
   {"what":"With blocked attackers and an ability that aims at blocking creatures you have priority after the damage; nobody died and the blockers are still blocking","rule":"510.3, 509.1g","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"player":1,"life":40,"at":"damage dealt"},{"card":"Lab Ox3","of":1,"at":"damage dealt","is":{"blocking":true}},{"card":"Wall of Omens","of":1,"at":"damage dealt","is":{"blocking":true}}]},
   {"what":"Sorrow's Path can be activated on the two blockers","rule":"602.2b, 509.1g","checks":[{"allowed":"activates Sorrow's Path"},{"stack":["^Sorrow's Path"],"at":"activated"}]}
  ]},
+ {"id": "R11-015", "facts": [
+  {"what":"After the damage you have priority, the Dragon still attacking","rule":"510.3","checks":[{"step":"combat_damage","priority":0,"at":"damage dealt"},{"card":"Lab Dragon","of":0,"at":"damage dealt","is":{"attacking":true}}]},
+  {"what":"Passed with nothing having happened since, you aren't stopped at end of combat for the same ability again: the second main phase is next, the Dragon still tapped","rule":"511.1, 511.3, 505.1","checks":[{"step":"main2","active":0,"priority":0,"at":"passed"},{"card":"Lab Dragon","of":0,"at":"passed","is":{"tapped":true}},{"player":1,"life":35,"at":"passed"}]}
+ ]},
  {"id": "R11-010", "facts": [
   {"what":"You are asked for each of the two targets, and each question says which part of the spell it is for","rule":"115.7d","checks":[{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: copy target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]},{"asked":0,"text":"new target for Return the Favor in place of Lightning Bolt, for this part: change the target","n":1,"offers":["Deflecting Swat"],"not":["Return the Favor"]}]},
   {"what":"The target left alone is still Lightning Bolt: the copy is made. The other one is gone when Return the Favor resolves, so nobody is asked to change a target","rule":"115.7d, 608.2b","checks":[{"stack":["^Lightning Bolt","^Lightning Bolt"],"size":2,"at":"Favor resolved"},{"asked":1,"text":"in place of","n":0}]},
@@ -66,5 +70,20 @@
   {"what":"You are asked for the copy's target, and every other instant on the stack is offered: Lightning Bolt, and the Return the Favor it was copied from","rule":"707.10, 707.10c, 115.5","checks":[{"asked":0,"text":"new target for the copy of Return the Favor","n":1,"offers":["Lightning Bolt","Return the Favor"]},{"line":"new target for the copy of Return the Favor\\? .*Lightning Bolt, Return the Favor, Return the Favor\\]"}]},
   {"what":"The copy aims at Lightning Bolt; Opp's own Return the Favor still aims at Lab Bolt","rule":"707.10c","checks":[{"stack":["^Lightning Bolt","^Lab Bolt","^Return the Favor \\[Opp\\].*→ Lab Bolt","^Return the Favor \\[You\\].*→ Lightning Bolt"],"size":4,"at":"first Favor resolved"}]},
   {"what":"Lightning Bolt and its copy deal 3 each to Opp, Lab Bolt and its copy 1 each to you: 38 and 34","rule":"120.3a","checks":[{"player":0,"life":38,"at":"end"},{"player":1,"life":34,"at":"end"}]}
- ]}
+ ]},
+ {"id": "R11-016", "facts": [
+  {"what":"Priority was used in the declare attackers step, and Opp is asked for their blocks all the same, once, as the declare blockers step begins; the creature that came back untapped is offered, the tapped Yarus is not","rule":"509.1, 509.1a, 400.7","checks":[{"asked":1,"text":"block with which creatures","n":1,"offers":["Lab Bear"],"not":["Yarus, Roar of the Old Gods"]}]},
+  {"what":"It blocks: no damage gets through (40 and 1 from High Market), and the Bear dies","rule":"509.1h, 510.1c","checks":[{"player":1,"life":41,"at":"back"},{"player":1,"graveyard":1,"at":"back"}]}
+ ]},
+ {"id": "R11-017", "facts": [
+  {"what":"A creature cast with flash in the declare attackers step can block: Opp, who had none before, is asked","rule":"509.1a, 702.8a","checks":[{"asked":1,"text":"block with which creatures","n":1,"offers":["Ambush Viper"]}]},
+  {"what":"It blocks: Opp loses no life, and both creatures die","rule":"509.1h, 510.1","checks":[{"player":1,"life":40,"at":"blocked"},{"player":0,"graveyard":1,"at":"blocked"},{"player":1,"graveyard":1,"at":"blocked"}]}
+ ]},
+ {"id": "R11-018", "facts": [
+  {"what":"Nothing of Opp's could block as the step began, so no blocks are asked; priority comes to Opp in the declare blockers step","rule":"509.1a, 509.4","checks":[{"asked":1,"text":"block with which creatures","n":0},{"step":"declare_blockers","active":0,"priority":1,"at":"blockers step"}]},
+  {"what":"A creature that comes back in the declare blockers step is too late to block: the Ox deals its 2 to Opp (40, 1 from High Market)","rule":"509.1, 510.1b","checks":[{"player":1,"life":39,"at":"back"},{"card":"Lab Bear","of":1,"at":"back","is":{"tapped":false}}]}
+ ]},
+ {"id": "R11-019", "facts": [
+  {"what": "The Bear left the question's choices by hand; what that put on the stack resolves first, and Opp is then asked for blocks with the Bear that came back offered", "rule": "117.5, 603.3, 509.1a, 400.7", "checks": [{"asked": 1, "text": "block with which creatures", "offers": ["Lab Bear"], "n": 2}]},
+  {"what": "The Bear, back face up, blocks the Ox: no damage gets through, and the Bear dies", "rule": "509.1h, 510.1c", "checks": [{"player": 1, "life": 40, "at": "damage"}, {"player": 1, "graveyard": 1, "at": "damage"}]}]}
 ]

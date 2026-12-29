@@ -86,7 +86,8 @@ play({
     s.use('The One Ring', 3); s.settle(); s.show('Ring used'); hand(s);
     s.will(/block with which/i, [], 1);
     s.attack(['Lab Bear']); s.show('exalted'); chars(s, s.find('Lab Bear'));
-    s.settle(); dmg(s); s.show('after combat');
+    // (Twice: the play counted on a fault mended 28 December 2026: "advance to main 2" declared no blocks without asking the defender (509.1). Opp is asked, says no blocks, and the attacker has priority in that step, 117.3a.)
+    s.settle(); dmg(s); dmg(s); s.show('after combat');
     s.to('next_turn'); s.show('turn 4, Opp'); 
     s.to('beginning_of_combat'); hold(s, 1);
     s.attack(['Lab Dragon', 'Lab Elf'], 0); s.show('Opp attacks');

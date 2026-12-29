@@ -35,7 +35,8 @@ export function actionWords(label: string): string {
 /** The hints and the "why not now" lines players meet most (rules/engine/timing.ts), without rule numbers. */
 const HINTS: Record<string, string> = {
   'your land for the turn': 'why.landForTurn', 'onto the stack': 'why.ontoStack', 'a special action: no stack': 'why.special',
-  'Answer the question first': 'why.question', 'Wait until you have priority': 'why.priority', 'Only on your turn': 'why.yourTurn',
+  'Answer the question first': 'why.question', 'Choose your blocks first, or declare none; you can respond after': 'why.blocksFirst',
+  'Choose your attackers first, or attack with nobody; you can respond after': 'why.attackersFirst', 'Wait until you have priority': 'why.priority', 'Only on your turn': 'why.yourTurn',
   'Only in a main phase': 'why.mainPhase', 'Only when the stack is empty': 'why.emptyStack', 'You already played your land this turn': 'why.landPlayed', 'You already played all the lands you may play this turn': 'why.landsPlayed',
   'Nothing lets you cast that card now': 'why.noPermission',
   'Nobody gets priority in the untap step': 'why.untap', 'Only after blockers are declared': 'why.blockers', 'You need an unblocked attacker to return': 'why.unblocked',

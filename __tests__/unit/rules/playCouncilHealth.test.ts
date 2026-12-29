@@ -94,17 +94,19 @@ describe('PC-17: a card that can\'t enter the battlefield isn\'t tapped or given
   });
 });
 
-describe('PC-18: the pay sheet offers a permanent for the mana ability it has now, not one it lost (305.7, 613.1f)', () => {
+describe('PC-18: a cast is paid with a permanent for the mana ability it has now, not one it lost (305.7, 613.1f)', () => {
   const def = (name: string, typeLine: string, manaCost = ''): CardDef => ({ id: name, name, typeLine, oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], power: null, toughness: null, manaCost, manaValue: manaCost ? 1 : 0 });
-  const ALL = [def('Quarry', 'Land'), def('Overgrowth', 'Enchantment', '{2}'), def('Sprout', 'Sorcery', '{G}')];
+  const ALL = [def('Quarry', 'Land'), def('Overgrowth', 'Enchantment', '{2}'), def('Sprout', 'Sorcery', '{G}'), def('Pebble', 'Sorcery', '{C}')];
   const RECORDS: CouncilRecords = {
     Quarry: { name: 'Quarry', faces: [{ name: 'Quarry', abilities: [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }], isManaAbility: true }] }] },
     // Each nonbasic land is a Forest (and nothing else).
     Overgrowth: { name: 'Overgrowth', faces: [{ name: 'Overgrowth', abilities: [{ kind: 'static', effect: { kind: 'animate', what: { quantifier: 'each', types: ['land'], notSupertypes: ['basic'] }, setTypes: ['land'], setSubtypes: ['Forest'], loseAbilities: true, layer: '4' } }] }] },
     Sprout: { name: 'Sprout', faces: [{ name: 'Sprout', abilities: [{ kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] }] },
+    Pebble: { name: 'Pebble', faces: [{ name: 'Pebble', abilities: [{ kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] }] },
   } as never;
 
-  it.each([[true, 'G'], [false, 'C']])('the land made a Forest (%s): the source taps for {%s}', (grown, colour) => {
+  /** Your main phase with the Quarry as the only land (a Forest now, when `grown`) and these spells in hand. */
+  function start(grown: boolean, ...spells: string[]) {
     const catalog = buildCatalog([{ seat: 0, defs: ALL }], RECORDS);
     const deck: TableDeck = { deckId: 'd', name: 'X', commanders: [], library: ALL.map((d) => ({ def: d, quantity: 8 })) };
     const h = renderHook(() => useRulesEngine(useGoldfish(deck, 'You'), catalog));
@@ -116,16 +118,38 @@ describe('PC-18: the pay sheet offers a permanent for the mana ability it has no
     const quarry = take('Quarry');
     act(() => { g().dispatch({ type: 'move', seat: 0, iids: [quarry, ...(grown ? [take('Overgrowth')] : [])], to: 'battlefield' }); });
     act(() => { g().dispatch({ type: 'next_turn', seat: 0 }); });
-    const sprout = take('Sprout');
-    act(() => { g().dispatch({ type: 'move', seat: 0, iids: [sprout], to: 'hand' }); });
-    act(() => { r().castOrActivate({ kind: 'cast', iid: sprout }); });
-    const source = r().payAsk!.sources.find((s) => s.iid === quarry)!;
-    expect(source.makes).toEqual({ [colour]: 1 });
-    if (!grown) return;
-    act(() => { r().pay(r().payAsk!, { sources: r().payAsk!.suggested! }); });
+    const cards = spells.map(take);
+    act(() => { g().dispatch({ type: 'move', seat: 0, iids: cards, to: 'hand' }); });
+    return { g, r, quarry, cards };
+  }
+  // (The Quarry's own {T}: Add {C} is ability 0; the {G} of the Forest it became is another number.)
+  const OWN = 0;
+
+  // One way to pay: it is paid at once, no sheet (hooks/payAtOnce.ts).
+  it.each([[true, 'Sprout', '{G}'], [false, 'Pebble', '{C}']])('the land made a Forest (%s): %s, for %s, is paid at once with what the land makes now', (grown, spell) => {
+    const { g, r, quarry, cards } = start(grown, spell);
+    act(() => { r().castOrActivate({ kind: 'cast', iid: cards[0] }); });
+    expect(r().payAsk).toBeNull();
     expect(r().error).toBeNull();
+    // On the stack, and the land tapped for it: the engine takes no other mana for that cost.
+    expect(r().snap.stack.items.map((i) => i.source.name)).toEqual([spell]);
     expect(g().state.cards[quarry].tapped).toBe(true);
-    expect(r().snap.stack.items.map((i) => i.source.name)).toEqual(['Sprout']);
+  });
+
+  it.each([[true, 'Pebble', 'G'], [false, 'Sprout', 'C']])('the land made a Forest (%s): %s can\'t be paid with the mana it does not make: the sheet opens on a land that makes {%s}, and nothing is tapped', (grown, spell, colour) => {
+    const { g, r, quarry, cards } = start(grown, spell);
+    act(() => { r().castOrActivate({ kind: 'cast', iid: cards[0] }); });
+    expect(r().payAsk!.sources.find((s) => s.iid === quarry)!.makes).toEqual({ [colour]: 1 });
+    expect(r().payAsk!.suggested).toBeNull();
+    expect(g().state.cards[quarry].tapped).toBe(false);
+    expect(r().snap.stack.items).toEqual([]);
+  });
+
+  it.each([[true, 0], [false, 1]])('the land made a Forest (%s): named by its number, its own ability puts %i spells on the stack: the engine refuses one it lost', (grown, cast) => {
+    const { g, r, quarry, cards } = start(grown, 'Pebble');
+    act(() => { r().act({ kind: 'cast', seat: 0, iid: cards[0], pay: { sources: [{ iid: quarry, index: OWN }] } }); });
+    expect(r().snap.stack.items).toHaveLength(cast);
+    expect(g().state.cards[quarry].tapped).toBe(cast > 0);
   });
 });
 

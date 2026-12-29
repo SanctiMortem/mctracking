@@ -36,7 +36,7 @@ it('an unknown sentence stays as the engine wrote it, without its rule number', 
 it("every plain 'why not now' of the engine's timing check has words in Spanish", async () => {
   await i18n.changeLanguage('es');
   const src = readFileSync(join(__dirname, '../../../rules/engine/timing.ts'), 'utf8');
-  const plain = [...src.matchAll(/return '([A-Z][^'\n]{8,})';/g)].map((m) => m[1]);
+  const plain = [...src.matchAll(/(?:return|[?:]) '([A-Z][^'\n]{8,})'(?=;|\n| :)/g)].map((m) => m[1]);
   expect(plain.length).toBeGreaterThan(7);
   expect(plain.filter((s) => hintWords(s) === s.replace(/\s*\(\d{3}[^)]*\)/g, ''))).toEqual([]);
 });
