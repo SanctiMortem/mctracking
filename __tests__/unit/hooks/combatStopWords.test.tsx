@@ -64,7 +64,7 @@ it('you are attacked: after attackers "pass to choose your blocks", and the Pass
   expect(screen.getByText('Pass')).toBeTruthy();
   expect(screen.getByText('to blockers')).toBeTruthy();
   until('declare_blockers');
-  expect(combatStopWords(g.t)).toBe('Blocks declared. Respond, or pass to deal combat damage.');
+  expect(combatStopWords(g.t)).toBe('No blocks. Respond, or pass to deal combat damage.');
   v.rerender(<TurnButtons state={g.t} rules={controls(g)} />);
   expect(screen.getByText('to combat damage')).toBeTruthy();
 });
@@ -78,7 +78,11 @@ it('you attack: after your attackers "pass and the others choose blocks"; after 
   expect(screen.getByText('Next step')).toBeTruthy();
   expect(screen.getByText('to blockers')).toBeTruthy();
   until('declare_blockers');
-  expect(said(g)!.detail.startsWith('Blocks declared. Respond, or pass to deal combat damage.')).toBe(true);
+  expect(said(g)!.detail.startsWith('No blocks. Respond, or pass to deal combat damage.')).toBe(true);
+  // One was blocked (and still was, its blocker gone since: 509.1h): then blocks were made.
+  const r = g.t.rules as unknown as { overlay: { combat: { attackers: object[] } } };
+  const blocked = { ...g.t, rules: { ...r, overlay: { ...r.overlay, combat: { ...r.overlay.combat, attackers: r.overlay.combat.attackers.map((x) => ({ ...x, blocked: true, blockedBy: [] })) } } } } as unknown as typeof g.t;
+  expect(combatStopWords(blocked)).toBe('Blocks declared. Respond, or pass to deal combat damage.');
 });
 
 it('a third player: "pass to go to blockers", and the same button words', () => {

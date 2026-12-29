@@ -61,6 +61,8 @@ function without(x: string, kinds: string[]): string {
 /** (A trigger waiting for the targets of its spell keeps its card's whole record beside it, the other face too: what it does is said in the trigger itself.) */
 /** (Nor the last number handed out, kept by the overlay beside its memory: one more note written down is one more number, and nothing reads it but the next note.) */
 function noRecord(this: unknown, k: string, v: unknown) {
+  // (Nor which question is which: made from the cards it speaks of, and only the engine reads it.)
+  if ((k === 'id' || k === 'ids') && this && typeof this === 'object' && 'answers' in this) return undefined;
   if (k === 'seq' && this && typeof this === 'object' && 'memory' in this) return undefined;
   return k === 'behaviour' && v && typeof v === 'object' && 'faces' in v ? undefined : v;
 }

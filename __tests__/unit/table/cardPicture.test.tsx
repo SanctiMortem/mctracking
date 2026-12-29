@@ -8,7 +8,8 @@ jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Image, View } from 'react-native';
 
-import { FADE_MS, WORDS_AFTER_MS } from '@/components/table/CardPicture';
+import { FADE_MS, SILENT_MS, WORDS_AFTER_MS } from '@/components/table/CardPicture';
+import { setOtherWay } from '@/components/table/pictureRoads';
 import { forgetPictures } from '@/components/table/pictures';
 import { BoardCard } from '@/components/table/BoardCard';
 import { OpponentGlance } from '@/components/table/OpponentGlance';
@@ -25,7 +26,8 @@ const loads = (s: Drawn, k = 0) => fireEvent(s.UNSAFE_getAllByType(Image)[k], 'l
 const hears = (s: Drawn) => fireEvent(s.UNSAFE_getAllByType(Image)[0], 'progress', { nativeEvent: { loaded: 1, total: 9 } });
 const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
 
-beforeEach(() => { jest.useFakeTimers(); forgetPictures(); });
+// (The system's way alone; both ways: pictureOutage.test.tsx.)
+beforeEach(() => { jest.useFakeTimers(); forgetPictures(); setOtherWay(null); });
 afterEach(() => jest.useRealTimers());
 const small = { uri: URL('small', 'Walker') }, normal = { uri: URL('normal', 'Walker') };
 
@@ -58,12 +60,14 @@ it('a picture the phone has kept never shows the words: not the first time, nor 
   expect(words()).toBeNull();
 });
 
-it('a picture that failed is asked for again, past what was kept of it, until it comes; the other size only every second time', () => {
+it('a picture that failed is asked for again, past what was kept of it, until it comes; the heavier size only every fourth time', () => {
   const s = render(<BoardCard def={walker} card={card} width={150} />);
   expect(pictures(s)).toEqual([small]);
   fails(s); wait(1500);
   expect(pictures(s)).toEqual([{ ...small, cache: 'reload' }]);
   fails(s); wait(5000);
+  expect(pictures(s)).toEqual([{ ...small, cache: 'reload' }]);
+  fails(s); wait(15_000); fails(s); wait(45_000);
   expect(pictures(s)).toEqual([{ ...normal, cache: 'reload' }]);
   loads(s);
   const asked = s.UNSAFE_getAllByType(Image)[0].props.source;
@@ -71,6 +75,13 @@ it('a picture that failed is asked for again, past what was kept of it, until it
   // (The very same source: another object that says something else would ask for it again.)
   expect(s.UNSAFE_getAllByType(Image)[0].props.source).toBe(asked);
   expect(s.queryByText('Walker')).toBeNull();
+});
+
+it('one the host does not have is asked for in the other size at the second try', () => {
+  const s = render(<BoardCard def={walker} card={card} width={150} />);
+  const lacks = () => fireEvent(s.UNSAFE_getAllByType(Image)[0], 'error', { nativeEvent: { responseCode: 404 } });
+  lacks(); wait(1500); lacks(); wait(5000);
+  expect(pictures(s)).toEqual([{ ...normal, cache: 'reload' }]);
 });
 
 it('one that had come before and fails now is asked for as ever, never past the cache', () => {
@@ -81,21 +92,21 @@ it('one that had come before and fails now is asked for as ever, never past the 
 
 it('a picture nothing is heard of is asked for again', () => {
   const s = render(<BoardCard def={walker} card={card} width={150} />);
-  wait(19_900);
+  wait(SILENT_MS - 100);
   expect(pictures(s)).toEqual([small]);
-  wait(200);
+  wait(200); wait(1);
   expect(pictures(s)).toEqual([{ ...small, cache: 'reload' }]);
 });
 
 it('one that is slow but arriving is left alone, and one waiting its turn behind others', () => {
   const s = render(<BoardCard def={walker} card={card} width={150} />);
-  for (let k = 0; k < 20; k++) { wait(15_000); hears(s); }
+  for (let k = 0; k < 20; k++) { wait(SILENT_MS - 3000); hears(s); }
   expect(pictures(s)).toEqual([small]);
   s.unmount();
   const two = render(<><BoardCard def={def('Other', 'Creature')} card={{ ...card, iid: 'c2' }} width={150} /><BoardCard def={walker} card={card} width={150} /></>);
-  for (let k = 0; k < 5; k++) { wait(15_000); hears(two); }
+  for (let k = 0; k < 5; k++) { wait(SILENT_MS - 3000); hears(two); }
   expect(pictures(two)[1]).toEqual(small);
-  wait(16_000);
+  wait(SILENT_MS); wait(1);
   expect(pictures(two)[1]).toEqual({ ...small, cache: 'reload' });
 });
 

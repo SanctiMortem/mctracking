@@ -119,7 +119,7 @@ const SAME_ROW_Y = 0.12;
  * Where a card goes when it is put onto the battlefield without being dragged to a spot: a land joins a
  * pile of the same land, a token joins identical tokens, anything else takes the centre-most free slot of
  * its lane's home line, then of its overflow lines. Room is read from the mat the card is drawn on (the
- * seat's battlefield and phased-out cards, by zone; a stolen card stays on its owner's mat).
+ * seat's battlefield and phased-out cards: what that seat controls).
  */
 export function autoPlace(state: PlaceState, seat: SeatId, defId: string, opts: PlaceOptions = {}): { x: number; y: number } {
   const ignore = new Set(opts.ignore ?? []);

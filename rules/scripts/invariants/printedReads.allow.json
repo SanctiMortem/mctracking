@@ -12,7 +12,6 @@
   {"fn": "apply", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "apply", "kind": "field", "expr": "s.defs[card.defId]?.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "def", "expr": "s.defs[card.defId]", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
-  {"fn": "apply", "kind": "owner", "expr": "state.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "apply", "kind": "field", "expr": "event.def.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "field", "expr": "state.defs[event.of]?.faces", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"},
   {"fn": "apply", "kind": "def", "expr": "s.defs[event.defId]", "why": "The physical card's faces and definition: what can be turned over (701.27d), what a copy copies"}
@@ -283,6 +282,9 @@
   {"fn": "AiPlayer.answered", "kind": "def", "expr": "view.defs[c.defId]", "why": "The computer player looks at its own cards in hand, library, graveyard or command zone (printed is right there), or weighs roughly; the engine judges the play itself"},
   {"fn": "AiPlayer.answered.yard", "kind": "owner", "expr": "view.cards[i]?.owner", "why": "Whose card it is (108.3): its commander (903.3) or where it would go back to"},
   {"fn": "AiPlayer.answered.worth", "kind": "owner", "expr": "view.cards[i].owner", "why": "Whose card it is (108.3): its commander (903.3) or where it would go back to"},
+  {"fn": "AiPlayer.swapGain", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): whose hand it goes back to (400.3), or whose library it tells about"},
+  {"fn": "AiPlayer.answered.landLoss", "kind": "owner", "expr": "view.cards[i].owner", "why": "Whose card it is (108.3): whose hand it goes back to (400.3), or whose library it tells about"},
+  {"fn": "AiPlayer.attackGain.entering", "kind": "owner", "expr": "view.cards[i].owner", "why": "Whose card it is (108.3): whose hand it goes back to (400.3), or whose library it tells about"},
   {"fn": "AiPlayer.answered.size", "kind": "field", "expr": "defManaValue(view.defs[view.cards[i]?.defId])", "why": "The computer player looks at its own cards in hand, library, graveyard or command zone (printed is right there), or weighs roughly; the engine judges the play itself"},
   {"fn": "AiPlayer.answered.size", "kind": "def", "expr": "view.defs[view.cards[i]?.defId]", "why": "The computer player looks at its own cards in hand, library, graveyard or command zone (printed is right there), or weighs roughly; the engine judges the play itself"},
   {"fn": "AiPlayer.answered.free", "kind": "field", "expr": "defManaValue(view.defs[view.cards[i]?.defId])", "why": "The computer player looks at its own cards in hand, library, graveyard or command zone (printed is right there), or weighs roughly; the engine judges the play itself"},

@@ -23,7 +23,7 @@ class Phone {
 }
 let fails = 0;
 /** How many checks a whole run makes. Another number fails the run: a check that was passed over reads like one that found nothing. Change it with the checks. */
-const EXPECTED = 139;
+const EXPECTED = 143;
 let checks = 0;
 const check = (ok: unknown, what: string) => { checks++; console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) fails++; };
 /** The same checks at each of several tables, as many as chance asks for: each counts once, for all of them together. */
@@ -614,6 +614,37 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'top_revealed', seat: 0, on: true }] } });
     await new Promise((r) => setTimeout(r, 150));
     check(!!topOn(n) && topOn(n) === topOn(g), `[top revealed] Ana's phone gets Gabo's revealed top card (${topOn(n)})`);
+    g.ws.close(); n.ws.close();
+  }
+
+  // ── A permanent another player takes until end of turn (2026-12-29): on the taker's battlefield on both phones, home as the turn ends ──
+  {
+    const beast = { deckId: 'tk1', name: 'TK1', commanders: [], library: [{ def: card('Tall Beast', 'Creature — Beast', '', ['5', '5']), quantity: 40 }] };
+    const [g, n] = await seated([{ deckId: 'tk0', name: 'TK0', commanders: [], library: [{ def: card('Borrowed Beast', 'Sorcery', 'Gain control of target creature until end of turn.'), quantity: 40 }] }, beast], 'tk');
+    const put = n.view.players[1].zones.hand[0];
+    await n.act({ kind: 'rules', action: { kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: [put], to: 'battlefield' }, { type: 'flip', seat: 1, iid: put, faceDown: true }] } });
+    await new Promise((r) => setTimeout(r, 150));
+    const lies = (p: Phone) => [0, 1].map((seat) => p.view.players[seat].zones.battlefield.length).join();
+    const reads = (p: Phone, seat: number) => { const c = p.view.cards[p.view.players[seat].zones.battlefield[0]]; return c && p.view.defs[c.defId]?.name; };
+    check(lies(g) === '0,1' && lies(n) === '0,1' && reads(g, 1) !== 'Tall Beast' && reads(n, 1) === 'Tall Beast', `[taken] Ana's face-down creature lies on her side on both phones, and only she reads it (${reads(g, 1)}, ${reads(n, 1)})`);
+    const took = await g.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: g.view.players[0].zones.hand[0], targets: { t0: [{ iid: g.view.players[1].zones.battlefield[0] }] }, pay: { self: true } } });
+    for (let i = 0; i < 6 && lies(g) === '0,1'; i++) {
+      const q = g.view.rules?.pending;
+      const seat = q ? q.seat : g.view.rules?.stack?.priority;
+      if (seat !== 0 && seat !== 1) break;
+      await (seat === 0 ? g : n).act({ kind: 'rules', action: q ? { kind: 'answer', seat, answer: [g.view.players[1].zones.battlefield[0]] } : { kind: 'pass', seat } });
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    await new Promise((r) => setTimeout(r, 100));
+    check(took.t === 'update' && lies(g) === '1,0' && lies(n) === '1,0', `[taken] Gabo takes it: on his side on both phones (${took.reason ?? `${lies(g)} ${lies(n)}`})`);
+    check(reads(g, 0) === 'Tall Beast' && reads(n, 0) !== 'Tall Beast', `[taken] and now only he reads it (${reads(g, 0)}, ${reads(n, 0)})`);
+    for (let i = 0; i < 30 && g.view.activeSeat === 0; i++) {
+      const q = g.view.rules?.pending ?? n.view.rules?.pending, seat = q ? q.seat : g.view.rules?.stack?.priority;
+      if (seat !== 0 && seat !== 1) break;
+      await (seat === 0 ? g : n).act({ kind: 'rules', action: q ? { kind: 'answer', seat, answer: [] } : { kind: 'pass', seat } });
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    check(g.view.activeSeat === 1 && lies(g) === '0,1' && lies(n) === '0,1' && reads(g, 1) !== 'Tall Beast' && reads(n, 1) === 'Tall Beast', `[taken] the turn ends: back on her side, and only she reads it (${lies(g)} ${lies(n)}, ${reads(g, 1)}, ${reads(n, 1)})`);
     g.ws.close(); n.ws.close();
   }
 

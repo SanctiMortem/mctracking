@@ -4,6 +4,7 @@
  */
 import { files, readCards, readFile, type Game } from '@/rules/scripts/replay/library';
 import { CHECKS } from '@/rules/scripts/invariants';
+import { KNOWN_SKIPS } from '@/rules/scripts/invariants/secret';
 import { watchGame } from '@/rules/scripts/invariants/playback';
 
 jest.setTimeout(180000);
@@ -16,9 +17,10 @@ const SET_BY_HAND: Record<string, string> = {
   'exilePlay-10': 'an instant or sorcery on the battlefield', 'judgesZones-9': 'option: a hole',
   'liveZonesCopies-4': 'a', 'liveZonesCopies-5': 'a creature of unknown size', 'liveTriggers-12': 'a creature of unknown size',
 };
+/** (KNOWN_SKIPS: the two the owner keeps, listed in docs/ENGINE_SECRETS.md; the corpus and the games name them each time.) */
 const violations = (g: Game, every: number): string[] => {
   const out: string[] = [];
-  watchGame(g, cards, CHECKS, every, (line, found) => { for (const v of found) if (!(g.head.name in SET_BY_HAND && v.sort.includes(SET_BY_HAND[g.head.name]))) out.push(`${g.head.name}:${line} ${v.check} · ${v.sort}: ${v.what}`); });
+  watchGame(g, cards, CHECKS, every, (line, found) => { for (const v of found) if (!KNOWN_SKIPS.test(v.sort.replace(/^.*(?=asked or not: )/, '')) && !(g.head.name in SET_BY_HAND && v.sort.includes(SET_BY_HAND[g.head.name]))) out.push(`${g.head.name}:${line} ${v.check} · ${v.sort}: ${v.what}`); });
   return out;
 };
 

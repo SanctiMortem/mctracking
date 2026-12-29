@@ -74,7 +74,8 @@ function byHandOn(view: TableState, seat: SeatId, rng: () => number): ByHand | n
   const c = view.cards[iid];
   return pick<ByHand>([
     { what: 'tap', iid, events: [{ type: 'tap', seat, iids: [iid], tapped: !c.tapped }], ok: (t, x) => !!t.cards[x]?.tapped === !c.tapped },
-    { what: 'counter', iid, events: [{ type: 'counter', seat, iid, kind: 'charge', delta: 1 }], ok: (t, x) => (t.cards[x]?.counters?.charge ?? 0) > 0 },
+    // (Two of them: a permanent that halves what an opponent puts on, rounded down, makes one into none, 614.1a, 107.1a.)
+    { what: 'counter', iid, events: [{ type: 'counter', seat, iid, kind: 'charge', delta: 2 }], ok: (t, x) => (t.cards[x]?.counters?.charge ?? 0) > 0 },
     { what: 'choose', iid, events: [{ type: 'choose', seat, iid, key: 'word', value: 'Elk' }], ok: (t, x) => t.cards[x]?.chosen?.word === 'Elk' },
     { what: 'move', iid, events: [{ type: 'move', seat, iids: [iid], to: 'graveyard' }], ok: (t, x) => !placeOf(t, x).startsWith('battlefield') },
     { what: 'phase out', iid, events: [{ type: 'phase', seat, iids: [iid], out: true }], ok: (t, x) => placeOf(t, x).startsWith('phased') },

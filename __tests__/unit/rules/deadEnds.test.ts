@@ -5,6 +5,7 @@
  * a question about a step, or about something only being resolved, is asked again from the table as it then is (117.5, 603.3).
  */
 import type { TableState } from '@/game/types';
+import { viewFor } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { snapshotOf, type RulesAction } from '@/rules/engine/live';
 import { wayOnFrom } from '../../../rules/scripts/invariants/wayOn';
@@ -20,7 +21,9 @@ const CARDS: Record<string, CardSpec> = {
   Bolster: ['Sorcery', 'Destroy target creature. You may draw a card.', undefined, 0, '{0}'],
 };
 const MORE: Record<string, CardSpec> = { Rite: ['Sorcery', 'Sacrifice a creature. Scry 2. Draw a card, then discard a card.', undefined, 0, '{0}'], Rote: ['Sorcery', 'Sacrifice a creature. Draw a card, then discard a card. Scry 2.', undefined, 0, '{0}'] };
-const BEHAVIOURS = { Split: { name: 'Split', faces: [{ name: 'Split', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: { quantifier: 'any_number_target', types: ['creature'] }, amount: 4, divided: true }] }] }] } } as unknown as Record<string, CardBehaviour>;
+MORE.Offer = ['Sorcery', 'You may sacrifice a creature. You may draw a card. Scry 2.', undefined, 0, '{0}'];
+const BEHAVIOURS = { Split: { name: 'Split', faces: [{ name: 'Split', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: { quantifier: 'any_number_target', types: ['creature'] }, amount: 4, divided: true }] }] }] },
+  Offer: { name: 'Offer', faces: [{ name: 'Offer', abilities: [{ kind: 'spell', effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'sacrifice', who: 'you', what: { quantifier: 'a', types: ['creature'] } }] }, { kind: 'may', who: 'you', effects: [{ kind: 'draw', who: 'you', amount: 1 }] }, { kind: 'scry', who: 'you', amount: 2 }] }] }] } } as unknown as Record<string, CardBehaviour>;
 const pass = (g: LiveTable) => g.act({ kind: 'pass', seat: g.snap.stack.priority! });
 const cast = (name: string) => (g: LiveTable) => {
   g.act({ kind: 'cast', seat: 0, iid: g.hand(name), pay: { self: true } } as RulesAction);
@@ -113,6 +116,43 @@ it('nor the answer to a question of the same shape: the card discarded is not th
   expect(seen.some((x) => /sacrifice/i.test(x))).toBe(true);
   expect(g.t.players[0].zones.graveyard).toEqual(expect.arrayContaining([bear, gone]));
   expect(g.t.players[0].zones.battlefield).toContain(elk);
+});
+
+it('nor a yes to a question that is answered yes or no too: "you may draw" is not "you may sacrifice"', () => {
+  const g = new LiveTable({ ...CARDS, ...MORE }, [['Offer', ...Array(14).fill('Elk')], ['Bear']], BEHAVIOURS).act({ kind: 'start' });
+  cast('Offer')(g);
+  const seen: string[] = [];
+  // (No creature: the first question, if it is asked at all, is no; the draw is yes.)
+  for (let i = 0; i < 4 && g.snap.pending && !/scry/i.test(g.question!.text); i++) { seen.push(g.question!.text); g.act({ kind: 'answer', seat: 0, answer: /draw/i.test(g.question!.text) }); }
+  expect(seen.map((x) => (/draw/i.test(x) ? 'draw' : 'sacrifice'))).toEqual(['draw']);
+  expect(g.question?.text).toMatch(/scry/i);
+  // What the engine keeps to tell them apart is sent to nobody, the asked player included.
+  expect(g.snap.pending).toMatchObject({ id: expect.any(String), ids: [expect.any(String)] });
+  for (const v of [0, 1, null] as const) expect(Object.entries((viewFor(g.t, v).rules as unknown as { pending: object }).pending).filter(([k, x]) => (k === 'id' || k === 'ids') && x !== undefined)).toEqual([]);
+  const elk = g.hand('Elk');
+  g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [elk], to: 'battlefield' }] });
+  const again: string[] = [];
+  for (let i = 0; i < 6 && g.snap.pending; i++) {
+    const q = g.question!;
+    again.push(q.text);
+    g.act({ kind: 'answer', seat: 0, answer: q.kind === 'may' || q.kind === 'pay' ? /draw/i.test(q.text) : { top: [], away: (q as { cards: string[] }).cards } });
+  }
+  expect(again.filter((x) => /sacrifice/i.test(x))).toHaveLength(1);
+  expect(again.filter((x) => /draw/i.test(x))).toHaveLength(1);
+  expect(g.t.players[0].zones.battlefield).toContain(elk);
+  expect(g.snap.stack.items).toHaveLength(0);
+});
+
+it('a table saved before the answers knew their questions goes on as it did', () => {
+  const g = new LiveTable({ ...CARDS, ...MORE }, [['Bear', 'Rote', ...Array(12).fill('Elk')], ['Bear']], BEHAVIOURS).put(0, 'Bear').act({ kind: 'start' });
+  cast('Rote')(g);
+  g.act({ kind: 'answer', seat: 0, answer: [(g.question as { among: string[] }).among[0]] });
+  const { id: _i, ids: _s, ...pending } = g.snap.pending as unknown as Record<string, unknown>;
+  void _i; void _s;
+  g.t = { ...g.t, rules: { ...g.snap, pending } as never };
+  g.act({ kind: 'answer', seat: 0, answer: { top: [], away: (g.question as { cards: string[] }).cards } });
+  expect(g.snap.pending).toBeUndefined();
+  expect(g.snap.stack.items).toHaveLength(0);
 });
 
 it('moving on to the second main phase from the attack still asks the attacked player for their blocks', () => {

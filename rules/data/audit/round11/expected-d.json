@@ -75,5 +75,48 @@
     "rule": "509.1h, 510.1c"
    }
   ]
+ },
+ {
+  "id": "R11-020",
+  "status": "ok",
+  "setup": "Two seats, turn 8, your turn. You: Jeering Instigator face down, High Market, three Mountains. Opp: Lab Dragon (5/5 flying), their commander, tapped.",
+  "play": [
+   "You turn the Instigator face up; its trigger aims at the Dragon and resolves.",
+   "You attack Opp with the Dragon; damage is dealt.",
+   "The turn ends."
+  ],
+  "expect": [
+   {
+    "what": "You control Opp's commander: it is untapped and has haste",
+    "rule": "110.2, 611.2c, 701.26b, 702.10b"
+   },
+   {
+    "what": "It attacks Opp: 5 damage, counted as commander damage from that commander",
+    "rule": "508.1a, 903.10a"
+   },
+   {
+    "what": "The effect ends in the cleanup step: on Opp's turn the Dragon is Opp's again",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R11-021",
+  "status": "ok",
+  "setup": "As R11-020.",
+  "play": [
+   "You turn the Instigator face up and take the Dragon.",
+   "You sacrifice the Dragon to your High Market."
+  ],
+  "expect": [
+   {
+    "what": "What you control for the turn is yours to sacrifice; you gain 1 life",
+    "rule": "701.21a, 118.3"
+   },
+   {
+    "what": "It goes to its owner's graveyard, and its owner, not you, is asked about the command zone and puts it there",
+    "rule": "400.3, 903.9a"
+   }
+  ]
  }
 ]

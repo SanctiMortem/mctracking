@@ -107,9 +107,12 @@ export function playedOut(p: Played, b: BehaviourOf, /** Not into a step that le
 export function onward(one: Played, two: Played, b: BehaviourOf, swap?: Map<string, string>): [Played, Played] | null {
   const a = one.tables[one.tables.length - 1], z = two.tables[two.tables.length - 1], s = snapshotOf(a), r = snapshotOf(z);
   if (!s?.pending || !r?.pending || s.pending.seat !== r.pending.seat || s.pending.ask?.key !== r.pending.ask?.key) return null;
-  const words = JSON.stringify({ ...r, private: s.private }), kept = JSON.parse(swap ? words.replace(/"(c\d+)"/g, (m, c) => (swap.has(c) ? `"${swap.get(c)}"` : m)) : words) as typeof s;
-  if (!apart(JSON.parse(JSON.stringify(s)), kept).length) return null;
-  const other = { ...a, rules: kept as unknown as TableState['rules'] }, x: Played = { before: a, events: [], tables: [a] }, y: Played = { before: other, events: [], tables: [other] };
+  // (Both go on from the first one's cards: the name of the question is made from the cards it speaks of, so neither keeps it.)
+  const nameless = <T,>(x: T): T => { const { id: _i, ids: _s, ...rest } = x as { id?: string; ids?: string[] }; void _i; void _s; return rest as T; };
+  const words = JSON.stringify({ ...r, pending: nameless(r.pending), private: s.private }), kept = JSON.parse(swap ? words.replace(/"(c\d+)"/g, (m, c) => (swap.has(c) ? `"${swap.get(c)}"` : m)) : words) as typeof s;
+  const own = { ...s, pending: nameless(s.pending) };
+  if (!apart(JSON.parse(JSON.stringify(own)), kept).length) return null;
+  const first = { ...a, rules: own as unknown as TableState['rules'] }, other = { ...a, rules: kept as unknown as TableState['rules'] }, x: Played = { before: first, events: [], tables: [first] }, y: Played = { before: other, events: [], tables: [other] };
   for (let k = 0; k < 12; k++) {
     const t = x.tables[x.tables.length - 1], now = snapshotOf(t), q = now?.pending ? now.private[String(now.pending.seat)]?.question : undefined;
     if (!q || !now?.pending) break;
@@ -243,7 +246,9 @@ export const placeSecret: Check = {
       const down = t.cards ? Object.values(t.cards).filter((c) => c.owner === p.seat && c.faceDown && !p.zones.battlefield.includes(c.iid) && !used.includes(`"${c.iid}"`) && !p.zones.library.includes(c.iid) && !p.zones.hand.includes(c.iid)).map((c) => c.iid) : [];
       if (down.length) tries.push(['another card face down', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(down.map((x) => [x, { ...t.cards[x], defId: id }])) } }, down]);
       for (const [what, table, ids, swap] of tries) {
-        let two = play(table, a, behaviourOf);
+        // (Which question the answers so far were given to is remembered by the cards it spoke of: of the other card it would be another name.)
+        const other = unnamed(table);
+        let two = play(other, a, behaviourOf);
         const set = new Set(ids);
         if (two.error) continue;
         // (The real card gives its question another shape, "it is a land that can't be played: leave it" for yes and no: the player of the other
@@ -252,8 +257,11 @@ export const placeSecret: Check = {
         if (a.kind === 'answer' && q && still?.pending?.seat === a.seat && still.pending.ask?.key !== undefined && still.pending.ask.key === s.was?.pending?.ask?.key && !answerFits(q, a.answer)) {
           const no: Answer | null = q.kind === 'may' && a.answer === 0 ? false : q.kind === 'choose_option' && q.options.length === 1 && a.answer === false ? 0 : null;
           if (no === null) continue;
-          two = play(table, { ...a, answer: no }, behaviourOf);
-          if (two.error) continue;
+          // (From the table on which they are asked it: the one before still holds the real card's question, and would refuse theirs.)
+          // (That took them a step more: the count of events is put back, so that it is no difference.)
+          const at = two.tables[two.tables.length - 1];
+          two = play({ ...at, seq: t.seq }, { ...a, answer: no }, behaviourOf);
+          if (two.error) { say('asked, and the plain answer is refused', `${q.text}: ${two.error}`); return; }
         }
         for (const v of viewers(t)) if (v !== p.seat) {
           if (shownTo(one, v, set) || shownTo(two, v, set)) continue;
@@ -266,6 +274,15 @@ export const placeSecret: Check = {
     }
   },
 };
+
+/** The table without the names of the questions being answered (`Pending.id`, `ids`): as one saved before there were any, the answers are told by their shape. */
+function unnamed(t: TableState): TableState {
+  const s = snapshotOf(t);
+  if (!s?.pending) return t;
+  const { id: _i, ids: _s, ...pending } = s.pending as { id?: string; ids?: string[] };
+  void _i; void _s;
+  return { ...t, rules: { ...s, pending } as unknown as TableState['rules'] };
+}
 
 /** 701.24a, 103.5: chance that nobody sees: a shuffle, a random order on the bottom. */
 export const chanceSecret: Check = {

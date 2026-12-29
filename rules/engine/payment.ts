@@ -64,7 +64,8 @@ export function tapsFirst(events: TableEvent[]): TableEvent[] {
 }
 
 /**
- * The permanents a player controls (109.4, 110.2), in whoever's list the table keeps them: a card stays in its owner's.
+ * The permanents a player controls (109.4, 110.2), asked of each card: a table saved before
+ * 2026-12-29 kept a card somebody took in its owner's list.
  * Never read `players[seat].zones.battlefield` for "you control".
  */
 export const controlledBy = (table: TableState, seat: SeatId): string[] => table.players.flatMap((p) => p.zones.battlefield).filter((x) => table.cards[x]?.controller === seat);

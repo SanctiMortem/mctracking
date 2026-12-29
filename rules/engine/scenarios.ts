@@ -725,7 +725,7 @@ export const SCENARIOS: Scenario[] = [
       return { sandbox: ep, checks: [
         c('Chupacabra came back and its ability destroyed a Bear', [true, 1, 1], [ep.table.players[0].zones.battlefield.includes(chupa), ep.table.players[1].zones.graveyard.length, ep.triggers('Ravenous Chupacabra', 0)]),
         c('Growth Spiral: the Mountain from hand is on the battlefield', true, gs.all(0, 'Mountain').length === 1),
-        c('Reanimate: Gabo controls Ana\'s Dreadmaw and lost 6 life', [true, 0, 34], [re.table.players[1].zones.battlefield.includes(maw), re.table.cards[maw].controller, re.life()[0]]),
+        c('Reanimate: Gabo controls Ana\'s Dreadmaw and lost 6 life', [true, 0, 34], [re.table.players[0].zones.battlefield.includes(maw), re.table.cards[maw].controller, re.life()[0]]),
       ] };
     },
   },

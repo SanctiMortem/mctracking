@@ -3197,3 +3197,47 @@ Read one by one (27 December): where "the table came out different" it is the wo
   - turn 3, main1, line 15 (answer, seat 0): the table came out different; back on course at line 18
 - liveEffects3-11 (liveEffects3: copies and prevention from permanents "as this enters, you may have it become a copy of a creature until end of turn, except it has haste": then it is itself again): 1 difference; the recorded actions still stand
   - turn 1, main1, line 4 (pass, seat 0): the table came out different; back on course at line 6
+
+## 2026-12-29: each kept answer knows the question it was given to (rules.pending.id, rules.pending.ids), for the engine alone: nothing on the table, on the stack, in a question or in an answer is different
+
+- judgesTriggers-2 (judgesTriggers: keywords-04: two different ward creatures targeted by one spell make a ward trigger each): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 5 (answer, seat 0): something out of sight came out different: rules.pending.id; back on course at line 5
+- judgesPay-46 (judgesPay: pay-10: the words of the question pay-10: the cost is said in words, not by its kind): 1 difference; the recorded actions still stand
+  - turn 3, main1, line 15 (pass, seat 1): something out of sight came out different: rules.pending.id; back on course at line 15
+- liveNewDecksGods2-15 (liveNewDecksGods2: "{T}, mill a card: target player adds one mana of any color" (not a mana ability); not a creature with a small graveyard the targeted player gets the mana): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (pass, seat 1): something out of sight came out different: rules.pending.id; back on course at line 6
+- two-5012 (Kitt Kanto v Kaalia of the Vast): 1 difference; the recorded actions still stand
+  - turn 14, beginning_of_combat, line 129 (answer, seat 1): something out of sight came out different: rules.pending.id; back on course at line 129
+- two-5017 (Kambal v Skullbriar): 5 differences; the recorded actions still stand
+  - turn 14, upkeep, line 150 (answer, seat 0): something out of sight came out different: rules.pending.id; back on course at line 150
+  - turn 16, upkeep, line 188 (answer, seat 0): something out of sight came out different: rules.pending.id; back on course at line 188
+  - turn 18, upkeep, line 222 (answer, seat 0): something out of sight came out different: rules.pending.id; back on course at line 222
+- two-5021 (Skullbriar v Captain Kirk): 1 difference; the recorded actions still stand
+  - turn 11, upkeep, line 80 (pass, seat 1): something out of sight came out different: rules.pending.id; back on course at line 80
+- two-5036 (Henzie "Toolbox" Torre v Ingris Stingerquill): 1 difference; the recorded actions still stand
+  - turn 13, beginning_of_combat, line 91 (answer, seat 1): something out of sight came out different: rules.pending.id; back on course at line 91
+- two-5037 (Errant and Giada v Fynn): 3 differences; the recorded actions still stand
+  - turn 7, draw, line 41 (pass, seat 0): something out of sight came out different: rules.pending.id; back on course at line 41
+  - turn 9, draw, line 57 (pass, seat 0): something out of sight came out different: rules.pending.id; back on course at line 57
+  - turn 13, draw, line 108 (pass, seat 0): something out of sight came out different: rules.pending.id; back on course at line 108
+- two-5042 (Raph & Mikey v Atla Palani): 3 differences; the recorded actions still stand
+  - turn 12, upkeep, line 73 (pass, seat 0): something out of sight came out different: rules.pending.id; back on course at line 73
+  - turn 14, upkeep, line 90 (pass, seat 1): something out of sight came out different: rules.pending.id; back on course at line 90
+  - turn 16, upkeep, line 114 (pass, seat 1): something out of sight came out different: rules.pending.id; back on course at line 114
+
+## 2026-12-29: 110.2: a permanent somebody takes lies on their battlefield, no longer in its owner's list; compared table by table (6,149), nothing else is different but the order two targets are offered in, once (judgesZones-14)
+
+- judgesCasting-20 (judgesCasting: casting-09: "whenever you cast a spell that targets a permanent, gain control of those permanents" sees the targets): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 9 (pass, seat 1): the table came out different; back on course at line 11
+- judgesZones-1 (judgesZones: zones-01 (613.1b, 303.4e) zones-01: an Aura that gives control follows its own new controller at once): 2 differences; the recorded actions still stand
+  - turn 1, main1, line 7 (pass, seat 2): the table came out different; back on course at line 10
+  - turn 3, main1, line 18 (pass, seat 1): the table came out different; back on course at line 20
+- judgesZones-14 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: control for as long as you control this): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 10 (pass, seat 2): the table came out different; back on course at line 20
+- judgesZones-15 (judgesZones: zones-04 (611.2b, 400.7): "for as long as" ends when its source leaves, even if it comes straight back zones-04: flickered in response, the old trigger gives control of nothing): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 16 (pass, seat 2): the table came out different; back on course at line 19
+- liveLayers-2 (liveLayers: control, base power/toughness and what goes on top "you control enchanted creature": the creature changes sides, and goes back when the Aura leaves): 1 difference; the recorded actions still stand
+  - turn 1, main1, line 6 (pass, seat 1): the table came out different; back on course at line 7
+- liveLayers-7 (liveLayers: timestamp order inside a layer (613.7) 2: control from an Aura, then a newer "gain control until end of turn": the newer one wins, and the Aura again after the turn): 2 differences; the recorded actions still stand
+  - turn 2, main1, line 7 (pass, seat 0): the table came out different; back on course at line 8
+  - turn 4, main1, line 13 (advance, seat 0): the table came out different; back on course at line 13

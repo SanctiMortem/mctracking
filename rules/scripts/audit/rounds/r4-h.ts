@@ -4,7 +4,7 @@ import { Stage, play } from '../stage';
 
 const n = (k: number, c: string) => Array(k).fill(c) as string[];
 const lives = (s: Stage) => s.note(`life: ${s.t.players.map((p) => `${p.name} ${p.life}${p.poison ? ` poison ${p.poison}` : ''}${p.lost ? ' (lost)' : ''}`).join(', ')}`);
-const bf = (s: Stage, name: string, seat = 0) => s.t.players[seat].zones.battlefield.find((i) => s.name(i) === name || s.name(i).split(' // ').includes(name));
+const bf = (s: Stage, name: string, seat = 0) => s.onField((i) => s.name(i) === name || s.name(i).split(' // ').includes(name), seat);
 const perms = (s: Stage, name: string, seat = 0) => s.t.players[seat].zones.battlefield.filter((i) => s.name(i) === name);
 const zone = (s: Stage, z: string, seat = 0) => s.note(`${s.t.players[seat].name} ${z}: ${s.t.players[seat].zones[z].map((i) => s.name(i)).join(', ') || 'empty'}`);
 const chars = (s: Stage, iid: string) => {

@@ -33,7 +33,7 @@ import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type DamageDivision, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName, type CastFor, givesUp,
-  answerFits, eachRow, isPayAnswer,
+  answerFits, eachRow, isPayAnswer, questionId,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts, eachItsOwn } from './payable';
@@ -136,7 +136,7 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
 /** What the engine is waiting for. The full question (it may show hidden cards) is in `private[seat]`. */
 /** `text` is what everyone reads; `ask` is the same as data (rules/stack/ask.ts). */
-export type Pending = PendingKind & { ask?: Ask };
+export type Pending = PendingKind & { ask?: Ask; /** Which question this is, and which each of `answers` was given to (rules/stack/resolve.ts `questionId`): the engine's alone, no seat is sent them. */ id?: string; ids?: string[] };
 type PendingKind =
   | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), or a payment made for it, waiting for the resolution to finish (603.3). */ held?: Triggered[];
       /** The question asks for mana (118.12): the payer may make mana for it (608.2g). Everything here is public. */ pay?: ManaAsk;
@@ -695,7 +695,7 @@ const commandersAway = (t: TableState): string[] => t.players.flatMap((p) => [..
 class Live {
   table: TableState;
   snap: RulesSnapshot;
-  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng) {
+  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng, /** Which question each of `replay` was given to. */ private readonly replayIds: string[] = []) {
     this.table = table;
     const { waiting, ...rest } = snap;
     this.snap = withSpellCards({ ...rest, notes: [], private: {} });
@@ -783,9 +783,15 @@ class Live {
   underWay: TableEvent[] = [];
   /** Whose spell or ability showed cards in this step. */
   shower?: SeatId;
+  /** How many of the answers handed in were taken by their question. */
+  replayed = 0;
   readonly choose = (q: Question): Answer => {
+    const was = this.replay.length ? this.replayIds[this.replayed] : undefined;
+    // (Given to another question than this one: the table changed by hand since. Nothing of the action has happened: this one is asked, and those after it.)
+    if (was && was !== questionId(q.kind, q.seat, q.ask)) this.replay = [];
     if (this.replay.length) {
       const a = this.replay.shift()!;
+      this.replayed++;
       // 700.2: a list of modes is checked wherever it is asked; the answer just given is refused with the reason.
       const wrong = q.kind === 'choose_modes' && Array.isArray(a) ? badModes(q, a) : null;
       if (wrong && !this.replay.length) throw new Error(wrong);
@@ -3978,7 +3984,7 @@ class Live {
     const chars = charsFor(this.view, this.behaviourOf);
     // Spells on the stack wait in their owner's hand (601.2a): they aren't in the hand to pay with.
     const onStackCards = new Set(this.stack.items.flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : [])));
-    // (The battlefield is one zone: a permanent you took control of sits in its owner's list, and is yours to pay with.)
+    // (The battlefield is one zone: a permanent you took control of is yours to pay with, whoever's list a table saved before 2026-12-29 kept it in.)
     // 601.2g-h: a mana source that is sacrificed for its mana (a Treasure) is gone before the other costs are paid:
     // it can't also be what is sacrificed, exiled or tapped for this cost (`ledger`).
     return (spec: ObjectSpec, zone: ZoneId) => (zone === 'battlefield' ? controlledBy(this.table, seat) : this.table.players[seat].zones[zone] ?? []).filter((x) => {
@@ -4672,10 +4678,10 @@ class Live {
     if (p.kind === 'resolve') {
       this.unchecked = [...(p.unchecked ?? [])];
       this.rolls = p.rolls ?? [];
-      if (answer === WITHDRAWN) { this.resolveTop(given, p.held, p.itemId, 'go_on'); return; }
+      if (answer === WITHDRAWN) { this.resolveTop([...given], p.held, p.itemId, 'go_on', [...(p.ids ?? [])]); return; }
       // 608.2g: a payment is made now, before the resolution goes on; what it triggers waits for the end (603.3).
       const settled = this.paidAnswer(seat, p.pay, answer);
-      this.resolveTop([...p.answers, settled.answer], [...(p.held ?? []), ...settled.held], p.itemId);
+      this.resolveTop([...p.answers, settled.answer], [...(p.held ?? []), ...settled.held], p.itemId, undefined, idsWith(p));
     } else this.nextStep(given);
   }
 
@@ -4760,7 +4766,7 @@ class Live {
     delete this.snap.pending;
     if (!this.unchecked.length) this.unchecked = [...(p.unchecked ?? [])];
     this.rolls = p.rolls ?? [];
-    this.resolveTop([...p.answers], held ?? p.held, p.itemId, 'ask_again');
+    this.resolveTop([...p.answers], held ?? p.held, p.itemId, 'ask_again', [...(p.ids ?? [])]);
   }
 
   /** Can this player pay this mana cost now (118.3)? For the resolution's own questions. */
@@ -4854,7 +4860,7 @@ class Live {
   private rolled: number[] = [];
   private readonly resolveRng: Rng = () => { const n = this.rolled.length < this.rolls.length ? this.rolls[this.rolled.length] : this.rng(); this.rolled.push(n); return n; };
 
-  resolveTop(answers: Answer[], held: Triggered[] = [], itemId?: string, again?: 'go_on' | 'ask_again') {
+  resolveTop(answers: Answer[], held: Triggered[] = [], itemId?: string, again?: 'go_on' | 'ask_again', /** Which question each of `answers` was given to. */ ids: string[] = []) {
     // 608.2, 603.3b: everything the resolution did is over before anyone gets priority: what its pieces triggered is one batch.
     // (Whether it is over, with nothing cast by it: then the step may carry on by itself.)
     const over = this.gather((): boolean => {
@@ -4888,7 +4894,7 @@ class Live {
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
     // One-shot prevention shields this resolution's damage uses up ("the next time a source would deal damage to you …").
     const usedShields: UsedShield[] = [];
-    const ctx = () => ({ ...this.resolveCtx(answers, { ...shields, used: usedShields }), recorded: true as const });
+    const ctx = () => ({ ...this.resolveCtx(answers, { ...shields, used: usedShields }), recorded: true as const, ids });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
     // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
     if (!begun && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
@@ -4909,7 +4915,7 @@ class Live {
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
       void _c;
-      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.quiet?.text ?? q.text, ...(q.quiet ? { ask: q.quiet.ask } : q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
+      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(ids.some(Boolean) ? { ids } : {}), ...(r.questionId ? { id: r.questionId } : {}), ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.quiet?.text ?? q.text, ...(q.quiet ? { ask: q.quiet.ask } : q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
       return false;
     }
     this.note(...(r.notes ?? []));
@@ -6447,7 +6453,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const q = current.private?.[String(p.seat)]?.question;
       const { pending: _asked, ...rest } = current;
       void _asked;
-      return runStep({ ...table, rules: rest as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, declinedAtStart(q, p.answers, rng), current, rng, p.rolls);
+      return runStep({ ...table, rules: rest as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, declinedAtStart(q, p.answers, rng), current, rng, p.rolls, p.ids);
     }
     const { pending: _p, ...rest } = current;
     void _p;
@@ -6482,7 +6488,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     void _asked;
     const under: RulesSnapshot = { ...rest, ...underneath(current, p) };
     const from: TableState = { ...table, rules: under as unknown as NonNullable<TableState['rules']> };
-    const r = runStep(from, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, p.rolls);
+    const r = runStep(from, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng, p.rolls, action.answer === WITHDRAWN ? p.ids : idsWith(p));
     // (A move by hand that had something to ask first, made under another question: that one is looked at now that the move is made.)
     return p.under && (p.action.kind === 'manual' || p.action.kind === 'by_hand') ? askedOnTheTableNow(from, r, behaviourOf, rng) : r;
   }
@@ -6516,14 +6522,17 @@ function askedOnTheTableNow(table: TableState, r: RulesStepResult, behaviourOf: 
   void _p;
   const under: RulesSnapshot = { ...rest, ...(p.kind === 'replay' ? underneath(snap, p) : {}) };
   if (over && p.kind === 'replay' && (p.action.kind === 'pass' || p.action.kind === 'advance' || p.action.kind === 'resolve_all')) return { events: [...r.events, { type: 'rules', seat: p.seat, state: under as unknown as NonNullable<TableState['rules']> }] };
-  const more = p.kind === 'replay' ? runStep({ ...after, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers], snap, rng, p.rolls)
+  const more = p.kind === 'replay' ? runStep({ ...after, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, [...p.answers], snap, rng, p.rolls, p.ids)
     : runStep(after, p.kind === 'step' ? { kind: 'answer', seat: p.seat, answer: WITHDRAWN } : { kind: 'cancel', seat: p.seat }, behaviourOf, [], snap, rng);
   // (What was being announced can't be done any more: it is given up, and the card moved by hand stays where it was put.)
   if (more.error && p.kind === 'replay') return { events: [...r.events, { type: 'rules', seat: p.seat, state: { ...under, recent: [`Not done: ${more.error}`] } as unknown as NonNullable<TableState['rules']> }] };
   return more.error ? r : { events: [...r.events, ...more.events] };
 }
 
-function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, dice: Rng = defaultRng, rolls: number[] = []): RulesStepResult {
+/** The names of the questions answered so far, with that of the one being answered now. */
+const idsWith = (p: Pending & { answers: Answer[] }): string[] => { const ids = p.answers.map((_, k) => p.ids?.[k] ?? ''); return p.id ? [...ids, p.id] : ids; };
+
+function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, dice: Rng = defaultRng, rolls: number[] = [], /** Which question each of `answers` was given to. */ ids: string[] = []): RulesStepResult {
   // The action runs again from its start with each answer: the library it shuffled, or the card it picked at random,
   // before the question has to come out the same (the question was about that very card).
   const used: number[] = [];
@@ -6531,7 +6540,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const found = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table), prior = found && askSettingsNow(found);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
-  const live = new Live(table, prior, behaviourOf, [...answers], rng);
+  const live = new Live(table, prior, behaviourOf, [...answers], rng, ids);
   const lead: TableEvent[] = [];
   let rolled: Extract<TableEvent, { type: 'starting_player' }> | undefined;
   const onStackBefore = new Set(prior.stack.items.map((i) => i.id));
@@ -6740,7 +6749,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;
       const said = q.quiet ? q.quiet.ask : publicAsk(q.ask, (x) => publicWords(table, base, x, acting));
-      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.quiet ? q.quiet.text : publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(used.length ? { rolls: used } : {}), ...(prior.pending ? { under: prior.pending } : {}) };
+      const pending: Pending = { kind: 'replay', seat: q.seat, text: q.quiet ? q.quiet.text : publicWords(table, base, q.text, acting), ...(said ? { ask: said } : {}), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers: answers.slice(0, live.replayed), id: questionId(err.question.kind, err.question.seat, err.question.ask), ...(ids.length && live.replayed ? { ids: ids.slice(0, live.replayed) } : {}), ...(used.length ? { rolls: used } : {}), ...(prior.pending ? { under: prior.pending } : {}) };
       // (Nor what the action before it said: its notes belong to that one, and nothing was done since.)
       const { revealed: _shown, shownBy: _by, recent: _said, ...kept } = base;
       void _shown; void _by; void _said;

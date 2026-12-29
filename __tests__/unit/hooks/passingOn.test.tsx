@@ -95,7 +95,7 @@ it('attacked: the attack is still what it says, with the step after it and the d
   if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [] });
   if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
   expect(g.t.step).toBe('declare_blockers');
-  expect(said(g)!.detail).toMatch(/^Blocks declared\. Respond, or pass to deal combat damage\./);
+  expect(said(g)!.detail).toMatch(/^No blocks\. Respond, or pass to deal combat damage\./);
 });
 
 it('in Spanish, short enough for a narrow phone; the same words in both languages', async () => {

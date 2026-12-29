@@ -29,7 +29,7 @@ const T = (s, seat, ...ids) => s.will(/target(?!:)/i, obj(s, ...ids), seat);
 const order = (s, ...res) => s.will(/order your/i, (q) => { const rank = (l) => { const k = res.findIndex((r) => r.test(l)); return k < 0 ? res.length : k; }; return [...q.items].sort((a, b) => rank(a.label) - rank(b.label)).map((i) => i.id); }, 0);
 const drop = (s, re) => { s.rules = s.rules.filter((r) => !re.test(String(r.when))); };
 const lives = (s) => s.note(`life: ${s.t.players.map((p) => `${p.name} ${p.life}`).join(', ')}`);
-const bf = (s, name, seat = 0) => s.t.players[seat].zones.battlefield.find((i) => s.name(i) === name || s.name(i).split(' // ').includes(name));
+const bf = (s, name, seat = 0) => s.onField((i) => s.name(i) === name || s.name(i).split(' // ').includes(name), seat);
 const perms = (s, name, seat = 0) => s.t.players[seat].zones.battlefield.filter((i) => s.name(i) === name);
 const zone = (s, z, seat = 0) => s.note(`${who(s, seat)} ${z}: ${s.t.players[seat].zones[z].map((i) => `${s.name(i)}${s.t.cards[i].faceDown ? ' (face down)' : ''}${Object.entries(s.t.cards[i].counters).filter(([, v]) => v).map(([k, v]) => ` ${k}×${v}`).join('')}`).join(', ') || 'empty'}`);
 const zones = (s, z) => s.t.players.forEach((p) => zone(s, z, p.seat));
