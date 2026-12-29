@@ -27,6 +27,9 @@ export interface SandboxCard {
   behaviour: CardBehaviour | null;
 }
 
+/** A scenario that is asked more than this answers what isn't asked: it fails with the question's words, and doesn't go on until the memory is gone. */
+const ASKED_AT_MOST = 500;
+
 export class Sandbox {
   table: TableState;
   stack: StackState;
@@ -257,7 +260,9 @@ export class Sandbox {
     const permanent = top.kind === 'spell' && top.ability === null && top.source.iid;
     const answers: Answer[] = [];
     let r = resolveItem(this.table, top, { keywordsOf: keywordsOf(this.table, this.behaviourOf, this.overlay), charsOf: charsFor(this.view, this.behaviourOf), damageMod: (src, to, n, _now, shieldCounters) => modifyDamage(src, to, n, false, { ...(shieldCounters ? { shieldCounters } : {}), view: this.view, behaviourOf: this.behaviourOf, choose: this.ask, notes: this.notes }), onStack: this.stack.items.map((i) => i.id), overlay: this.overlay, answers, memory: this.overlay.memory });
+    let times = 0;
     while (r.outcome === 'needs_answer') {
+      if (++times > ASKED_AT_MOST) throw new Error(`Asked ${ASKED_AT_MOST} times without getting on: "${r.question!.text}" (an answer that doesn't fit is asked again)`);
       const a = this.answer(r.question!);
       this.asked.push({ q: r.question!, a });
       answers.push(a);
@@ -340,7 +345,9 @@ export class Sandbox {
     const answers: Answer[] = [];
     const step = () => startNextStep({ table: this.table, overlay: this.overlay }, this.stack, this.behaviourOf, { answers, again: this.cleanupAgain, combat: { ...this.plan, choose: this.ask } });
     let r = step();
+    let times = 0;
     while ('question' in r) {
+      if (++times > ASKED_AT_MOST) throw new Error(`Asked ${ASKED_AT_MOST} times without getting on: "${r.question!.text}" (an answer that doesn't fit is asked again)`);
       const a = this.answer(r.question);
       this.asked.push({ q: r.question, a });
       answers.push(a);

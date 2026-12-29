@@ -30,8 +30,13 @@ types) # (23 errors were there before; only new ones count.)
   node_modules/.bin/tsc --noEmit > "$F" 2>&1; f=$(node_modules/.bin/tsc --noEmit --listFilesOnly 2>/dev/null | grep -vc node_modules); n=$(grep -c "error TS" "$F")
   say types $([ "$n" -le 23 ] && echo 0 || echo 1) "$f" 500 "$n errors (23 known) in $f files";;
 replay) $TSX rules/scripts/replay-library.ts > "$F" 2>&1; c=$?; n=$(num "$F" '^([0-9]+) of [0-9]+ play again'); say replay $c "$n" 1 "$n games and scenes play again to the same table";;
-jest) env -u APP_DECKS npx jest ${JEST:-rules game table hooks i18n unit/perf} --maxWorkers=2 --workerIdleMemoryLimit=1GB --modulePathIgnorePatterns '<rootDir>/.claude' --testTimeout=300000 $JEST_ARGS > "$F" 2>&1; c=$?
-  n=$(num "$F" '^Tests:.* ([0-9]+) passed'); say jest $c "$n" $([ -n "$JEST" ] && echo 1 || echo 8000) "${n:-0} tests passed; $(grep '^Tests:' "$F" | tail -1)"; grep "^FAIL" "$F" | sort -u;;
+jest) args=(${JEST:-rules game table hooks i18n unit/perf} --modulePathIgnorePatterns '<rootDir>/.claude')
+  # (The test files there are, counted first: one that never ran, its worker out of memory, fails the gate by itself.)
+  want=$(env -u APP_DECKS npx jest "${args[@]}" --listTests 2>/dev/null | grep -c '^/')
+  env -u APP_DECKS npx jest "${args[@]}" --maxWorkers=2 --workerIdleMemoryLimit=1GB --testTimeout=300000 $JEST_ARGS > "$F" 2>&1; c=$?
+  n=$(num "$F" '^Tests:.* ([0-9]+) passed'); ran=$(num "$F" '^Test Suites:.* ([0-9]+) total'); lost=$(grep -c 'Test suite failed to run' "$F")
+  [ "${want:-0}" -gt 0 ] && [ "${ran:-0}" -eq "$want" ] && [ "$lost" -eq 0 ] || c=1
+  say jest $c "$n" $([ -n "$JEST" ] && echo 1 || echo 8000) "${n:-0} tests passed in ${ran:-0} of ${want:-0} test files$([ "$lost" -gt 0 ] && echo ", SOME DID NOT RUN"); $(grep '^Tests:' "$F" | tail -1)"; grep "^FAIL" "$F" | sort -u;;
 key) $TSX rules/scripts/answer-key/score.ts > "$F" 2>&1; c=$?
   n=$(num "$F" '^answer key: [0-9]+ items, ([0-9]+) facts'); m=$(num "$F" '^general facts[^:]*: ([0-9]+)'); s=$(num "$F" '^seam scenes: ([0-9]+)'); x=$(num "$F" '^matrix: ([0-9]+)')
   for k in "$m" "$s" "$x"; do [ "${k:-0}" -gt 0 ] || c=1; done; grep -q '[1-9][0-9]* FAIL' "$F" && c=1
