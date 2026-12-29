@@ -40,6 +40,12 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { rngOf } from '@/rules/ai/types';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
+/** The test's own clock: a wait is exactly as long as it says however busy the machine is; and the drawing itself has time. */
+jest.setTimeout(60_000);
+beforeEach(() => { jest.useFakeTimers(); });
+afterEach(() => { jest.useRealTimers(); });
+const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
 const ME = 0;
 const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
 /** The third player's: more kinds than their part of the lane holds. */
@@ -180,7 +186,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(screen.getByTestId('lane-note')).toHaveTextContent(/Not now\..* is choosing blocks\./s);
   expect(drag(`lane:${mineA}`)).toBe(true);
   expect(at(mineA)).toEqual(before);
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.notYet + 60)); });
+  await pass(COMBAT_TIMES.notYet + 60);
   expect(screen.queryByTestId('lane-note')).toBeNull();
   // They block the first with two: the answer to "who blocks", then "which one".
   const [x, y] = field(1), name = (id: string) => p.t.t.defs[p.t.t.cards[id].defId].name;
@@ -229,7 +235,6 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   // both boards, and no card of either board is drawn for it: not folding, not coming back.
   const link = () => { mockDrawn.cards = 0; const all = drawn(() => fireEvent.press(screen.getByTestId('whole-table'))); sizes.push(all.total); names.push(all.by); return mockDrawn.cards; }, sizes: number[] = [], names: Record<string, number>[] = [];
   const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`slot-${id}`, { includeHiddenElements: true }).props.style).opacity ?? 1;
-  const still = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
   const folded = () => screen.queryAllByTestId(/^lane-card-/).length === 0;
   const edges = () => screen.queryAllByTestId(/^fight-edge-/).map((n) => (n.props.testID as string).slice(11)).sort();
   expect(opacity(mineA)).toBe(0);
@@ -243,7 +248,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(turn(mineA)[1]).toBe('90deg');
   const deal = () => within(screen.getByTestId('damage-buttons')).getAllByRole('button').map((b) => !!(b.props.accessibilityState?.disabled ?? b.props.disabled));
   expect(deal()).toEqual([true, true]);
-  await still(COMBAT_TIMES.fold.cards + 60);
+  await pass(COMBAT_TIMES.fold.cards + 60);
   log.fold += mockDrawn.cards;
   // The edge lies in the card, over its picture: a pile's number, drawn after it, is over the edge; and it turns with the card.
   const onLarge = edges().filter((id) => screen.queryByTestId(`slot-${id}`));
@@ -262,7 +267,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   log.unfold = link();
   // (Back into the lane from where it lies: it turns the other way.)
   expect(turn(mineA)).toEqual([true, '0deg']);
-  await still(COMBAT_TIMES.fold.cards + 60);
+  await pass(COMBAT_TIMES.fold.cards + 60);
   log.unfold += mockDrawn.cards;
   expect(deal()).toEqual([false, false]);
   expect(folded()).toBe(false);
@@ -281,7 +286,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   log.foldSmall = names[0].LightCard ?? 0; log.unfoldSmall = names[1].LightCard ?? 0;
   expect(log.foldSmall).toBeGreaterThan(0);
   for (const [k, most] of [['foldSmall', 8], ['unfoldSmall', 8], ['foldParts', 410], ['unfoldParts', 475]] as const) expect([k, log[k] <= most]).toEqual([k, true]);
-  if (away) { link(); await still(COMBAT_TIMES.fold.cards + 60); expect(folded()).toBe(true); }
+  if (away) { link(); await pass(COMBAT_TIMES.fold.cards + 60); expect(folded()).toBe(true); }
   // The combat's rows wait until they are asked for, on a tablet too; and the turn's pill leaves the step to the track.
   expect(screen.queryByTestId('combat-panel')).toBeNull();
   expect(screen.getByText(/^Your turn \d+$/)).toBeTruthy();
@@ -291,23 +296,20 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   const was = life();
   const lay = new Map(own().map((id) => { const a = StyleSheet.flatten(screen.getByTestId(`slot-${id}`).props.style); return [id, `${a.left}|${a.top}`]; }));
   mockFits.length = 0;
-  const from = Date.now();
   log.deal = p.send(ME, { kind: 'answer', seat: ME, answer: (p.t.question as { all?: { preset: number[] }[]; preset: number[] }).all?.map((r) => r.preset) ?? [2, 0] } as unknown as RulesAction);
   expect(screen.getByTestId('combat-lane')).toBeTruthy();
   expect(life()).toBe(was);
   expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
-  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
   mockDrawn.cards = 0;
   // (Folded, it is back at once in what is drawn, and its return comes before the first blow.)
   expect(folded()).toBe(false);
   expect(edges()).toEqual([]);
-  // (Counted from before the damage was sent: on a busy machine the first blow may be out by now, and there is nothing to see.)
-  if (away) { await wait(COMBAT_TIMES.blowIn + 40); if (Date.now() - from < COMBAT_TIMES.blowIn + COMBAT_TIMES.fold.edge - 60) expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await wait(COMBAT_TIMES.fold.edge); } else await wait(COMBAT_TIMES.blowIn + 40);
+  if (away) { await pass(COMBAT_TIMES.blowIn + 40); expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await pass(COMBAT_TIMES.fold.edge); } else await pass(COMBAT_TIMES.blowIn + 40);
   // (Two fights and one hit on the player.)
   expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
   expect(life()).toBe(was);
   expect(screen.queryByTestId(`lane-fell-${mineA}`)).toBeNull();
-  await wait(COMBAT_TIMES.blow);
+  await pass(COMBAT_TIMES.blow);
   expect(screen.getByTestId(`lane-fell-${mineA}`)).toBeTruthy();
   expect(at(mineA).opacity).toBeCloseTo(0.42);
   expect(at(mineB).opacity).toBe(1);
@@ -329,7 +331,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
     const now = `${row ? 'row' : ''}${screen.queryByTestId(`stage-card-${mineB}`, { includeHiddenElements: true }) ? '+lane' : ''}`;
     if (seenAt[seenAt.length - 1] !== now) seenAt.push(now);
   };
-  await wait(COMBAT_TIMES.hold + 40);
+  await pass(COMBAT_TIMES.hold + 40);
   // It walks, and turns on the way.
   expect(p.shown.cards[mineB].tapped).toBe(true);
   expect(StyleSheet.flatten(within(screen.getByTestId(`stage-card-${mineB}`, { includeHiddenElements: true })).getByTestId('turn', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '90deg' }]);
@@ -343,7 +345,7 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect([...next].some(([id, at]) => at !== lay.get(id))).toBe(true);
   expect(screen.getByTestId(`slot-${mineB}`, { includeHiddenElements: true }).props.glides).toBe(1);
   mockFits.length = 0;
-  await wait(COMBAT_TIMES.close.edge + 80);
+  await pass(COMBAT_TIMES.close.edge + 80);
   hook.onCommitFiberRoot = was0;
   // (Both for a moment as it arrives would do too, at the same place: never neither.)
   expect(seenAt.filter((x) => x !== 'row+lane')).toEqual(['+lane', 'row']);
