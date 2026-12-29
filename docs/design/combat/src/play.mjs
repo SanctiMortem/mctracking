@@ -140,6 +140,9 @@ const markFig = (tag, alt, title, text, f) => `<figure><figcaption><b><i class="
 /** A card with its number box, for the damaged-numbers question: tone '' | 'lo' | 'hi'; pt may hold <em class="dm"> for a damaged digit; label: the small words above the box. */
 const ptCard = (k, pt, tone = '', label = '', note = '') => `<span class="dc ${tone}">${cd({ k, pt }, 64)}${label ? `<u class="dl">${label}</u>` : ''}<small>${note}</small></span>`;
 const dmgFig = (tag, alt, title, text, cards) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><div class="dcs">${cards}</div></figure>`;
+/** A target card on the dim table, for question L: how: 'now' | 'edge' | 'glow' | 'both'. */
+const harmCard = (how) => `<div class="hm ${how}"><div class="hm-w"><b>Ana’s Unsummon</b> will return your <b>Tyrant</b> to your hand</div><span class="hm-c">${cd({ k: 'tyrant', pt: '6/5' }, 84)}</span></div>`;
+const harmFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption>${harmCard(how)}</figure>`;
 const fullFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><div class="fp-z">${fullPart(how)}</div></figure>`;
 /** What will be built, by name. */
 const BUILD = [
@@ -191,7 +194,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Still open for you</b><a href="#harm">L · A card about to be bounced, exiled or tapped (not damaged): the red diamond, or nothing?</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width · a damaged creature’s numbers show what is left, on a red box (“3/1”).</span></div>
+<div class="still"><b>Still open for you</b><a href="#harm">L · A card about to be bounced, exiled or tapped: which highlight marks it? Four small drawings.</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width · a damaged creature’s numbers show what is left, on a red box (“3/1”) · no red diamond.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -280,14 +283,21 @@ ${dmgFig('Your pick', 0, 'The whole box red', '“3/1” on red. Simplest to dra
 ${dmgFig('Today', 1, 'The numbers stay, a small label says it', '“3/3” with “2 dmg” above. Only on the board; the lane, the small boards and the show draw nothing.', ptCard('shaman', '3/3', '', '2 dmg', 'took 2') + ptCard('knight', '2/2', 'lo', '', '−1/−1 counter') + ptCard('tyrant', '5/5', 'hi', '2 dmg', 'pumped, took 2'))}
 </div>
 <p><b>My recommendation:</b> the proposed one, and everywhere a creature’s numbers are drawn (board, lane, small boards), replacing the “2 dmg” label. Two rules that come with it: a creature that cannot be destroyed never reads below 0 (“3/0”); and a creature that will die shows the skull, whatever its numbers. One honest limit: at the stop <i>before</i> a damage spell the game cannot yet tell the result for every spell (X, prevention, doubling), so there the sentence keeps saying it (“will deal 3 damage to your Bear”) and the numbers change when the damage lands. Combat is different: the game already knows, so the lane can show it.</p>
-<h3 id="harm">L. “Show what happens”: a mark on a card that is about to be hurt but will not die <i class="done">damage: its own numbers (question M)</i> <i class="open">other harm: open</i></h3>
+<h3 id="harm">L. “Show what happens”: a mark on a card that is about to be hurt but will not die <i class="done">damage: its own numbers (question M)</i> <i class="open">other harm: a highlight, which one?</i></h3>
 <p>These are the real screen, not drawings. The show stops before a spell that targets one of your cards and says what will happen. A card that will die now carries the skull, as you asked. The old dagger also sat on cards that would only be hurt (damage, a bounce, exile, a tap); a skull there would be untrue. So what goes on those?</p>
 <div class="pair">
 ${markFig('As it will ship now', 0, 'No mark', 'The words above, the purple glow and the raised card say which one. Nothing new to learn.', 'real-e02973c5-mark-none')}
 ${markFig('Or', 1, 'A small red diamond', 'Built and set aside. 15 points, the app’s danger colour. It says “this one is the target” at a glance, but it is one more sign to learn.', 'real-402778ea-mark-diamond')}
 ${markFig('For comparison', 1, 'The skull, when it will die', 'Decided. “Destroy” and “sacrifice” before they happen, and every death.', 'real-e02973c5-mark-skull')}
 </div>
-<p><b>My recommendation:</b> no mark. The sentence already names the card and what will happen to it, and the card is raised and lit; the skull then means one thing only. One thing the pictures showed: the show never draws a line from the spell to its target before it happens, on any version, so with no mark the words and the glow carry it alone.</p>
+<p>Your answer: “yes a mark but not a red diamond.. just something else.. like a highlight or something”. So here is the highlight itself doing the marking, drawn (these four are drawings, not the real screen). Today the card about to be touched is raised with a soft purple light behind it, whatever is about to happen to it.</p>
+<div class="pair">
+${harmFig('Today', 1, 'Purple light, the same for everything', 'It says “this card”, not “this card is in trouble”.', 'now')}
+${harmFig('Proposed', 0, 'The light turns red when it is harm', 'The same soft light behind the card, in the danger red, for a bounce, an exile, a tap or damage it will survive. Purple stays for everything else (a pump, a counter added, a card chosen). Nothing new on the card.', 'glow')}
+${harmFig('Or', 1, 'A thin red edge', 'The card keeps its purple light and gets a fine red line around it, like the gold edge of a creature that is fighting.', 'edge')}
+${harmFig('Or', 1, 'Both', 'Red light and the red edge. The loudest of the four.', 'both')}
+</div>
+<p><b>My recommendation:</b> the red light. It is the highlight you asked for, it adds no shape to learn, and it costs nothing extra to draw (the light is already there; only its colour changes). The skull stays for what will die. This belongs with your other remark about the highlights (their shape, where they come from, the table behind): I am redrawing those after the real screen has been filmed, and this colour will be part of it.</p>
 <h3 id="wide">K. Your idea: tap one opponent’s side and it takes the whole width <i class="done">decided: build it as it plays</i></h3>
 <p>Your words: “tap on one of the sides (like on the players battlefield) and it enlarges to cover the whole length of the screen, so you can have an overview of all, or go into each”. Drawn as I read it; it plays, and you can use it: tap an opponent’s side.</p>
 <div class="pair">
