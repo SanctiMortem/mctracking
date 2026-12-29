@@ -483,5 +483,56 @@
   "small": "https://cards.scryfall.io/small/front/7/a/7a4944ac-839e-4aa1-8200-78cff36bb2ed.jpg?1783904457",
   "normal": "https://cards.scryfall.io/normal/front/7/a/7a4944ac-839e-4aa1-8200-78cff36bb2ed.jpg?1783904457",
   "oracleId": "d6911456-42cb-4b23-a560-dc98784530f5"
+ },
+ "Rip-Clan Crasher": {
+  "typeLine": "Creature — Human Warrior",
+  "manaCost": "{R}{G}",
+  "power": "2",
+  "toughness": "2",
+  "text": "Haste",
+  "colors": [
+   "G",
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/8/d/8d61c4a0-054b-479e-82d9-dc60c5c708e2.jpg?1783942540",
+  "normal": "https://cards.scryfall.io/normal/front/8/d/8d61c4a0-054b-479e-82d9-dc60c5c708e2.jpg?1783942540",
+  "oracleId": "5d45fa1f-110c-4bc8-a0fc-ed04556cf639"
+ },
+ "Holy Strength": {
+  "typeLine": "Enchantment — Aura",
+  "manaCost": "{W}",
+  "power": null,
+  "toughness": null,
+  "text": "Enchant creature\nEnchanted creature gets +1/+2.",
+  "colors": [
+   "W"
+  ],
+  "small": "https://cards.scryfall.io/small/front/a/c/ac0987b8-755e-42f1-bd6d-1401fecd4171.jpg?1783941836",
+  "normal": "https://cards.scryfall.io/normal/front/a/c/ac0987b8-755e-42f1-bd6d-1401fecd4171.jpg?1783941836",
+  "oracleId": "9357de36-f8be-4f49-b2c8-9fe9eaf82b07"
+ },
+ "Prodigal Pyromancer": {
+  "typeLine": "Creature — Human Wizard",
+  "manaCost": "{2}{R}",
+  "power": "1",
+  "toughness": "1",
+  "text": "{T}: This creature deals 1 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/c/f/cf16600a-c2a5-49e4-89e2-260cfaf58b52.jpg?1783927792",
+  "normal": "https://cards.scryfall.io/normal/front/c/f/cf16600a-c2a5-49e4-89e2-260cfaf58b52.jpg?1783927792",
+  "oracleId": "29b3cb3e-aeb1-43eb-8095-9f7881aa34bd"
+ },
+ "Treasure": {
+  "typeLine": "Token Artifact — Treasure",
+  "manaCost": null,
+  "power": null,
+  "toughness": null,
+  "text": "{T}, Sacrifice this token: Add one mana of any color.",
+  "colors": [],
+  "small": "https://cards.scryfall.io/small/front/b/8/b8e8c3b4-3b8d-48a4-b427-a2b8ac3e2f8b.jpg?1793364377",
+  "normal": "https://cards.scryfall.io/normal/front/b/8/b8e8c3b4-3b8d-48a4-b427-a2b8ac3e2f8b.jpg?1793364377",
+  "oracleId": "3c549374-6c37-42e0-8d88-a8555d46732d"
  }
 }

@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'menus' | 'bolt' | 'mix' | 'three' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -59,6 +59,10 @@ export class CombatGame {
       SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Murder', 'Unsummon', 'Prey Upon', 'Shock', 'Lightning Strike', 'Grizzly Bears', 'Mountain'] };
       SPECS[0] = { ...SPECS[0], field: [...SPECS[0].field, 'Mountain'], hand: ['Craw Wurm', 'Forest', 'Shock'] };
     }
+    if (big === 'menus') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Prodigal Pyromancer', 'Holy Strength', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Mountain', 'Mountain', 'Mountain', 'Forest', 'Forest'], tokens: [['Treasure', 4]], hand: ['Giant Growth', 'Lightning Bolt', 'Craw Wurm', 'Forest', 'Shock'] }; }
+    if (big === 'bolt') SPECS[0] = { ...SPECS[0], field: ['Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain', 'Mountain', 'Mountain'], tokens: [], hand: ['Lightning Bolt', 'Craw Wurm', 'Forest'] };
+    if (big === 'mix') SPECS[0] = { ...SPECS[0], field: ['Centaur Courser', 'Serra Angel', 'Mountain', 'Mountain', 'Forest', 'Forest'], tokens: [], hand: ['Rip-Clan Crasher', 'Craw Wurm', 'Forest'] };
+    if (big === 'three') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 3]] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -92,6 +96,8 @@ export class CombatGame {
     if (big === 'numbers') { const cards = { ...t.cards }; for (const s of [0, 2]) for (const i of t.players[s].zones.battlefield) { const n = ({ 'Hill Giant': { '-1/-1': 1 }, 'Grizzly Bears': { '+1/+1': 1 }, 'Serra Angel': { '+1/+1': 1 }, 'Boggart Brute': { indestructible: 1 } } as Record<string, Record<string, number>>)[t.defs[t.cards[i].defId].name]; if (n) cards[i] = { ...cards[i], counters: n }; } t = { ...t, cards }; }
     // (Told apart by their counters, or they would lie in one pile.)
     if (big === 'crowd') { const cards = { ...t.cards }; t.players[3].zones.battlefield.filter((i) => t.defs[t.cards[i].defId].name === 'Grizzly Bears').forEach((i, n) => { cards[i] = { ...cards[i], counters: { charge: n + 1 } }; }); t = { ...t, cards }; }
+    if (big === 'menus') { const at = (n: string) => t.players[0].zones.battlefield.find((i) => t.defs[t.cards[i].defId].name === n)!, py = at('Prodigal Pyromancer');
+      t = apply(t, { type: 'counter', seat: 0, iid: py, kind: '+1/+1', delta: 2 }); t = apply(t, { type: 'attach', seat: 0, iid: at('Holy Strength'), to: py }); t = apply(t, { type: 'flip', seat: 0, iid: at('Grizzly Bears'), faceDown: true }); }
     this.engine = new TableEngine({ initial: t, log: [], seats: made.seats }, rng, plug);
     this.act(0, { kind: 'start', flow: 'auto' });
   }
@@ -231,6 +237,9 @@ const five = (dread: string, nth = 0, empty = false) => {
 };
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
+  /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */
+  me: () => new CombatGame(0, false, 'menus'), mr: () => new CombatGame(1).anaAttacks(), mb: () => new CombatGame(0, false, 'bolt'), mx: () => new CombatGame(0, false, 'mix'),
+  m3: () => { const g = new CombatGame(0, false, 'three'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** His first main phase, a Selesnya Signet ({1}) and a Seer's Lantern ({2}) on his board, nothing floating yet (preview/mana.mjs floats it). */
   mana: () => new CombatGame(0, 'cards', 'mana'),
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },

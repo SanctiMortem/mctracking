@@ -42,7 +42,10 @@ export function CombatPreviewTemp() {
     return { act, dispatch: ((e) => (e ? act(0, { kind: 'manual', seat: 0, events: Array.isArray(e) ? e : [e] }) === null : false)) as BoardGame['dispatch'], rules: (a: RulesAction) => { const lag = (window as unknown as { __lag?: number }).__lag; if (lag) { setTimeout(() => act(0, a), lag); return true; } return act(0, a) === null; } };
   }, [game]);
   const board = useMemo<BoardGame>(() => ({ state: view, log: [], canUndo: false, undo: nothing, dispatch: table.dispatch, rules: table.rules }), [view, table]);
-  const { game: wrapped, rules } = useRulesEngine(board, game.catalog);
+  // (`&engine=0`: the rules engine off, the table by hand. `&host=1`: a table game's host.)
+  const off = params.get('engine') === '0', host = params.get('host') === '1';
+  const base = useMemo<BoardGame>(() => { if (!off) return host ? { ...board, rulesHost: true } : board; const { rules: _, ...rest } = board; return { ...rest, state: { ...view, rules: undefined } as TableState }; }, [board, off, host, view]);
+  const { game: wrapped, rules } = useRulesEngine(base, off ? null : game.catalog);
   const insets = useMemo(() => { const [top, bottom] = (params.get('insets') ?? '44,34').split(',').map(Number); return { top, bottom, left: 0, right: 0 }; }, [params]);
   (window as unknown as { __tp: unknown }).__tp = { game, act: table.act, rules, view, rectOf, tapDirect, elementOf: (iid: string) => cardFibers(iid).map(hostOf).find(Boolean) ?? null, find: (seat: number, name: string) => game.field(seat, name), where: () => game.where, asked: (seat: number) => game.asked(seat), after: () => goOnTo(game, 'main2') };
   // (As a table game visits it: the phone away, and back. `&visit=1`.)
@@ -55,7 +58,7 @@ export function CombatPreviewTemp() {
   if (!shown) return null;
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
-      <TableBoard visit={visit} game={wrapped} rules={rules} deck={DECK} onExit={nothing} searchTokens={none} seats={{ mySeat: 0, connected: [0, 1, 2, 3] }} />
+      <TableBoard visit={visit} game={wrapped} rules={rules} deck={DECK} onExit={nothing} searchTokens={none} seats={{ mySeat: 0, connected: game.t.players.map((p) => p.seat) }} {...(host ? { onEnd: nothing } : {})} />
     </SafeAreaInsetsContext.Provider>
   );
 }
