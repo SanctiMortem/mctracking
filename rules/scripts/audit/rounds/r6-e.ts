@@ -18,7 +18,7 @@ const pre = (f) => { PRE.f = f; };
 class S extends Stage {
   constructor(id, seats, opts = {}) { super(id, seats, { ...opts, extra: LAB }); this.note(`runner: turn ${this.t.turn}, ${this.t.players[this.t.activeSeat].name}'s ${this.t.step}; Lab Dragon is 6/6 and Lab Bolt deals 3 here`); }
   say_(l) {
-    if (/^> .*: (raises a hand|lowers the hand)$/.test(l) || /^  note: .*(holds every priority|lowers their hand|asks to hold their next priority)$/.test(l)) return;
+    if (/^> .*: (raises a hand|lowers the hand)$/.test(l) || /^  note: .*(holds? every priority|lowers? (?:their|your) hand|asks? to hold (?:their|your) next priority)$/.test(l)) return;
     const p = l.match(/^> (.*): pass$/);
     if (p) { (this.passes ??= []).push(p[1]); return; }
     if (/^> .*: (attacks with|blocks:)/.test(l)) l = l.replace(/→(\d)\b/g, (_, k) => `→${this.t.players[Number(k)]?.name}`).replace(/\bc\d+\b/g, (i) => (this.t.cards[i] ? this.name(i) : i));

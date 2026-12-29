@@ -1,0 +1,153 @@
+[
+ {
+  "id": "R12-065",
+  "verdict": "right",
+  "rule": "608.2c, 502.3, 107.14",
+  "why": "First use of the Bombs: three cards, one fuse, 1 damage (Opp 39), control passes. Two energy, the equipped Ox is 6/6 and hits for 6 (33). The Bombs untap for Opp, who picks the two discards; two fuses, 2 damage (You 38), control comes back. The Ox stays tapped in the untap step; one energy buys the untap and then the counter picked by You, one energy left.",
+  "words": "\"You now controls\" is bad grammar."
+ },
+ {
+  "id": "R12-039",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the note on the delayed copy leaves out that it lasts only this turn",
+  "rule": "603.7b, 603.3b, 707.10",
+  "why": "The board is right: seventh counter, counters removed, 20 damage, one card exiled by Stick (once a turn, so the two 4s add nothing), copy then original for 4 each: 12 and 32, and the exiled land is played as the land drop. But the note that announces the pending copy says it waits for the next instant or sorcery without any limit, while the card gives it only this turn. When to cast is exactly what that note informs, and read alone it says the copy would keep for a later turn.",
+  "words": "\"until the end of their next turn\" is about You; the board itself is correct.",
+  "unsure": true
+ },
+ {
+  "id": "R12-194",
+  "verdict": "right",
+  "rule": "700.2, 603.3, 608.2b, 702.24a",
+  "why": "Only modes chosen by You feed Garak, so the Charm does nothing for it; Remora draws because Opp has no mana left. Both modes of Acrobatics make one trigger (each opponent -2, You +2: 42/38/38/38) that resolves first, as the ruling on several modes says. The Charm is countered with no mill or draw, the Ox tapped. In the upkeep the second age counter comes first and then two mana are paid.",
+  "words": "\"Untapped everything\" is logged for a seat that has nothing to untap."
+ },
+ {
+  "id": "R12-182",
+  "verdict": "right",
+  "rule": "506.4, 701.24a, 603.6c, 110.2",
+  "why": "Shuffled away is not dying, so no Wurm tokens; the attacker has left combat and no damage is dealt. A Mountain comes up and enters without using a land drop; the library stays at ten. In the other branch the Engine comes back as a new untapped object that is not attacking.",
+  "words": "The target question tells only the shuffle and not that the top card is then revealed and may enter. Declare blockers went by without a stop for priority (attackers had been declared, 508.8/509.2); nobody had anything to do there."
+ },
+ {
+  "id": "R12-185",
+  "verdict": "right",
+  "rule": "601.2f, 120.3, 603.10a, 603.3b",
+  "why": "Four creatures make the Act cost 5. The Germ is 4/4 with the equipment; all four take 13 and die, the Batterskull stays. Four triggers under Cara, who orders them, each hitting the last controller of its creature: You 27, Opp 27, Dani 14, Cara 40.",
+  "words": "In the order question three triggers name their creature, the one for the Germ names none; it can only be found by elimination."
+ },
+ {
+  "id": "R12-217",
+  "verdict": "right",
+  "rule": "701.62a, 602.2b, 708.9, 702.15b, 509.1b",
+  "why": "Cleaver makes the Angel 7/4. Dread is manifested with the choice given, the Tools go on the face-down 2/2 (4/4). Target first, then the face-down card is sacrificed and shown; the Angel becomes 9/6. The Bear cannot block a flyer, the Dragon can: it dies, You gain 9 (49), the Angel survives 5 damage."
+ },
+ {
+  "id": "R12-021",
+  "verdict": "right",
+  "rule": "702.172, 701.24b, 606.3, 603.3",
+  "why": "Both modes cost five mana in all. Magecraft first (42/38), then the card found goes on top after the shuffle and is among the three drawn, life 39. Onyx to 6 loyalty, 1 life lost (38), one card of three to the hand and two to the graveyard, two left in the library.",
+  "words": "The search question says \"up to 1\"; a search for just any card must find one (701.23d). Declining was not tried. The log names the shuffle after the card is put away and the cast line shows only {B} as cost.",
+  "unsure": true
+ },
+ {
+  "id": "R12-078",
+  "verdict": "right",
+  "rule": "614.1c, 603.3d, 122.1h, 603.2",
+  "why": "Three other Islands, so the Sanctuary is untapped and its trigger puts Counterspell on top. The Reliant brings back Uhura with a finality counter, number 2 chosen as she enters. The Scorn has mana value 2: You draw Counterspell before it resolves; the destroyed Uhura is exiled because of the counter."
+ },
+ {
+  "id": "R12-075",
+  "verdict": "right",
+  "rule": "601.2c, 700.2a, 614.12c, 603.10a",
+  "why": "Mana value 4 against three cards: neither the spell nor the creature is a legal target, and with only Whisper on the stack the destroy mode is still closed. Once Whisper is in the graveyard there are four cards and the kill is legal. The Investigators see their own death, so a black 2/2 enchantment creature is made.",
+  "words": "The choice between Believe and Doubt shows only the two words, not what each does; the text is on the card being cast. \"number of cards from its controller's graveyard\" is clumsy.",
+  "unsure": true
+ },
+ {
+  "id": "R12-004",
+  "verdict": "right",
+  "rule": "700.2a, 707.10, 305.1, 701.27",
+  "why": "The ability on the stack has no target, so the change-a-target mode is closed. Copy and original each deal 2 (36) and exile one card. The land is refused while something is on the stack, then played; playing it turns the Visionary over. The Berserker has no such trigger, so the Spewer cast from exile causes none."
+ },
+ {
+  "id": "R12-033",
+  "verdict": "right",
+  "rule": "700.2b, 603.3c, 603.3d, 121.2",
+  "why": "All four modes are offered in the first upkeep, the used one is closed in the second. Romulus enters tapped, 1 life gained; the Scorn cannot be paid from it that turn. The Skulker (value 3) is the only legal target for the return mode, the Dragon is not. The Scorn returns the Dragon; its destroy mode is rightly closed."
+ },
+ {
+  "id": "R12-113",
+  "verdict": "right",
+  "rule": "702.6a, 608.2h, 510.2, 603.2",
+  "why": "As the ruling says, the bonus goes to whoever wears the Jitte when it resolves: first the Bear (4/4), after the move the Ox (5/5). The Talisman costs 1 life (39). Bear hits for 4 (36), the blocking Ox dies, Yours survives with 3 damage; one trigger, two counters. Bonuses end in the cleanup.",
+  "words": "The damage line reads \"Lab Ox deals 5 to Lab Ox · Lab Ox deals 3 to Lab Ox\"; nobody can tell which is whose."
+ },
+ {
+  "id": "R12-063",
+  "verdict": "right",
+  "rule": "603.3b, 700.2b, 121.2, 603.10a",
+  "why": "Uhura is a creature spell, so no trigger of The Vision. One counter from the draw mode, three triggers after Brainstorm. The Bolt has value 1: Uhura draws, the new trigger makes the Skulker 3/3 with two counters, the Bolt kills it: two Squids. The three older triggers do nothing. For Sol Ring the draw mode is closed, indestructible is given.",
+  "words": "The three triggers left without their creature resolve without a line."
+ },
+ {
+  "id": "R12-162",
+  "verdict": "right",
+  "rule": "122.1b, 120.3f, 701.12c",
+  "why": "The Cannoneers become 5/7 with the four keyword counters. Their ability deals 2 and 3 with lifelink: Opp 28, You 10-3+5=12. The exchange then uses the totals at that moment: You 28, Opp 12.",
+  "words": "The target question does not repeat the 3 damage to You; \"No one\" stands as a label on a choice of exactly two players."
+ },
+ {
+  "id": "R12-171",
+  "verdict": "right",
+  "rule": "115.7d, 603.3b, 509.1b, 510.4",
+  "why": "The Swat is free with the commander in play and leads to You and Cara as targets: 40 and 36. The land trigger costs You 2 (38) and marks 2 on each of Your creatures; it is a source of Yours, so Daredevil deals 2 to Opp (8). Each blocker could block the other's attacker, so they trade. The Gearhulk kills the Dragon in the first strike step; Ox (2+2) and Bear die.",
+  "words": "Two entries both named \"Sorrow's Path\" in the target list of the Swat, ability and trigger not told apart; the 2 damage to the creatures is not logged."
+ },
+ {
+  "id": "R12-069",
+  "verdict": "right",
+  "rule": "120.3, 614.1a, 903.10a, 603.2",
+  "why": "Third fuse: 3 to Opp (37) from the Bombs, not doubled. Flame Rift is exiled, value 2 doubled to 4 for You (36). Daredevil sees 4 dealt and deals 4, doubled to 8 (29). Combat 3 doubled to 6 (23), all 6 counted as commander damage."
+ },
+ {
+  "id": "R12-132",
+  "verdict": "right",
+  "rule": "509.1b, 603.3b, 704.5g, 702.15b",
+  "why": "Spewer: 1 to each player (39/39). The land trigger: You 37, Spewer dies, 2 marked on Ox and Engine. Both blockers could take the other's attacker, so they trade. Ox (2+1), Elf, Dragon and Engine (2+5) die together; 6 life for You (43); two tokens, one with each keyword."
+ },
+ {
+  "id": "R12-195",
+  "verdict": "right",
+  "rule": "603.4, 700.2b, 702.26b, 502.1, 608.2b",
+  "why": "A spell of the active player does not wake Vision, Your Counterspell and the Bolt of Cara do. Horror and Vision triggers are ordered by You, Sol Ring goes back to Dani, Whisper is countered. With Vision phased out the Bolt has no legal target and does nothing; Remora draws as Cara has no mana. Vision returns with its counter before Your untap."
+ },
+ {
+  "id": "R12-006",
+  "verdict": "right",
+  "rule": "700.2, 603.4, 608.2g, 118.9, 400.3",
+  "why": "Onyx is no instant or sorcery, the Scorn gives the first drain (42/38) and is the dilemma. At the end step two Mountains and Flame Rift are exiled; the cast during the resolution is offered to You, the cast drains again (44/36), then 4 each: 40 and 32. The Rift goes to the graveyard of its owner Opp.",
+  "words": "The log says \"Revealed\" where the cards are simply exiled."
+ },
+ {
+  "id": "R12-076",
+  "verdict": "right",
+  "rule": "614.12, 707.9a, 603.2, 608.2b, 903.4",
+  "why": "Sanctuary untapped, Counterspell on top. The Signet offers only blue and black. The Image enters as the Wall with the added type and the added trigger; it draws Counterspell. Being targeted by the Bolt it is sacrificed first and lies in the graveyard as the Image; the Bolt has no target left.",
+  "words": "\"copy of which permanent\" should say creature; \"Wall of Omens was sacrificed\" can be taken for the Wall of Opp."
+ },
+ {
+  "id": "R12-079",
+  "verdict": "right",
+  "rule": "614.1a, 120.3, 608.2e, 101.4",
+  "why": "Highest 5, lowest 3. You take 5 doubled to 10 (30), discard two and draw seven; Opp chose the lowest and keeps the hand. The numbers are asked one after the other and nothing of the first shows on the other phone; both are told afterwards."
+ },
+ {
+  "id": "R12-176",
+  "verdict": "right",
+  "rule": "113.7a, 608.2h, 107.1a, 701.24a",
+  "why": "Hidetsugu is shuffled away and a Mountain enters without using the land drop. The ability is independent of its source and deals half of each total rounded down: 20 and 15, so 20 and 16 are left.",
+  "words": "The target question of Chaos Warp tells only the shuffle, not the reveal that follows."
+ }
+]

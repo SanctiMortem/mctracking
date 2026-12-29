@@ -24,7 +24,45 @@ counted apart.
 **The judging was corrected three times after a round had been scored:** R7b-073 was counted as a wrong result and is right (the card's own ruling); R7b-175 was counted as misleading text and is a wrong result too (its answer key found it); R8a-220 was counted as by hand and is
 misleading text (its answer key found it). Without these corrections both rounds would be under 2% wrong results as well.
 
+**Hidden information was not measured by this gate.** For rounds 7 and 8 "no leak" meant that no judge saw one in a transcript, and nothing else. It is not a finding that there was none, and it was reported more strongly than that:
+- **The staged check for secrets had played none of it.** It was run three times on 27 December and said "0 violations" each time. It listed round 7's scripts and played nothing of them, and rounds 8 and 9 weren't in its list at all. Its 60,703 steps were all of other rounds.
+- **The check of every secret didn't exist yet.** It was written on 27 December (495df0cb), after both rounds had been scored.
+- **A real leak was in the engine during both rounds:** the order in which cards from the battlefield are put into a library (401.4, found as R9-167 in round 9). The log's words are public, only their order is secret, so a judge reading a transcript has nothing to stop at. Two readers of round 9 did notice it; in rounds 7 and 8 nobody could be counted on to.
+- **The 300 games' own leak check did run on both engines and found 0** (6,001 turns, 69,212 steps, 35 decks, twice). The output for round 8 names 64085d92; the one for round 7 names no commit, and by its time the branch held the code of cf0387f0. That check compares names and ids, not order: it could not find this leak and didn't.
+
+- **The first check for the order of a library missed the very case it was written for.** It looked only at the step in which the order was chosen. In R9-167 something else is asked before the cards move, so the order is told one answer later, and the check said "0 violations" there too. A "0" it gave before 28 December is worth nothing for such a case.
+
+Both checks are mended (28 December), and the other checks for secrets were asked the same question ("What the checks missed until 28 December" in docs/ENGINE_SECRETS.md). The two measured engines were then played again with the mended check for the order of a library:
+
+| Round | Engine | Scenes | Steps | Seats' tables compared | Order told |
+|---|---|---|---|---|---|
+| 7 | cf0387f0 | 660 | 77,170 | 225,360 | 0 |
+| 8 | 64085d92 | 660 | 82,227 | 242,606 | 1 line, R8b-181 |
+
+In R8b-181 the line gave the order of one card and a token. The token ceases to exist (111.7) and which card went on top is public, so nobody learned anything: its verdict stays "right", as ruled by the lead, and round 8 stays 5 of 647. The check now knows the reason, not the item: an order among fewer than two cards that stay cards in a library tells nothing. That the leak was in both engines is certain all the same: six of the 15 tests of `libraryOrder.test.ts` fail on each. The rounds happened not to have two real cards arranged that way.
+
+**All six checks for secrets, at every step of rounds 7, 8, 9 and 12, with today's engine** (4045130e, 28 December):
+
+| Round | Scenes | Steps | Seats' tables compared | Violations | Real leaks |
+|---|---|---|---|---|---|
+| 7 | 660 | 77,061 | 225,099 | 2 | 0 |
+| 8 | 660 | 82,158 | 242,441 | 1 | 0 (miracle, below) |
+| 9 | 220 | 32,462 | 100,462 | 2 | 0 |
+| 12 | 220 | 29,399 | 87,513 | 6 | 0 |
+
+The 11, each looked at:
+- **9 were numbers chosen in secret** (Wheel of Misfortune; R7c-192, R9-191, R12-079, R12-196, R12-200). The check looked on past the last choice, where the card itself has all the numbers revealed together. It now stops there. A number told while the others still choose is found (planted in `secrets.test.ts`).
+- **1 was a card seen by right after a shuffle** (R9-045, chance): turned over for all, or drawn by its own player. Other random numbers put other cards there.
+- **1 is a miracle** (R8c-006). That its player is asked "a choice" does tell the others that a miracle was drawn. The owner chose to keep this (docs/ENGINE_SECRETS.md), so it is listed and doesn't fail the gate.
+
+The 300 games with the same checks (fd95f839) had 26 such lines in 17 games, every one traced: 16 the numbers of Wheel of Misfortune, 8 the order in which blockers were tapped (public, 509.1), 2 what lay on top after a shuffle and was seen by right. No leak.
+
+After the check was mended, only the scenes that had been flagged were played again, not the four rounds: the change only leaves things out. What is left is R8c-006. This is today's engine: on the engines that were measured only the order of a library was checked (the table above).
+
+**The 0.8% stands as the rate of wrong results the judges found.** It says nothing about leaks.
+
 **What the gate doesn't cover:**
+- **Hidden information**, as said above.
 - **Phones.** Everything ran on the engine itself. Nobody looked at a screen, and no two phones played.
 - **The two newest decks** (Seven of Nine; Daredevil, Fearless Fighter). They have a rate of their own, from round 9 and only with their cards: **3 wrong results of 216, 1.4%** (0.5 to 4.0%), one of them a leak of hidden information (R9-167). One round of 220 can't show that it is under 2%: the interval goes past it. It isn't folded into the gate. The other reading of D-30 would make it 5 of 216, 2.3%.
 - **Very large boards.** With 250 or more permanents a step takes longer than the speed budget (`docs/ENGINE_STABILITY.md`), and no interaction of the samples had such a board.
@@ -426,8 +464,33 @@ Left by hand by the owner's design: R9-010 and R9-020 (a spell cast without its 
 
 Also closed: the cards of a cascade that couldn't be cast went to the bottom "in a random order" that their owner was sent.
 It is not the shape of the six reports below, and no general check could see it: every name in the line was public, only the **order** of the names was secret. The new check `orderSecret` (`rules/scripts/invariants/twin.ts`) plays each such answer a second time with the
-order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
-order); with the per-seat view as it was, six of its 15 tests fail.
+order turned round; the log, the events and the table sent to every other seat and to a spectator must not differ. It had a hole until 28 December: when something else is asked before the cards move (a commander's question, another player's), the order is told one answer later, and the check looked only at the step itself. On the old engine it missed R9-167, the very scene it was written for. It now also plays both to the end of what is asked, and so does the check of private choices. It is part of the general checks (`rules/scripts/invariants/corpus.ts`: replay library, scenes, matrix, rounds, games) and, from this branch on, of the 300 games of the stability gate, which at first left it out. `libraryOrder.test.ts` goes through eleven ways cards enter a library together (looks, reveals, scry, from the hand, from the battlefield, in a random
+order); with the per-seat view as it was, six of its first 15 tests fail.
+
+## Round 12: the same two decks again, after their sweep and repairs
+
+220 interactions, each with at least one of the same 125 cards (108 of them came up in the draw), seed 20270412, one run on the engine of `ca434463`. Expectations written before play with the official rulings; the answer key written blind
+and locked before anything was scored or judged; one judge per item, blind to the key's score; blind second readers on 110 items (every doubtful one, all 23 the key failed, 46 drawn at random). They agreed on all 46 drawn at random.
+Three items whose cards had all been staged in round 10 were replaced by spares before the run (R12-073, 077, 090). Nothing was run twice for a better number. Like round 9, this rate stands alone: it is not part of gate 2.
+
+| | Played | Judged | By hand | Wrong results | Misleading text |
+|---|---|---|---|---|---|
+| Round 9 (engine `5cf68429`) | 220 | 216 | 4 | 3, 1.4% (0.5 to 4.0%) | 3, 1.4% (0.5 to 4.0%) |
+| **Round 12** (engine `ca434463`) | 220 | 218 | 2 | **1, 0.5% (0.1 to 2.6%)** | **4, 1.8% (0.7 to 4.6%)** |
+
+**Hidden information: none.** Every seat's view of all 29,411 steps was held against the general checks for secrets. (The first try had played nothing: the scripts took the checker's own words for item ids. Mended in `corpus.ts`.)
+
+**What this number is not.** The upper end, 2.6%, is still over 2%, so on its own it does not show these decks under 2%. One fault against three is no proof that the engine got better: the two intervals overlap widely.
+46 of the items share two or more cards with an item of round 9, whose faults had been repaired, so this round is a little easier than a wholly new draw.
+
+| Id | Kind | Rule | Fault | Repair |
+|---|---|---|---|---|
+| **R12-020** | choice | 115.7d | A spell with two targets is given new ones (Deflecting Swat on Return the Favor), and only one of the two is asked for: the target written as "a spell or an ability" of several sorts isn't seen as one on the stack | Repaired 2026-12-28 after the count was locked (docs/ENGINE_ANSWER_KEY.md, R12-020); found by the judges and by the key alike |
+| R12-039, R12-050, R12-082, R12-112 | text | 603.7b | The note about the next spell's copy leaves out "this turn" | Ruled misleading text by the lead (D-31): the same note is the same fault wherever it appears. Of eight verdicts only R12-039's second named it; R12-050 and R12-112 were found by the general fact written with the repair |
+
+By hand, with a note as the owner wants it: R12-018 and R12-160.
+
+Of the key's 1,198 facts 30 failed at first: 3 for the fault above, 2 expectations wrong by the rules (R12-188, lifelink from the Orb itself), 3 the app's own way with its note, 22 checks that said a fact badly.
 
 ## The nine reports of the 300 games on 37 decks, one by one
 
