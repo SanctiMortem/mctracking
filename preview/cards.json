@@ -457,5 +457,31 @@
   "small": "https://cards.scryfall.io/small/front/8/8/88b13bc0-da54-4c3b-917c-7c8345a329f5.jpg?1783902927",
   "normal": "https://cards.scryfall.io/normal/front/8/8/88b13bc0-da54-4c3b-917c-7c8345a329f5.jpg?1783902927",
   "oracleId": "f34b9bc4-7bfe-47fd-ba23-4eeeb46026eb"
+ },
+ "Shock": {
+  "typeLine": "Instant",
+  "manaCost": "{R}",
+  "power": null,
+  "toughness": null,
+  "text": "Shock deals 2 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/b/2/b23900fb-efe9-43ab-9f67-4545dd01fb9c.jpg?1783903007",
+  "normal": "https://cards.scryfall.io/normal/front/b/2/b23900fb-efe9-43ab-9f67-4545dd01fb9c.jpg?1783903007",
+  "oracleId": "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d"
+ },
+ "Nameless Inversion": {
+  "typeLine": "Kindred Instant — Shapeshifter",
+  "manaCost": "{1}{B}",
+  "power": null,
+  "toughness": null,
+  "text": "Changeling (This card is every creature type.)\nTarget creature gets +3/-3 and loses all creature types until end of turn.",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/7/a/7a4944ac-839e-4aa1-8200-78cff36bb2ed.jpg?1783904457",
+  "normal": "https://cards.scryfall.io/normal/front/7/a/7a4944ac-839e-4aa1-8200-78cff36bb2ed.jpg?1783904457",
+  "oracleId": "d6911456-42cb-4b23-a560-dc98784530f5"
  }
 }

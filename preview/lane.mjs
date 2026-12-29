@@ -5,6 +5,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { wide } from './wide.mjs';
 import { show } from './show.mjs';
+import { numbers } from './numbers.mjs';
 
 export const CLOCK = `(()=>{const P=performance,pn=P.now.bind(P),nR=window.requestAnimationFrame.bind(window),nI=window.setInterval.bind(window),cT=window.clearTimeout.bind(window),cI=window.clearInterval.bind(window),epoch=Date.now()-pn();
 let skew=0,froze=null,id=1e6;const v=()=>froze??pn()-skew,q=new Map();P.now=v;Date.now=()=>Math.round(epoch+v());
@@ -682,6 +683,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await burst('blow', () => button('Next step'));
     }
   }
+  if (['board', 'lane4', 'tiles', 'list', 'blow', 'blowfs'].some((x) => want('num-' + x))) await numbers({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn, fs, path, out });
   if (want('show') || (want('marks') && height > 500)) await show({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
   if (want('bar') || want('steps') || want('pile')) {
