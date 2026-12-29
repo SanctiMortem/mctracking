@@ -439,6 +439,42 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await pull('Giant Spider', 'Wind Drake'); await pull('Colossal Dreadmaw', 'Hill Giant'); await button('Block with'); await sleep(1500); say(await ev('__tp.where()')); await closing('c3-blockers', ['Giant Spider', 'Colossal Dreadmaw']);
     }
   }
+  // 84760aec: the gap closes during the walk home. Every card of his followed each 1/60 s from the moment the lane begins to close.
+  if (['g1', 'g1b', 'g2', 'g3', 'gp', 'gq', 'gf', 'gs', 'gt'].some(want)) {
+    const M = [0, 100, 200, 400, 600, 840];
+    const gapClose = async (name, m, { press = 'Next step', touch, still } = {}) => {
+      await start(m); await sleep(900); await ev(TRACK); say(`GAP ${name}: ${await ev('__tp.where()')}`);
+      const ids = await ev(`__tp.view.players[0].zones.battlefield.map((i)=>[i,__tp.view.defs[__tp.view.cards[i].defId].name])`), list = JSON.stringify(ids.map((x) => x[0]));
+      const AT = `(()=>{const l=__look();return{open:l.open,line:l.line,upper:l.upper,marks:document.querySelectorAll('[data-testid^="lane-total-"],[data-testid^="lane-through-"]').length,c:__copies(${list})}})()`;
+      await ev('__clock.stop()'); const before = await grab(); keep(`${name}-before`, before); const t = await ev('__clock.now()'); await button(press); await ev('window.__still=false'); let at = t, first = null, zero = null;
+      const row = (x) => Object.fromEntries(ids.map(([i]) => [i, (x.c[i] ?? []).filter((c) => c.in === 'row' && c.o > 0.02)[0]]).filter((e) => e[1]));
+      let held = 0, heldWho = '', hold = false;
+      while (at < t + 15000) {
+        at = await ev(`__clock.to(${at}+1000/60,__others)`); const x = await ev(AT);
+        if (first === null) { if (await ev(`!!document.querySelector('[data-testid="blow-lines"]')`)) { first = { at, x }; say(`  the blow ${Math.round(at - t)} ms after the press`); keep(`${name}-blow`, await grab()); } continue; }
+        if (!hold && at - first.at > 1500) { hold = true; keep(`${name}-hold`, await grab()); say('  the hold, in the lane: ' + ids.filter(([i]) => (x.c[i] ?? []).some((c) => c.in === 'lane' && c.o > 0.02)).map((e) => e[1]).join(', ')); }
+        const a = row(first.x), b = row(x);
+        if (still ? Object.keys(a).some((i) => b[i] && Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y) > 1.5) : !x.open || !x.marks) { zero = { at, x }; break; }
+        for (const i of Object.keys(a)) if (b[i]) { const d = Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y); if (d > held) { held = Math.round(d * 10) / 10; heldWho = Object.fromEntries(ids)[i]; } }
+      }
+      if (!zero) { say('  NOT REACHED', await ev('__tp.where()')); keep(`${name}-not-reached`, await grab()); return ev('__clock.go()'); }
+      say(`  closing begins ${Math.round(zero.at - first.at)} ms after the blow, lane open ${zero.x.open}; during the blow and the hold his board moved at most ${held} pt (${heldWho})`);
+      const rows = [[0, zero.x]], frames = [['0', await grab()]]; keep(`${name}-0000`, frames[0][1]);
+      for (const ms of [...new Set([...M, ...Array.from({ length: 78 }, (_, i) => Math.round(((i + 1) * 1000) / 60))])].sort((a, b) => a - b)) {
+        if (!ms) continue; await ev(`__clock.to(${zero.at + ms},__others)`);
+        if (touch && ms === 200) { const x = await ev(AT); rows.push([ms, x]); keep(`${name}-touch-before`, await grab()); await touch(); const y = await ev(AT); rows.push([ms + 1, y]); await ev(`__clock.to(${zero.at + ms}+1000/60,__others)`); rows.push([ms + 17, await ev(AT)]); keep(`${name}-touch-after-17`, await grab()); continue; }
+        if (touch && ms > 200 && ms <= 217) continue;
+        rows.push([ms, await ev(AT)]); if (M.includes(ms)) { const d = await grab(); frames.push([String(ms), d]); keep(`${name}-${String(ms).padStart(4, '0')}`, d); }
+      }
+      await ev(`__clock.to(${zero.at + 3200},__others)`); rows.push([3200, await ev(AT)]); { const d = await grab(); frames.push(['settled', d]); keep(`${name}-settled`, d); } await ev('__clock.go()');
+      fs.writeFileSync(path.join(out, `real-${real}-${name}.json`), JSON.stringify({ ids, blow: first.x, rows })); grids.push([`real-${real}-${name}-steps`, frames]); say('  ', await ev('__tp.where()'));
+    };
+    const board = async () => { const l = await ev('__look()'); await finger(width - 60, Math.min(height - 260, l.line + 150)); };
+    if (want('g1')) await gapClose('g1-rows', 'g1'); if (want('g1b')) await gapClose('g1b-rows', 'g1b');
+    if (want('g2')) await gapClose('g2-middle', 'g2'); if (want('g3')) await gapClose('g3-nobody', 'mid');
+    if (want('gp')) await gapClose('gp-pile', 'gp'); if (want('gq')) await gapClose('gq-pile-front', 'gq'); if (want('gf')) await gapClose('gf-first-strike', 'gf', { still: true });
+    if (want('gs')) await gapClose('gs-stop', 'rc'); if (want('gt')) await gapClose('gt-touch', 'g1', { touch: board });
+  }
   // 9f62bbe8: the stop after combat damage. s1: he controls Reconnaissance. s2: he is attacked, Maze of Ith his. s3: Ana's Maze.
   if (['s1', 's2', 's3', 's4'].some(want)) {
     const INLANE = `(()=>{const o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},R=(e)=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height].map((x)=>Math.round(x*10)/10).join()},q=(s)=>[...document.querySelectorAll(s)],nm=(i)=>(__tp.view.cards[i]?.controller?'hers ':'his ')+(__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i),lane=document.querySelector('[data-testid="combat-lane"]');

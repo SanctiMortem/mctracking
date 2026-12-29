@@ -173,6 +173,12 @@ const sent = (g: CombatGame) => {
   g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [['Centaur Courser', 1], ['Youthful Knight', 1], ['Serra Angel', 2]].map(([n, defender]) => ({ iid: g.field(0, n as string)[0], defender })) } as RulesAction);
   return g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
 };
+const gap = (first: [string, number], blocks: [string, string][], more?: [string, number]) => {
+  const g = new CombatGame(0);
+  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [first, ...(more ? [more] : []), ['Boggart Brute', 2], ['Giant Spider', 3]].map(([n, defender]) => ({ iid: g.field(0, n as string)[0], defender })) } as RulesAction);
+  g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy(blocks);
+  return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+};
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
   a: () => { const g = new CombatGame(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
@@ -198,6 +204,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Craw Wurm', 'Centaur Courser']]);
     return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
   },
+  /** Closes with a gap (84760aec): his to pass, damage next. g1: Courser dies, Brute and Spider live. g2: Rats die (mid-row), the same live. gp: the front Soldier of the pile and the Courser die. gf: his Lions die to first strike. */
+  g1: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser']]),
+  g1b: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser'], ['Colossal Dreadmaw', 'Savannah Lions']], ['Savannah Lions', 1]),
+  g2: () => gap(['Typhoid Rats', 1], [['Hill Giant', 'Typhoid Rats']]),
+  gp: () => gap(['Centaur Courser', 1], [['Craw Wurm', 'Centaur Courser'], ['Goblin', 'Soldier']], ['Soldier', 1]),
+  /** gq: all four Soldiers attack Ana, a Goblin blocks the front one: it dies, three come home. */
+  gq: () => { const g = new CombatGame(0); const s = g.field(0, 'Soldier'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: s.map((iid) => ({ iid, defender: 1 })) } as RulesAction); g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Goblin', 'Soldier']]); return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0); },
+  gf: () => gap(['Savannah Lions', 1], [['Youthful Knight', 'Savannah Lions']]),
   /** ra: the same attack, and Ana controls Maze of Ith. */
   ra: () => {
     const g = new CombatGame(0, false, 'maze1');
