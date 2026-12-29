@@ -31,7 +31,7 @@ class Stage {
   }
   reset() {
     this.S = { mode: 'idle', atk: {}, atk2: null, blocks: {}, lift: [], sent: false, blocked: false, foes: [], other: [], div: null, dead: [], gone: [], tapped: [],
-      step: 0, who: '', whole: false, wait: false, note: null, watch: null, life: { me: 34, ana: 31, beto: 40, caro: 27 }, label: 'Your turn 7 · Main', mine: true, strip: ['Your turn', 'Main phase'], bar: 'mine', pile: null, word: null };
+      step: 0, who: '', whole: false, focus: null, wait: false, note: null, watch: null, life: { me: 34, ana: 31, beto: 40, caro: 27 }, label: 'Your turn 7 · Main', mine: true, strip: ['Your turn', 'Main phase'], bar: 'mine', pile: null, word: null };
   }
   rows() { const S = this.S; return S.mode === 'idle' ? 0 : S.mode === 'defend' || S.mode === 'watch' || S.blocked ? 2 : 1; }
   geo() {
@@ -47,10 +47,13 @@ class Stage {
       const small = dw.filter((x) => x < min).length, big = dw.filter((x) => x >= min).reduce((a, b) => a + b, 0);
       dw = dw.map((x) => (x < min ? min : x * (W - small * min) / big));
     } else dw = this.opp.map((s, i) => (wide === undefined || n === 1 ? W / n : i === wide ? W * 0.5 : W * 0.5 / (n - 1)));
-    const dx = dw.map((w, i) => dw.slice(0, i).reduce((a, b) => a + b, 0));
-    return { W, H, f, v, rows, L2, L1: L2 - laneH, laneH, dw, dx };
+    // One opponent's side made wide (a tap on it): it takes the whole width; the others wait as names along the top.
+    const fo = S.focus && S.mode !== 'idle' && this.o.doors !== false && !S.whole ? S.focus : null;
+    if (fo) dw = this.opp.map((s) => (s === fo ? W : 0));
+    const dx = dw.map((w, i) => (fo ? (this.opp[i] === fo ? 0 : W) : dw.slice(0, i).reduce((a, b) => a + b, 0)));
+    return { W, H, f, v, rows, L2, L1: L2 - laneH, laneH, dw, dx, fo };
   }
-  doorAt(x) { const g = this.geo(); let i = g.dx.length - 1; while (i > 0 && x < g.dx[i]) i--; return this.opp[i]; }
+  doorAt(x) { const g = this.geo(); if (g.fo) return g.fo; let i = g.dx.length - 1; while (i > 0 && x < g.dx[i]) i--; return this.opp[i]; }
 
   /** Everything on the stage, from the state. */
   layout() {
@@ -76,16 +79,18 @@ class Stage {
     const k0 = doors ? 1 : open ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1;
     this.opp.forEach((s, j) => {
       const list = THEIR[s].filter((id) => this.k[id]);
-      if (doors) {
+      if (doors && g.fo && s !== g.fo) {
+        // (Waiting along the top while another side is wide: its name, and what is already sent at it.)
+      } else if (doors) {
         // As large as fits between the name and the lane: smaller pictures before a second row runs into it.
         const here = list.filter((id) => !inLane(id)), top = g.W >= 700 ? 62 * g.f : 60, room = g.L1 - top - 15;
-        let cw = (g.rows === 2 ? 22 : 28) * g.f * g.v, per = 1;
+        let cw = (g.fo ? 38 : g.rows === 2 ? 22 : 28) * g.f * g.v, per = 1;
         for (; cw > (g.W >= 700 ? 22 : 12); cw -= 1) { per = Math.max(1, Math.floor((g.dw[j] - 14 + 5) / (cw + 5))); if (Math.ceil(here.length / per) * (cw * 1.41 + 5) <= room) break; }
         here.forEach((id, i) => {
           const r = Math.floor(i / per), nr = Math.min(per, here.length - r * per), c = i - r * per;
           put(id, g.dx[j] + g.dw[j] / 2 - (nr * cw + (nr - 1) * 5) / 2 + c * (cw + 5), top + r * (cw * 1.41 + 5), cw, { z: 1, n: D(id).n });
         });
-        lab('door-' + s, g.dx[j] + g.dw[j] / 2, g.W >= 700 ? 28 * g.f : 29, '<b>' + SEAT[s].name + '</b><em>' + S.life[s] + '</em><small>' + SEAT[s].lands + ' lands up</small>', 'door ac');
+        if (!g.fo) lab('door-' + s, g.dx[j] + g.dw[j] / 2, g.W >= 700 ? 28 * g.f : 29, '<b>' + SEAT[s].name + '</b><em>' + S.life[s] + '</em><small>' + SEAT[s].lands + ' lands up</small>', 'door ac');
       } else if (j === 0) {
         const w = 30 * g.f * k0, y = 50 + (g.L2 - 16 * g.v - 42.3 * g.f - 50) * k0;
         list.forEach((id, i) => { if (!inLane(id)) put(id, 14 + i * (w + 8 * k0), y, w, { z: 1, n: D(id).n }); });
@@ -99,6 +104,8 @@ class Stage {
     const cx = {}, aw = 40 * g.f * g.v, ah = aw * 1.41, nearY = g.L2 - 10 * g.v - ah, bw = 34 * g.f * g.v, bh = bw * 1.41, farY = g.L1 + 32 * g.v, late = !!this.o.late;
     if (S.mode === 'attack' && !S.whole) {
       this.opp.forEach((s, j) => {
+        // (Sent at a player whose side is not the wide one: out of sight, counted beside that player's name.)
+        if (g.fo && s !== g.fo) { for (const id of MINE) if (S.atk[id] && S.atk[id].to === s && !D(id).n && pos[id]) pos[id].o = 0; return; }
         const ids = MINE.filter((id) => S.atk[id] && S.atk[id].to === s).concat(S.atk2 && S.atk2.to === s ? ['goblin#'] : []), k = ids.length, mid = g.dx[j] + g.dw[j] / 2;
         // Each fight is a column as wide as what stands in it; a place too full closes its columns up from the left.
         const blOf = (id) => Object.keys(S.blocks).filter((x) => S.blocks[x] === id);
@@ -157,6 +164,11 @@ class Stage {
       });
       lab('tot-w', mid, g.L1 + 13 * g.v, '<span>' + SEAT[w.from].name + ' at ' + SEAT[w.to].name + '</span><b>' + total + '</b>', 'tot red ac');
     }
+    if (g.fo && doors) {
+      // The names along the top: the wide one in gold, the others with what is sent at them; "All" goes back to the overview.
+      const names = [['', 'All']].concat(this.opp.map((s) => [s, SEAT[s].name])), cwid = (g.W - 24) / names.length;
+      names.forEach(([s, name], i) => { const t = s ? this.sumAt(s) : 0; lab('chip-' + (s || 'all'), 12 + cwid * i + cwid / 2, 31, '<b>' + name + '</b>' + (s ? '<em>' + S.life[s] + '</em>' : '') + (t ? '<i>' + t + '</i>' : ''), 'chip ac' + (s === g.fo ? ' cur' : ''), () => { S.focus = s || null; S.lift = []; this.render(); }); });
+    }
     if (S.note) lab('note', g.W / 2, (g.L1 + g.L2) / 2 - 18, S.note, 'nope ac');
     if (open) lab('track', g.W / 2, g.L1 - 10, ['Attackers', 'Blockers', 'Damage'].map((n, i) => '<b class="' + (i === S.step ? 'cur' : i < S.step ? 'was' : '') + '">' + n + (i === S.step && S.who ? ' · ' + S.who : '') + '</b>').join('<i>›</i>'), 'track ac');
     // "Whole table" on: the lane folds to its step track, the boards take the room back, and whoever is fighting stands
@@ -184,7 +196,7 @@ class Stage {
     this.frames.forEach((e, i) => { const k = open ? Math.max(0.5, (g.L1 - 50) / (g.L2 - 50)) : 1; e.style.cssText = 'width:' + 100 * g.f + 'px;height:' + 66 * g.v * g.f * k + 'px;transform:translate(' + (g.W - 110 * g.f) + 'px,' + (44 + i * 76 * g.v * g.f) * k + 'px);opacity:' + (doors ? 0 : 1); });
     this.glows.forEach((e, i) => { e.style.cssText = 'width:' + g.dw[i] + 'px;height:' + (g.L2 - 30) + 'px;transform:translate(' + g.dx[i] + 'px,30px)'; e.classList.toggle('on', this.hover === this.opp[i]); });
     // Between one opponent and the next, down through the lane. When the fight is all at you, the lane is one: they stop at it.
-    this.seps.forEach((e, i) => { e.style.cssText = 'height:' + (g.L2 - 34) + 'px;transform:translate(' + g.dx[i + 1].toFixed(1) + 'px,34px) scaleY(' + (S.mode === 'defend' ? (g.L1 - 44) / (g.L2 - 34) : 1).toFixed(3) + ');opacity:' + (doors ? 1 : 0); });
+    this.seps.forEach((e, i) => { e.style.cssText = 'height:' + (g.L2 - 34) + 'px;transform:translate(' + g.dx[i + 1].toFixed(1) + 'px,34px) scaleY(' + (S.mode === 'defend' ? (g.L1 - 44) / (g.L2 - 34) : 1).toFixed(3) + ');opacity:' + (doors && !g.fo ? 1 : 0); });
     const q = (c) => st.querySelector(c);
     q('.h1').style.transform = 'translateY(' + (g.L1 - (open ? 0 : 1)) + 'px)'; q('.h2').style.transform = 'translateY(' + g.L2 + 'px)';
     q('.glow').style.transform = 'translateY(' + (g.L2 - 200) + 'px) scaleY(' + (g.laneH / 200).toFixed(3) + ')'; q('.glow').style.opacity = open ? 1 : 0;
@@ -316,7 +328,9 @@ class Stage {
     }
     this.render();
   }
-  tapEmpty(p) { const S = this.S, g = this.geo(); if (S.mode === 'attack' && !S.sent && S.lift.length && p.y < g.L2) { const to = this.doorAt(p.x); for (const id of S.lift) S.atk[id] = D(id).n ? { to, n: Math.min(D(id).n, (S.atk[id] ? S.atk[id].n : 0) + 1) } : { to }; S.lift = []; this.render(); } }
+  tapEmpty(p) { const S = this.S, g = this.geo();
+    // A tap on one opponent's side (nothing lifted): that side becomes wide. (Off in the stills that show the plain overview.)
+    if (this.o.focus !== false && S.mode !== 'idle' && !S.lift.length && !S.whole && !g.fo && p.y > 44 && p.y < g.L1 - 14) { S.focus = this.doorAt(p.x); this.render(); return; } if (S.mode === 'attack' && !S.sent && S.lift.length && p.y < g.L2) { const to = this.doorAt(p.x); for (const id of S.lift) S.atk[id] = D(id).n ? { to, n: Math.min(D(id).n, (S.atk[id] ? S.atk[id].n : 0) + 1) } : { to }; S.lift = []; this.render(); } }
   more(k) {
     const v = this.S.div; if (!v) return; const am = v.am;
     const over = (i) => am[i] - (v.need[i] || 0);
@@ -357,7 +371,7 @@ class Stage {
   openDefend() { const S = this.S; S.mode = 'defend'; S.wait = false; S.note = null; S.step = 1; S.who = ''; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit'].filter((id) => this.k[id]); S.other = this.opp.includes('beto') ? [{ id: 'a7', to: 'beto' }] : []; S.label = 'Ana’s turn 7 · Blockers'; S.mine = false; S.bar = 'block'; S.sent = false; this.render(); }
   setSent() { const S = this.S; S.mode = 'attack'; S.atk = { hellkite: { to: 'ana' }, atarka: { to: 'ana' }, tyrant: { to: 'ana' } }; if (this.opp.includes('beto')) S.atk.knight = { to: 'beto' }; S.sent = true; S.step = 1; S.who = 'Ana'; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana is choosing blocks', 'They show here as soon as they are declared']; S.bar = 'waitAna'; }
   setBlocked() { const S = this.S; this.setSent(); S.blocked = true; S.blocks = { strix: 'hellkite', shinobi: 'tyrant', a7: 'tyrant' }; S.who = ''; S.label = 'Your turn 7 · Blockers'; S.strip = ['Ana blocks two of three', '6 gets through to Ana' + (this.opp.includes('beto') ? ' · 2 to Beto' : '')]; S.bar = 'pass'; }
-  close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.atk2 = null; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.wait = false; S.whole = false; S.note = null; S.watch = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; S.packLate = false; this.timed(this.sp.close, () => this.render());
+  close(step) { const S = this.S; S.tapped = MINE.filter((id) => S.atk[id] && !S.dead.includes(id)); S.gone = S.gone.concat(S.dead); S.dead = []; S.atk = {}; S.atk2 = null; S.blocks = {}; S.foes = []; S.other = []; S.div = null; S.blocked = false; S.sent = false; S.lift = []; S.pile = null; S.wait = false; S.whole = false; S.focus = null; S.note = null; S.watch = null; S.mode = 'idle'; S.label = (S.mine ? 'Your turn 7 · ' : 'Ana’s turn 7 · ') + (step || 'Main 2'); S.bar = S.mine ? 'mine2' : 'dim'; S.packLate = false; this.timed(this.sp.close, () => this.render());
     // (What is live today, shown honestly: the row re-packs in ONE step just after the survivors have arrived.)
     if (this.o.repack === 'late') { const t = this.tok; setTimeout(() => { if (t === this.tok) { S.packLate = true; this.render(true); } }, 330 * this.slow * this.sp.close); } }
 
@@ -464,6 +478,13 @@ const SCENES = {
   watch: { init(s) { s.reset(); const S = s.S; S.mode = 'watch'; S.watch = { from: 'ana', to: 'beto', ids: ['shinobi', 'celebrant'], blocks: { b4: 'celebrant' } }; S.step = 1; S.who = ''; S.mine = false; S.label = 'Ana’s turn 7 · Blockers'; S.strip = ['Ana attacks Beto', 'You are not in this combat · next: combat damage']; S.bar = 'passDmg'; }, async run() {} },
   blockStill: { init(s) { s.reset(); const S = s.S; S.mode = 'defend'; S.step = 1; S.mine = false; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit']; S.other = [{ id: 'a7', to: 'beto' }]; S.blocks = { hellkite: 'goldspanA', shaman: 'shinobi', tyrant: 'shinobi' }; S.label = 'Ana’s turn 7 · Blockers'; S.bar = 'block'; }, async run() {} },
   closeDead: { init(s) { SCENES.close.init(s); }, async run(s) { await SCENES.close.run(s); } },
+  wide: { init(s) { SCENES.attack.init(s); const S = s.S; for (const id of MINE) S.atk[id] = DEF[id].n ? { to: 'ana', n: DEF[id].n } : { to: 'ana' }; }, async run(s) {
+    if (!(await s.wait(900))) return;
+    if (!(await s.ftap({ x: 62, y: 150 }, () => s.tapEmpty({ x: 62, y: 150 })))) return; if (!(await s.wait(1500))) return;
+    if (!(await s.ftap(s.labPoint('chip-beto'), () => { s.S.focus = 'beto'; s.render(); }))) return; if (!(await s.wait(1300))) return;
+    if (!(await s.ftap(s.labPoint('chip-all'), () => { s.S.focus = null; s.render(); }))) return; s.fg.style.opacity = 0;
+  } },
+  wideStill: { init(s) { SCENES.wide.init(s); s.S.focus = 'ana'; }, async run() {} },
   wholeStill: { init(s) { s.reset(); s.setBlocked(); s.S.whole = true; }, async run() {} },
   pileStill: { init(s) { SCENES.attack.init(s); const S = s.S; S.atk = { hellkite: { to: 'ana' }, goblin: { to: 'ana', n: s.o.pileAll ? 7 : 1 } }; S.pile = 'goblin'; }, async run() {} },
   lifted: { init(s) { SCENES.attack.init(s); s.S.lift = ['hellkite', 'atarka']; }, async run() {} },

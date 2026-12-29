@@ -180,7 +180,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Still open for you</b><a href="#full">J · Ten attackers at one player: how do you read their numbers?</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home. “One wide” waits until you say.</span></div>
+<div class="still"><b>Still open for you</b><a href="#wide">K · Your idea: tap one opponent’s side and it takes the whole width. It plays; tell me what to change.</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -261,7 +261,21 @@ ${fig('As first drawn', 1, 'The gaps stay', 'Survivors keep their old places and
 </div>
 <p><b>What the proposed one costs</b>, as the builder reads the code (an estimate, not measured): your table is drawn once at the start of the close instead of twice, so one drawing fewer than today; no card is drawn again; at most 22 cards glide, by moving only, on one clock. The risk is medium and sits in one place: where two rows become one, your view has to re-zoom in step with the cards, or it wobbles. That case is filmed first. If you had moved or zoomed your own view, it is left alone and only the cards glide.</p>
 <p><b>My recommendation:</b> the proposed one. The jump lands on the moment you are watching, and one motion reads as the fight ending; the gaps staying would be honest to the first drawing but leaves your row looking broken.</p>
-<h3 id="full">J. Ten attackers at one player: how do you read their numbers? <i class="open">open</i></h3>
+<h3 id="wide">K. Your idea: tap one opponent’s side and it takes the whole width <i class="open">open</i></h3>
+<p>Your words: “tap on one of the sides (like on the players battlefield) and it enlarges to cover the whole length of the screen, so you can have an overview of all, or go into each”. Drawn as I read it; it plays, and you can use it: tap an opponent’s side.</p>
+<div class="pair">
+${fig('Your idea, playing', 0, 'Overview, then into one, then into another, then back', 'Thirteen attackers at Ana are crowded in her third. A tap on her side makes it the whole width: her creatures larger, every attacker with room and its numbers. The others wait as names along the top with what is sent at them; a tap on a name goes into that one, “All” goes back.', dev('v-k1', 'wide', { max: 0.8 }) + '<div class="ctl"><button data-play="v-k1">Play</button><button data-play="v-k1" data-slow="1">Slow motion</button></div>')}
+${fig('Inside one', 0, 'Ana’s side, wide', 'While it is wide, a creature dragged anywhere above the line goes at Ana; to attack somebody else you tap their name first.', dev('v-k2', 'wideStill', { max: 0.62 }))}
+</div>
+<p><b>What I was not sure of</b>, each drawn the way the prototype does it:</p>
+<ul class="plain">
+<li><b>How you get back and across.</b> Names along the top (“All · Ana · Beto · Caro”), the wide one in gold, each with what is sent at it. The other reading: swipe sideways between players, with no names.</li>
+<li><b>Sending at somebody else while one side is wide.</b> Tap their name, then drag. The other reading: drag the card up onto a name.</li>
+<li><b>Does it work when you are attacked?</b> The prototype only does it while you attack. When you block, the whole lane is already yours.</li>
+<li><b>“One wide”</b>, which you left open: this replaces it. Equal thirds are the overview; a tap makes one wide.</li>
+</ul>
+<p><b>Cost</b>, counted from the design, not measured: the same kind of motion as the line opening (pictures and cards travel by moving only, 0.28 s), one drawing of the table per tap, and the attackers in that side drawn once as they spread. If you like it, the four drawings below (question J) are no longer needed.</p>
+<h3 id="full">J. Ten attackers at one player: how do you read their numbers? <i class="done">set aside for your idea above</i></h3>
 <p>Found on the real screen. An opponent’s part of the lane is 125 points wide while you choose and a card is 40, so with many attackers each card covers the bottom right corner of the one before, where the numbers are. With ten, only the front card can be read. Drawn at twice the size, ten attackers at Ana, one of them a 14/1.</p>
 <div class="pair">
 ${fullFig('As it is now', 1, 'Only the front card reads', 'What is live today.', 'now')}
