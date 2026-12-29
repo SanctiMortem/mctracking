@@ -70,7 +70,7 @@ on a busy laptop): see "Over budget".
 | Everything else in the iOS export (fonts, icon fonts, small pictures) | 41 files, 4.7 MB (was more than 89 files, 22.5 MB) | 6 MB | `startSize.test.ts`, `iconFamilies.test.ts` for what is imported; the export by hand |
 | Icon glyph tables read as the app opens | 41 KB, 2 families (was 531 KB, 15) | the families used | `iconFamilies.test.ts` |
 | The code file of a published iOS update (Hermes bytecode; read from disk as it is needed) | 8.5 MB | 10 MB | by hand: `npx expo export --platform ios --dump-sourcemap` (without `--dump-sourcemap` it carries 4.4 MB of debugging data no phone gets) |
-| Stats: components drawn when the list is switched | 169 (was 327), no fact or chart among them | no fact or chart | `statsRedraws.test.tsx` |
+| Stats: components drawn when the list is switched | 152 (was 327), no fact, chart or podium metal among them | 169; no fact, chart or podium metal | `statsRedraws.test.tsx` |
 | The same question asked twice at once | asked once | asked once | `apiShared.test.ts` |
 
 Asked on opening: Home 5 (pods, account, tables, recent games, running games; 7 with a game running), Decks 1, Players 1,
