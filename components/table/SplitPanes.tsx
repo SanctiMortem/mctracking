@@ -19,6 +19,7 @@ import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
 import { Z } from './layers';
 import { tableStyles } from './Sheet';
 import { type BoardLock, useLocked } from './padlock';
+import { lineEnds } from './stageClock';
 import { SLIP_PX } from './dragIntent';
 import { type Axis, clampLine } from './splitLayout';
 import { refit } from './cameraMath';
@@ -105,6 +106,18 @@ export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, o
     if (turned) last.until = now + (open ? COMBAT_TIMES.open : COMBAT_TIMES.close).edge;
     pos.value = !same ? at : laning ? withTiming(at, { duration: Math.max(1, last.until - now), easing: LANE_EASE }) : withTiming(at, { duration: open ? COMBAT_TIMES.grow.edge : MOVE_MS });
   }, [at, span, other, axis, last, pos, held, open]);
+  useEffect(() => {
+    // (A finger came down while the lane opens or closes: the line and their board are where they were going, as the cards are.)
+    const end = () => {
+      if (Date.now() >= last.until || held.value) return;
+      last.until = 0;
+      pos.value = at;
+      seen.value = veiled ? 0 : 1;
+      if (!open) cap.value = 0;
+    };
+    lineEnds.add(end);
+    return () => { lineEnds.delete(end); };
+  }, [at, last, pos, held, seen, veiled, open, cap]);
 
   const { tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai } = cameras.theirs;
   const { tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi, gliding: bg, k: bk, follow: bf } = cameras.mine;

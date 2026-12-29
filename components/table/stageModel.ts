@@ -38,6 +38,8 @@ export interface StageModel {
   blocked: boolean;
   /** The last damage is dealt and somebody is still asked something: no number says more is coming. */
   dealt?: boolean;
+  /** The end of combat step: the track says so. */
+  ending?: boolean;
   /** `watch`: who attacks. */
   attacker: number | null;
   /** By opponent: how many of their lands are untapped. */
@@ -147,7 +149,7 @@ export function stageModel(state: TableState, snap: RulesSnapshot, look: StageLo
   // (One row until there are blocks to stand in the other; the player attacked has both at once, to block in.)
   const two = kind === 'defend' || blocked;
   return {
-    kind, step: at, choosing, picking, cards, totals, fights: fightsOf, blocked, attacker: attackSeat, lands, ...(look.dealt ? { dealt: true } : {}),
+    kind, step: at, choosing, picking, cards, totals, fights: fightsOf, blocked, attacker: attackSeat, lands, ...(look.dealt ? { dealt: true } : {}), ...(look.dealt && state.step === 'end_of_combat' ? { ending: true } : {}),
     input: { kind, two, sent: !!combat, parts, ...(foes || kind === 'defend' ? { foes: foes ?? [] } : {}), ...(others.length ? { others } : {}) },
   };
 }

@@ -4009,7 +4009,10 @@
       },
       "in": "en {{step}}",
       "use": "Usa {{names}}, o pasa para terminar el combate",
-      "useMore": "Usa {{names}} (o {{n}} más), o pasa para terminar el combate",
+      "useLast": "Última vez para {{names}}, o pasa a principal 2",
+      "useLastOnly": "Última vez para {{names}}, o pasa",
+      "useNames": "{{names}}",
+      "useMore": "{{names}} (o {{n}} más)",
       "or": " o ",
       "stop": {
         "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",

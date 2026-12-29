@@ -239,3 +239,18 @@ it('opened in the middle of a combat, nothing travels until the table has its re
   rerender(at(540, true, model([oak, ids[0][1]]))); seen();
   expect(still).toEqual([true, true, false]);
 });
+
+it('a token that died is gone from the table at once, and still fades where it fell, like any other card', () => {
+  const token = ids[0][0], other = ids[0][1];
+  const cards = Object.fromEntries(Object.entries(s.cards).filter(([id]) => id !== token));
+  const after = { ...s, cards, players: s.players.map((q, k) => (k ? q : { ...q, zones: { ...q.zones, battlefield: q.zones.battlefield.filter((x) => x !== token) } })) };
+  const at = (state: typeof s, m: StageModel | null) => <CombatStage state={state} model={m} width={375} height={560} line={290} homeOf={() => ({ x: 10, y: 400, width: 60, height: 84 })} onCard={() => {}} />;
+  const { rerender } = render(at(s, model([token, other], null)));
+  rerender(at(after, null));
+  const look = (id: string) => StyleSheet.flatten(screen.getByTestId(`stage-card-${id}`, { includeHiddenElements: true }).props.style) as { opacity: number };
+  expect(look(token).opacity).toBe(0);
+  expect(look(other).opacity).toBe(1);
+  expect(screen.getByTestId(`lane-fading-${token}`, { includeHiddenElements: true })).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(1000); });
+  expect(screen.queryByTestId(`stage-card-${token}`, { includeHiddenElements: true })).toBeNull();
+});

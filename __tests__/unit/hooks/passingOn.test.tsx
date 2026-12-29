@@ -132,6 +132,11 @@ it('after combat damage: what the stop is for is named first, with its card; in 
   // Asked at end of combat too (a raised hand): the same words. Otherwise the pass ends the combat, as they say.
   g.act({ kind: 'hold', seat: 0, on: true }).act({ kind: 'pass', seat: 0 });
   expect(g.t.step).toBe('end_of_combat');
-  expect(said(g, last())!.detail).toMatch(/^Use Trap Door, or pass to end combat · /);
+  expect(said(g, last())!.detail).toMatch(/^Last chance to use Trap Door, or pass to main phase 2 · /);
+  // (Two rows beside "Registro" on a phone 375 wide hold about 72 letters: the ask and the result.)
+  await i18n.changeLanguage('es');
+  expect(said(g, last())!.detail).toMatch(/^Última vez para Trap Door, o pasa a principal 2 · /);
+  expect(said(g, last())!.detail.replace('Trap Door', 'Reconnaissance').length).toBeLessThanOrEqual(72);
+  await i18n.changeLanguage('en');
   expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to end combat/);
 });

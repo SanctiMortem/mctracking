@@ -4009,7 +4009,10 @@
       },
       "in": "in {{step}}",
       "use": "Use {{names}}, or pass to end combat",
-      "useMore": "Use {{names}} (or {{n}} more), or pass to end combat",
+      "useLast": "Last chance to use {{names}}, or pass to main phase 2",
+      "useLastOnly": "Last chance to use {{names}}, or pass",
+      "useNames": "{{names}}",
+      "useMore": "{{names}} (or {{n}} more)",
       "or": " or ",
       "stop": {
         "attackersAtYouShort": "Respond, or pass to choose your blocks.",
