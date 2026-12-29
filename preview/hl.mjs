@@ -9,7 +9,8 @@ const LANE = `(()=>{const n=(x)=>Math.round(x*10)/10,O=(e)=>{let v=1;for(let x=e
 const nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,cards=q('[data-testid^="stage-card-"]').map((e)=>{const i=e.dataset.testid.slice(11),im=e.querySelector('img')??e;return{who:nm(i.split('@')[0]),seat:__tp.view.cards[i.split('@')[0]]?.controller,at:B(im),o:O(e)}}).filter((c)=>c.o>.05);
 const names=q('[data-testid^="lane-name-"]'),col=(e)=>getComputedStyle(e).borderTopColor,on=names.filter((e)=>names.filter((x)=>col(x)===col(e)).length===1).map((e)=>e.dataset.testid.slice(10));
 const marked=[...document.querySelectorAll('[data-testid="board-show"] [data-testid]')].filter((e)=>/^show-(hit|dead|left)-/.test(e.dataset.testid)).map((e)=>{const m=B(e);return e.dataset.testid.split('-')[1]+' '+nm(e.dataset.testid.replace(/^show-\\w+-/,''))+' '+m+' lies on '+(cards.map((c)=>{const a=c.at,w=Math.min(m[0]+m[2],a[0]+a[2])-Math.max(m[0],a[0]),h=Math.min(m[1]+m[3],a[1]+a[3])-Math.max(m[1],a[1]);return w>.5&&h>.5?c.who+' '+Math.round(100*w*h/(m[2]*m[3]))+'%':''}).filter(Boolean).join(', ')||'no lane card')});
-return{on:on.join()||'(names: '+names.length+')',cards:cards.map((c)=>c.who+(c.seat?' of '+c.seat:'')+' '+c.at+(c.o<1?' o'+c.o:'')).join(' | '),marked}})()`;
+const thr=q('[data-testid^="lane-through-"]').map((e)=>nm(e.dataset.testid.slice(13))+':'+e.innerText+' '+B(e)+' o'+O(e));
+return{raw:cards.map((c)=>[c.who+(c.seat?' of '+c.seat:''),...c.at,c.o]),thr,on:on.join()||'(names: '+names.length+')',cards:cards.map((c)=>c.who+(c.seat?' of '+c.seat:'')+' '+c.at+(c.o<1?' o'+c.o:'')).join(' | '),marked}})()`;
 export async function highlights(k) {
   const { want: asks, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn } = k, want = (x) => asks('hl-' + x);
   const isMenu = `[...document.querySelectorAll('*')].some((x)=>/^Board show: /.test((x.innerText??'').trim())&&x.getBoundingClientRect().width>0)`;
@@ -24,7 +25,7 @@ export async function highlights(k) {
   };
   const c1 = (c) => `${c.as} ${c.who} ${c.at} o${c.o} | real: ${c.real.lane ? 'lane ' + c.real.lane + ' ' : ''}table ${c.real.table}`;
   /** From the act: every highlight that comes until nothing is shown for `quiet` ms (or `until`); each new picture's first drawing is its 0. */
-  const film = async (name, act, { until = 9000, quiet = 1600, hold = false } = {}) => {
+  const film = async (name, act, { until = 9000, quiet = 1600, hold = false, close = false, tap = null } = {}) => {
     say(`HIGHLIGHT ${name}`); await ev('__clock.stop()'); const t = await ev('__clock.now()'); keep(`hl-${name}-before`, await grab()); const frames = [['before', await grab()]]; await act(); await ev('window.__still=false');
     let at = t, zero = null, sig = '', none = 0, count = 0, last = null, shape = null, prev = '', lane = null; const marks = new Set();
     while (at < t + until) {
@@ -35,12 +36,21 @@ export async function highlights(k) {
       const ms = Math.round(at - zero), line = JSON.stringify([x.cards.map(c1), x.wash?.o, x.words?.o, x.nums.map((q) => q.at(-1)), x.strokes]);
       if (line !== prev && (ms < 700 || ms % 100 < 34)) console.log(`      ${String(ms).padStart(5)}: ${x.cards.map(c1).join(' ;; ')} || wash ${x.wash ? x.wash.o : 'none'} words ${x.words?.o ?? '-'} ${x.words?.at ?? ''} nums ${JSON.stringify(x.nums)} strokes ${x.strokes}${x.lane ? ' LANE ' + x.lane : ''}`); prev = line;
       if (!shape && ms > 700) { shape = x; say('   SHAPE', JSON.stringify(x.cards.map((c) => ({ who: c.who, face: c.face, shape: c.shape }))), 'wash', JSON.stringify(x.wash), 'words cut', x.words?.cut, 'marks', JSON.stringify(x.marks), 'paths', JSON.stringify(x.paths)); keep(`hl-${name}-${count}-full`, await grab()); }
-      for (const m of [0, 300, 800, 1600]) if (ms >= m && !marks.has(m)) { marks.add(m); const L = await ev(LANE); console.log(`      LANE at ${ms}: wide ${L.on}; ${L.marked.join(' ;; ')}\n         cards: ${L.cards}`); keep(`hl-${name}-${count}-at-${String(m).padStart(4, '0')}`, await grab()); }
+      for (const m of [0, 300, 800, 1600]) if (ms >= m && !marks.has(m)) { marks.add(m); const L = await ev(LANE); console.log(`      LANE at ${ms}: wide ${L.on}; ${L.marked.join(' ;; ')} THROUGH ${L.thr.join(' ; ')}\n         cards: ${L.cards}`); keep(`hl-${name}-${count}-at-${String(m).padStart(4, '0')}`, await grab()); }
       if (ms % 100 < 34) { const d = await grab(); frames.push([`${count}: ${ms}`, d]); }
       last = x; if (hold && ms > 1300) break;
+      if (tap !== null ? ms >= tap : close && ms >= 2000) { await closing(name, at, zero, tap !== null); break; }
     }
     if (!count) { say(`   NOTHING SHOWN; ${await ev('__tp.where()')}`); keep(`hl-${name}-nothing`, await grab()); }
     grids.push([`real-${real}-hl-${name}-every-100`, frames.slice(0, 60)]); await ev('__clock.go()'); await sleep(500); await ev('window.__still=true'); return count;
+  };
+  /** The close-up: from `from` on, every 50 ms, where every lane card, ghost and number is, with a picture of each step, until nothing has moved for 700 ms. */
+  const closing = async (name, from, zero, tapped) => {
+    let at = from, was = '', still = 0; const cells = [], row = async () => { const L = await ev(LANE), x = await ev(SHOW), ms = Math.round(at - zero); console.log('      CLOSE ' + JSON.stringify({ ms, cards: L.raw, thr: L.thr, on: L.on, ghost: (x?.cards ?? []).map((c) => [c.as, c.who, ...c.at, c.o]), nums: x?.nums ?? [], words: x?.words?.o ?? null })); const sig = JSON.stringify([L.raw, L.thr, x?.cards?.length ?? 0]); still = sig === was ? still + 50 : 0; was = sig; const d = await grab(); cells.push([String(ms), d]); keep(`hl-${name}-close-${String(ms).padStart(4, '0')}`, d); return !!x?.cards?.length; };
+    await row();
+    if (tapped) { say(`   A FINGER DOWN at ${Math.round(at - zero)} ms, up 50 ms later`); await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 110, y: height - 107 }] }); }
+    for (let i = 0; i < 60; i++) { at = await ev(`__clock.to(${at}+50,__others)`); if (tapped && i === 0) await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); const g = await row(); if (!g && still >= 700) break; }
+    say(`   at rest; last step ${Math.round(at - zero)} ms`); grids.push([`real-${real}-hl-${name}-close-every-50`, cells]);
   };
   const anaCast = (n, l, at) => ev(`(()=>{const s=__tp.game.anaCasts(${JSON.stringify(n)},${JSON.stringify(l)},${JSON.stringify(at)});if(__tp.game.snap.stack.priority===1&&!__tp.game.snap.pending)__tp.act(1,{kind:'pass',seat:1});return s})()`);
   /** Ana's spell: the stop before it, then he lets it happen. */
@@ -62,21 +72,24 @@ export async function highlights(k) {
     for (const [n, l, at] of [['Murder', ['Swamp', 'Swamp', 'Swamp'], [[2, 'Alaborn Grenadier']]], ['Murder', ['Swamp', 'Swamp', 'Swamp'], [[0, 'Grizzly Bears']]], ['Lightning Strike', ['Mountain', 'Mountain'], [0]], ['Grizzly Bears', ['Forest', 'Swamp'], []]]) { await anaCast(n, l, at); for (let i = 0; i < 20 && (await ev('__tp.game.snap.stack.items.length')); i++) { await ev(`(()=>{const s=__tp.game.snap;if(!s.pending&&s.stack.priority!==null)__tp.act(s.stack.priority,{kind:'pass',seat:s.stack.priority})})()`); await sleep(120); } }
     await sleep(9500); say('  ', await ev('__tp.where()')); await film('coming-back', () => ev('void window.__away(true)'), { until: 14000, quiet: 2500 }); keep('hl-away-after', await grab()); say('  a Recap button:', await button('Recap')); }
   // With the lane open: his Courser, Bears and Angel attack Ana, the Giant blocks the Courser.
-  if (want('lane')) for (const [name, seat, n, l, at] of [['lane-murder', 1, 'Murder', ['Swamp', 'Swamp', 'Swamp'], [[0, 'Centaur Courser']]], ['lane-hurt', 1, 'Shock', ['Mountain'], [[0, 'Serra Angel']]], ['lane-blocker', 0, 'Shock', ['Mountain'], [[1, 'Grizzly Bears']]]]) {
+  if (want('lane') || want('blocker')) for (const [name, seat, n, l, at] of [['lane-murder', 1, 'Murder', ['Swamp', 'Swamp', 'Swamp'], [[0, 'Centaur Courser']]], ['lane-hurt', 1, 'Shock', ['Mountain'], [[0, 'Serra Angel']]], ['lane-blocker', 0, 'Shock', ['Mountain'], [[1, 'Grizzly Bears']]]]) {
+    if (want('blocker') && seat) continue;
     await start('hk'); await sleep(1000); await on(); keep(`hl-${name}-lane`, await grab()); say('  ', await ev('__tp.where()'));
     if (seat) { await film(`${name}-1-stop`, async () => { await ev(`__tp.act(0,{kind:'pass',seat:0})`); await anaCast(n, l, at); }, { hold: true }); await film(`${name}-2-result`, () => button('Pass')); }
-    else await film(name, async () => { say('  he casts:', await ev(`(()=>{const g=__tp.game,i=g.t.players[0].zones.hand.find((x)=>g.t.defs[g.t.cards[x].defId].name==='Shock');__tp.act(0,{kind:'cast',seat:0,iid:i,pay:{sources:[{iid:g.field(0,'Mountain')[0],index:0}]}});const q=g.question;return __tp.act(0,{kind:'answer',seat:0,answer:[g.field(1,'Grizzly Bears')[0]]})??(q&&q.text)})()`)); await ev(`__tp.act(0,{kind:'pass',seat:0})`); });
+    else await film(name, async () => { say('  he casts:', await ev(`(()=>{const g=__tp.game,i=g.t.players[0].zones.hand.find((x)=>g.t.defs[g.t.cards[x].defId].name==='Shock');__tp.act(0,{kind:'cast',seat:0,iid:i,pay:{sources:[{iid:g.field(0,'Mountain')[0],index:0}]}});const q=g.question;return __tp.act(0,{kind:'answer',seat:0,answer:[g.field(1,'Grizzly Bears')[0]]})??(q&&q.text)})()`)); await ev(`__tp.act(0,{kind:'pass',seat:0})`); }, { close: true });
   }
   /** One spell while the lane is open, from a moment on: the lane before, the stop, the result, the lane after. */
-  const inLane = async (name, m, n, l, at, { before, all = false } = {}) => {
+  const inLane = async (name, m, n, l, at, { before, all = false, tap = null } = {}) => {
     await start(m); await sleep(1000); await on(); if (all) say('  hold everything:', await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'all'})`) ?? 'yes'); if (before) await before();
     const lane = async (when) => { const L = await ev(LANE); say(`  LANE ${when}: wide ${L.on}`); console.log('         cards: ' + L.cards); keep(`hl-${name}-lane-${when}`, await grab()); };
     await lane('before'); await film(`${name}-1-stop`, async () => { await ev(`__tp.act(0,{kind:'pass',seat:0})`); console.log('      asked', JSON.stringify(await anaCast(n, l, at))); }, { hold: true }); await lane('during');
-    await film(`${name}-2-result`, () => button('Pass')); await sleep(600); await lane('after');
+    await film(`${name}-2-result`, () => button('Pass'), { close: true, tap }); await sleep(600); await lane('after');
   };
   const SW = ['Swamp', 'Swamp', 'Swamp'];
   if (want('last')) await inLane('lane-last', 'hk', 'Murder', SW, [[0, 'Serra Angel']]);
   if (want('wide')) await inLane('lane-wide', 'hb', 'Murder', SW, [[0, 'Centaur Courser']], { before: async () => { const p = await ev(`(()=>{for(const id of ['lane-place-p2','lane-side-2']){const e=document.querySelector('[data-testid="'+id+'"]');if(!e)continue;const b=e.getBoundingClientRect(),at=[];for(let y=b.bottom-4;y>b.y+30;y-=6)for(let x=b.x+8;x<b.right-8;x+=6)if(document.elementFromPoint(x,y)===e)at.push({x,y,id});if(at.length)return at[Math.floor(at.length/2)]}return null})()`); say('  an empty spot of Beto:', JSON.stringify(p)); if (p) await click(p.x, p.y); await sleep(1200); say('  wide:', (await ev(LANE)).on); } });
+  if (want('tap')) await inLane('lane-last-tap', 'hk', 'Murder', SW, [[0, 'Serra Angel']], { tap: 800 });
+  if (want('two')) await inLane('lane-two', 'hb', 'Murder', SW, [[0, 'Centaur Courser']]);
   if (want('small')) await inLane('lane-small', 'hk', 'Murder', SW, [[1, 'Youthful Knight']], { all: true });
   if (want('land')) await inLane('lane-land', 'hc', 'Boomerang', ['Island', 'Island'], [[1, 'Mountain']], { all: true });
   if (want('blow')) { await start('hk'); await sleep(1000); await on(); await film(height < 500 ? 'sideways-blow' : 'lane-blow', () => button('Next step'), { until: 12000, quiet: 5000 }); await sleep(500); keep('hl-lane-blow-after', await grab()); }

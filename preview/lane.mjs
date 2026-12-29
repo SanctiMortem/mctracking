@@ -686,7 +686,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     }
   }
   if (['board', 'lane4', 'tiles', 'list', 'blow', 'blowfs', 'blowtwo', 'past'].some((x) => want('num-' + x))) await numbers({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn, fs, path, out });
-  if (['creature', 'held', 'folded', 'side', 'mine', 'dies', 'bounce', 'hurt', 'face', 'other', 'fight', 'draw', 'recap', 'away', 'lane', 'last', 'wide', 'small', 'land', 'blow', 'watch'].some((x) => want('hl-' + x))) await highlights({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn });
+  if (['creature', 'held', 'folded', 'side', 'mine', 'dies', 'bounce', 'hurt', 'face', 'other', 'fight', 'draw', 'recap', 'away', 'lane', 'blocker', 'tap', 'two', 'last', 'wide', 'small', 'land', 'blow', 'watch'].some((x) => want('hl-' + x))) await highlights({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn });
   if (MENUS.some((x) => asks('mn-' + x))) await menus({ want: asks, size, width, height, ev, send, say, sleep, start, click, out, taken });
   if (want('show') || (want('marks') && height > 500)) await show({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
