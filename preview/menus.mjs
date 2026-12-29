@@ -1,7 +1,7 @@
 /** PREVIEW ONLY. Stills of the table's menus (`--only lane --scenes mn-f1,mn-lib,…`): every sheet reached by real taps, and what is on it, measured. */
 import fs from 'node:fs'; import path from 'node:path';
 
-export const MENUS = ['f1', 'f2', 'f3', 'lib', 'game', 'fix', 'life', 'bar', 'baroff', 'stack', 'pass', 'always', 'panel', 'byhand', 'tab', 'tablift'];
+export const MENUS = ['f1', 'f2', 'f3', 'lib', 'game', 'fix', 'life', 'bar', 'baroff', 'stack', 'pass', 'always', 'panel', 'byhand', 'tab', 'tablift', 'list'];
 export async function menus(k) {
   const { want: asks, size, width, height, ev, send, say, sleep, start, click, out, taken } = k, want = (x) => asks('mn-' + x);
   const lang = size.split('@')[1] ?? 'en', words = JSON.parse(fs.readFileSync(`locales/${lang}.json`, 'utf8')).table;
@@ -49,6 +49,8 @@ export async function menus(k) {
   if (want('pass')) { await start(M); await hit('[data-testid="pass-setting"]'); await look('s7-pass', '[data-testid="pass-pop"]'); console.log('    the sheet:', await ev(`JSON.stringify((({x,y,width,height})=>[x,y,width,height])(document.querySelector('[data-testid="pass-pop"]').getBoundingClientRect()))`)); await ev(`(()=>{for(const e of document.querySelectorAll('[data-testid="pass-pop"] *'))if(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY))e.scrollTop=1e5})()`); await sleep(400); await still('s7-pass-end'); await close(); }
   // (Its "Always" of the pair, switched on: the hint under it.)
   if (want('always')) { await start(M); await hit('[data-testid="pass-setting"]'); await hit(t('pass.endAlways'), true); await look('s7-pass-always-on', '[data-testid="pass-pop"]'); await close(); }
+  // The board as a list, with something waiting to happen (an unearthed Zombie).
+  if (want('list')) { await start('mu'); await sleep(800); await look('s12-coming-up-table', '[data-testid="coming-up-pill"]'); await more(); await hit(t('list.show')); await close(); await sleep(600); await look('s12-coming-up-list', '[data-testid="board-list"]'); await hit('[data-testid="coming-up-pill"]'); await look('s12-coming-up-open'); await close(); }
   if (want('panel')) { await start(M); await card('battlefield', 'Prodigal Pyromancer'); await look('s8-creature', '[data-testid="focus-panel"]'); await start(M); await card('battlefield', 'Treasure'); await look('s8-treasures', '[data-testid="focus-panel"]'); }
   if (want('byhand')) for (const [name, seat, label] of [['Prodigal Pyromancer', 0, 's9-creature'], ['Grizzly Bears', 0, 's9-face-down'], ['Hill Giant', 1, 's9-opponents']]) {
     if (lang !== 'en' && label !== 's9-creature') continue; await start(M); await card('battlefield', name, seat); await still(`${label}-panel`); await hit('[data-testid="focus-by-hand"]'); await look(label); await toEnd(); await look(`${label}-end`);
