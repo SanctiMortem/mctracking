@@ -31,7 +31,7 @@ jest.mock('@/components/table/stageMotion', () => ({
   // (Drawn again only when it says something else, as the real ones.)
   Place: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, glides, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
   PlaceStill: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
-  Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, at: to, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
+  Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
 }));
 // What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.
 jest.mock('@/components/table/stageAims', () => ({ PartLight: () => null, AimEdge: () => null }));

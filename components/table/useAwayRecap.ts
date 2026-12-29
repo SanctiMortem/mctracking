@@ -8,14 +8,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TableState } from '@/game';
 
 import { awayRecap } from './awayRecap';
-import type { Places, Shown, Stood, useBoardShow } from './BoardShow';
+import type { Places, Shown, useBoardShow } from './BoardShow';
 import { loadBookmark, saveBookmark } from './tableBookmark';
 import type { Box } from './tableLayout';
 
 /** A table game as this phone visits it: which one, and whether the phone is there (useSharedTable `here`). */
 export interface Visit { id: string; here: boolean; /** Since when it is not. */ leftAt?: number | null }
 
-interface Left { state: TableState; at: number; cards: Map<string, { seat: number; box: Stood }>; boards: Map<number, Box | null> }
+interface Left { state: TableState; at: number; cards: Map<string, { seat: number; box: Box }>; boards: Map<number, Box | null> }
 export interface Back { left: Left; awayMs: number }
 
 /** What was sent while away comes in a burst: it is over when the table stood still this long (or after the longest wait). */

@@ -124,7 +124,7 @@ it('a card let go settles from under the finger: into the lane, or back home whe
   act(() => { handle.current!.land(elm, { x: 40, y: 120, width: 57, height: 80 }); rerender(el(model([elm]))); });
   expect(screen.getByTestId(`lane-card-${elm}`)).toBeTruthy();
   expect(handle.current!.placeOf(elm)).toBe('p1');
-  expect(handle.current!.view(s)!.card(elm)!.width).toBeGreaterThan(30);
+  expect(handle.current!.boxOf(elm)!.width).toBeGreaterThan(30);
   // A tap on it is about that creature (its id in the lane is its own: the same one may lie in its row).
   fireEvent(screen.getByTestId(`drag-lane:${elm}`), 'touchEnd');
   expect(calls.card.mock.calls).toEqual([[elm]]);

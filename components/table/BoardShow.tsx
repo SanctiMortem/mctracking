@@ -25,7 +25,6 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import { enqueue, type Moment, momentsBetween, plain, staysFor } from './moments';
 import { livesNow, type ShowMode, type Stop, turnChanges, willDo } from './showRule';
@@ -35,24 +34,18 @@ import { SKULL } from './skull';
 import type { Box } from './tableLayout';
 import { tw, twHas } from './words';
 
-/** A card's place; `lane`: in the combat lane, which is good for as long as that is open. */
-export type Stood = Box & { lane?: true };
 /** Where the table is drawn now: a card's place and a player's board, in points from the table's corner. */
 export interface Places {
-  /** Where it is drawn: in the combat lane while it stands there (`lane`), else on its board. */
-  card: (iid: string) => Stood | null;
+  card: (iid: string) => Box | null;
   board: (seat: number) => Box | null;
   /** The middle of the words' strip, from the table's top. */
   strip: number;
-  /** The combat lane is open; and every card in sight now. */
-  lane?: () => boolean;
-  all?: () => Box[];
 }
 
 export interface Shown {
   moment: Moment; before: TableState; after: TableState;
   /** The recap for a player who came back (useAwayRecap.ts): where the cards stood, and what to do once it was seen to the end. */
-  gone?: Map<string, Stood>;
+  gone?: Map<string, Box>;
   end?: () => void;
   /** Not a result: what the game stopped this player for, before it happens. It stays until the stop is over. */
   aim?: Stop;
@@ -110,7 +103,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
 }) {
   const [queue, setQueue] = useState<Shown[]>([]);
   /** Where the cards that left stood: what died is shown there, and what still triggers after it. */
-  const gone = useRef(new Map<string, Stood>());
+  const gone = useRef(new Map<string, Box>());
   const last = useRef({ state, places });
   const turn = useRef(newTurn(state));
   /** The turn's recap, kept back by something open. */
@@ -127,7 +120,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
     if (state.seq <= was.state.seq) { gone.current.clear(); kept.current = null; turn.current = newTurn(state); stop(); return; }
     if (!live) { turn.current = newTurn(state); return; }
     const here = new Set(state.players.flatMap((p) => p.zones.battlefield));
-    const left = new Map<string, Stood>();
+    const left = new Map<string, Box>();
     for (const iid of was.state.players.flatMap((p) => p.zones.battlefield)) {
       if (here.has(iid)) continue;
       const at = was.places.card(iid);
@@ -143,8 +136,8 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
     let recap: Shown | null = null;
     if (over || quiet) {
       const sum = over && !quiet && mode === 'stops' && t.missed ? turnChanges(t.start, state, t) : null;
-      // (Where a card stood is good only while its player's board is still drawn there: the large board is the active player's. In the combat lane: not once the turn is over.)
-      const still = ([iid, b]: [string, Stood]) => { if (b.lane) return false; const r = places.board(t.start.cards[iid]?.controller ?? -1); return !!r && b.x + b.width / 2 >= r.x && b.x + b.width / 2 <= r.x + r.width && b.y + b.height / 2 >= r.y && b.y + b.height / 2 <= r.y + r.height && sameBoard(was.places.board(t.start.cards[iid]?.controller ?? -1), r); };
+      // (Where a card stood is good only while its player's board is still drawn there: the large board is the active player's.)
+      const still = ([iid, b]: [string, Box]) => { const r = places.board(t.start.cards[iid]?.controller ?? -1); return !!r && b.x + b.width / 2 >= r.x && b.x + b.width / 2 <= r.x + r.width && b.y + b.height / 2 >= r.y && b.y + b.height / 2 <= r.y + r.height && sameBoard(was.places.board(t.start.cards[iid]?.controller ?? -1), r); };
       if (sum) recap = { moment: sum, before: t.start, after: state, gone: new Map([...gone.current, ...left].filter(still)) };
       turn.current = newTurn(state);
       gone.current.clear();
@@ -264,7 +257,7 @@ export function lifted(b: Box, by = 1.4): Box {
 }
 
 /** Everything the moment draws, in points of `root`. */
-export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number }): Scene {
+export function sceneOf(s: Shown, places: Places, gone: Map<string, Box>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number }): Scene {
   const { moment: m } = s;
   const ox = at.table.x - at.root.x, oy = at.table.y - at.root.y;
   const out = (b: Box | null): Box | null => b && { ...b, x: b.x + ox, y: b.y + oy };
@@ -313,18 +306,12 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const w = 58;
     return inside({ x: b.x - at.root.x + b.width / 2 - w / 2, y: b.y - at.root.y + b.height + 5, width: w, height: w * CARD_RATIO });
   };
-  /** Where one that is gone stood. In the combat lane the others may have closed up into its place: just beside them then; and a sum told after the lane has closed does not know the place any more. */
-  const gone = { get: (iid: string): Box | null => {
-    const b = stood.get(iid);
-    if (!b?.lane) return b ?? null;
-    return (m.kind === 'turn' || m.kind === 'away') && !places.lane?.() ? null : clearOf(b, places.all?.() ?? [], at.table.width);
-  } };
   const looks: Look[] = [];
   const from = new Map<string, Box>();
   const known = (iid: string) => (s.after.cards[iid] ? 'after' as const : 'before' as const);
   let large = 0;
   for (const src of m.sources.slice(0, MAX_ARROWS)) {
-    const place = out(src.gone ? gone.get(src.iid) : places.card(src.iid));
+    const place = out(src.gone ? gone.get(src.iid) ?? null : places.card(src.iid));
     // On a board but out of sight, one shown large stands for the lot: they would lie on each other.
     if (!place && large++) continue;
     const box = place ? inside(lifted(place)) : (s.aim && under(m.by)) || aside(m.by);
@@ -362,7 +349,7 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   }
   const strokes: Stroke[] = [];
   // Creature to creature, each way: where each stands now, or stood. The second of a pair that answer each other bows the other way.
-  const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid));
+  const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid) ?? null);
   const pairs = new Set<string>();
   if (!s.aim) for (const x of m.strikes ?? []) {
     const a = spot(x.from), b = spot(x.to);
@@ -414,7 +401,7 @@ export function BoardShow({ show, places, tableRef, bottom }: {
   return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} bottom={bottom} onDone={() => { now.end?.(); done(now.moment.id); }} />;
 }
 
-function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; places: Places; gone: Map<string, Stood>; tableRef: RefObject<View | null>; bottom: number; onDone: () => void }) {
+function Act({ show, places, gone, tableRef, bottom, onDone }: { show: Shown; places: Places; gone: Map<string, Box>; tableRef: RefObject<View | null>; bottom: number; onDone: () => void }) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const calm = useReduceMotion();
