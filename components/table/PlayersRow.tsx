@@ -208,11 +208,12 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
         <>
           <PlayerTurnRow state={state} seat={who.seat} behaviourOf={behaviourOf} />
           <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} behaviourOf={behaviourOf} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
-          <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />
-          {onExileTop && !who.lost ? <SheetAction label={tw('mayPlay.exileTopOf', { name: who.name })} hint={tw('mayPlay.exileTopHint')} disabled={!who.zones.library.length} onPress={() => { close(); onExileTop(who.seat); }} /> : null}
-          {onByHand ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => { close(); onByHand(who.seat); }} /> : null}
+          {/* Engine on: the fix first, and no "Look at their board": one tap on their box does that. */}
+          {onByHand ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => { close(); onByHand(who.seat); }} />
+            : <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />}
           <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
           <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
+          {onExileTop && !who.lost ? <SheetAction label={tw('mayPlay.exileTopOf', { name: who.name })} hint={tw('mayPlay.exileTopHint')} disabled={!who.zones.library.length} onPress={() => { close(); onExileTop(who.seat); }} /> : null}
         </>
       )}
     </Sheet>
