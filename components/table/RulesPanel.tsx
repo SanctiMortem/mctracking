@@ -27,7 +27,7 @@ import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { skipsAsks } from '@/rules/engine/asks';
-import { passLevelOf, refusedDeclaration, snapshotOf } from '@/rules/engine/live';
+import { blocksToCome, passLevelOf, refusedDeclaration, snapshotOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -72,7 +72,7 @@ const nameOf = (state: TableState, iid: string) => (state.cards[iid]?.faceDown ?
 
 /** Why the engine says no: as it wrote it in English, in the table's own words in Spanish. */
 function noWords(why: string): string {
-  if (!spanish()) return why;
+  if (!spanish()) return /^Choose your (blocks|attackers) first/.test(why) ? hintWords(why)! : why;
   const sick = why.match(/has summoning sickness\b.*(\{[TQ]\})/);
   return sick ? tw('whyNot.sick', { t: sick[1] }) : hintWords(why) ?? why;
 }
@@ -221,6 +221,8 @@ export function TurnButtons({ state, rules, small = true, quiet, compact, stacke
   // In another player's combat the Pass says where it leads too ("to blocks", "deal damage"): the stop before blocks looked like the blocks.
   const combatStop = !!snap.overlay.combat?.attackers.length && (state.step === 'declare_attackers' || state.step === 'declare_blockers');
   const waits = over ? null : combatWaits(state, snap);
+  // Attacked, and this pass is the last thing before blocks: whether it leads to yours, or to none.
+  const come = combatStop && state.step === 'declare_attackers' && !blocked && notMyTurn && snap.overlay.combat!.attackers.some((a) => a.defender === SEAT) ? blocksToCome(state, rules.catalog.behaviourOf, SEAT) : undefined;
   const bigButton = asking ? (
         <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
@@ -229,7 +231,7 @@ export function TurnButtons({ state, rules, small = true, quiet, compact, stacke
         // In a combat, and it is somebody else's move: said on the button itself, not a Pass that does nothing.
         <TurnButton big compact={compact} stacked={stacked} label={tw('stage.waits', { name: waits })} onPress={pass} disabled />
       ) : (
-        <TurnButton big compact={compact} stacked={stacked} primary={!plain && !quiet} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay })} onPress={pass} disabled={blocked || over} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain && !quiet} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn && !combatStop ? undefined : nextStepSub(state.step, { table: state, overlay: snap.overlay }, come)} onPress={pass} disabled={blocked || over} />
       );
   // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
   const setting = table && !plain && withSetting ? <PassSetting rules={rules} iconOnly={settingIcon} compact={compact} stacked={stacked} resting={!!passTurn?.on || (state.activeSeat === SEAT && snap.endingTurn === state.turn)} ending={state.activeSeat === SEAT && snap.endingTurn === state.turn} /> : null;

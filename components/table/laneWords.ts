@@ -35,7 +35,8 @@ export function laneWords(state: TableState, snap: RulesSnapshot, m: StageModel,
   const mine = fights.reduce((n, f) => n + f.blockers.reduce((k, b) => k + b.iids.length, 0), 0), gets = fights.reduce((n, f) => n + (f.through ?? 0), 0);
   if (m.step === 0) {
     const come = yours ? toCome?.() ?? 'yours' : 'other';
-    return { title: tw('stage.declared'), does: join(come === 'yours' ? tw('stage.passToBlock') : come === 'none' ? tw('stage.noneBlock') : '', then) };
+    // (Blocks are declared as the next step begins, 509.1: what comes back or untaps after this pass is too late.)
+    return come === 'other' ? { title: tw('stage.declared'), does: then } : { title: tw('stage.lastBefore'), does: tw(come === 'yours' ? 'stage.passToBlock' : 'stage.noneBlock') };
   }
   // (None made: it says so. A blocker that has left since still made one, 509.1h.)
   const none = fights.every((f) => !f.blocked && !f.blockers.length);

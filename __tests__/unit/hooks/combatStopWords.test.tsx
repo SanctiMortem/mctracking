@@ -50,19 +50,19 @@ function fight(from: number, at: number) {
 }
 afterEach(async () => { await i18n.changeLanguage('en'); });
 
-it('you are attacked: after attackers "pass to choose your blocks", and the Pass button says "to blockers"; after blocks, "to combat damage"', () => {
+it('you are attacked: after attackers it is the last moment before blocks, and the Pass button says "to your blocks"; after blocks, "to combat damage"', () => {
   const { g, until } = fight(1, 0);
   until('declare_attackers');
   expect(g.snap.overlay.combat!.attackers[0].defender).toBe(0);
-  expect(combatStopWords(g.t)).toBe('Attackers declared. Respond, or pass to choose your blocks.');
+  expect(combatStopWords(g.t)).toBe('Last moment to act before blocks. Pass to choose them.');
   // First in the line, before who and how much: it is never the part cut off.
   expect(said(g)).toMatchObject({ kind: 'attack', tone: 'attack' });
   // (Under the title "Ana attacks you" it is the short sentence, so the attackers' names still fit after it on a phone.)
   expect(said(g)!.title).toBe('Ana attacks you');
-  expect(said(g)!.detail).toMatch(/^Respond, or pass to choose your blocks\. · .*Bear/);
+  expect(said(g)!.detail).toMatch(/^Last moment to act before blocks, or pass\. · .*Bear/);
   const v = render(<TurnButtons state={g.t} rules={controls(g)} />);
   expect(screen.getByText('Pass')).toBeTruthy();
-  expect(screen.getByText('to blockers')).toBeTruthy();
+  expect(screen.getByText('to your blocks')).toBeTruthy();
   until('declare_blockers');
   expect(combatStopWords(g.t)).toBe('No blocks. Respond, or pass to deal combat damage.');
   v.rerender(<TurnButtons state={g.t} rules={controls(g)} />);
@@ -112,5 +112,5 @@ it('the words exist in English and Spanish', async () => {
   const { g, until } = fight(1, 0);
   until('declare_attackers');
   await i18n.changeLanguage('es');
-  expect(combatStopWords(g.t)).toBe('Atacantes declarados. Responde, o pasa para elegir tus bloqueos.');
+  expect(combatStopWords(g.t)).toBe('Último momento antes de bloquear: actúa, o pasa y elige.');
 });

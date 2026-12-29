@@ -35,6 +35,8 @@ export async function soloPhone(t: JudgeTable) {
   if (snap().flow !== 'auto' || snap().passLevel?.['0'] !== 'respond') throw new Error('Not the solo screen\'s own start');
   return {
     settle, snap, state: () => full, phone: () => seen,
+    /** What this phone offers for a card, as its buttons do. */
+    actions: (iid: string) => rules.cardActions(iid),
     /** Null: it happened. (The engine's reason, when it says one.) */
     refused(a: RulesAction): string | null { let ok = false; act(() => { ok = rules.act(a); }); return ok ? null : rules.error ?? 'refused'; },
     say(_seat: number, a: RulesAction) { const no = this.refused(a); if (no) throw new Error(`${no}: ${JSON.stringify(a)}`); },

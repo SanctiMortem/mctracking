@@ -20,9 +20,10 @@ export function damageDone(now: { table: TableState; overlay: RulesOverlay }): b
   return (now.overlay.combat?.damageSteps ?? 0) > 0 && !needsSecondDamageStep(now);
 }
 
-/** The few words under "Next step": "to combat", "deal damage", "end the turn". */
-export function nextStepSub(step: Step | null | undefined, now?: { table: TableState; overlay: RulesOverlay }): string | undefined {
+/** The few words under "Next step": "to combat", "deal damage", "end the turn". `mine`: attacked, before blocks, what the pass brings this phone. */
+export function nextStepSub(step: Step | null | undefined, now?: { table: TableState; overlay: RulesOverlay }, mine?: 'yours' | 'none' | 'other'): string | undefined {
   if (!step) return undefined;
+  if (mine === 'yours' || mine === 'none') return tw(mine === 'yours' ? 'nextSub.yourBlocks' : 'nextSub.noBlocks');
   const to = stepAfter(step, now);
   return tw(`nextSub.${to ?? 'turn'}`);
 }
