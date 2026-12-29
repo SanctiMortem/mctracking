@@ -1,6 +1,6 @@
 /**
  * What the Stats page draws again (docs/PERFORMANCE.md): switching between decks, players and commanders draws the
- * podium and the list under it, not the facts and the charts, which are the same in all three.
+ * podium's words and pictures and the list under it, not its metal, the facts and the charts, which are the same in all three.
  */
 import { drawn } from '../../helpers/renders';
 
@@ -40,7 +40,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import StatsScreen from '@/app/(tabs)/stats';
 
-test('switching the list draws neither the facts nor the charts again', () => {
+test('switching the list draws neither the facts, the charts nor the podium\'s metal again', () => {
   render(<StatsScreen />);
   expect(screen.getByTestId('fact-pager-decks')).toBeTruthy();
   expect(screen.getByTestId('race-chart')).toBeTruthy();
@@ -51,5 +51,6 @@ test('switching the list draws neither the facts nor the charts again', () => {
   if (process.env.SHOW) process.stdout.write(`facts worked out ${mockFacts.mock.calls.length}, ${did.total} drawn: ${JSON.stringify(did.by)}\n`);
   if (process.env.SHOW) return;
   expect(mockFacts).not.toHaveBeenCalled();
-  for (const part of ['FactCard', 'FactPager', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
+  // (The podium's metal follows the place, not who stands there.)
+  for (const part of ['Crown', 'Coin', 'Cap', 'FactCard', 'FactPager', 'RaceChart', 'RaceBar', 'VsExpectedChart', 'VsColumn']) expect([part, did.of(part)]).toEqual([part, 0]);
 });
