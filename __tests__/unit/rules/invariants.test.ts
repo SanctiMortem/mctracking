@@ -61,6 +61,14 @@ it('zones: a card in two zones is seen (400.1)', () => {
   expect(says(s, 'one zone each', falsified(x, (_, t) => { t.players[0].zones.graveyard.push(bear); })).length).toBeGreaterThan(0);
 });
 
+it('zones: a permanent somebody takes that stays with the player it was taken from is seen (110.2)', () => {
+  const { s, steps, found } = watched(() => { const g = new Stage('taken', [{}, { battlefield: ['Lab Bear'] }]); g.act({ kind: 'by_hand', seat: 0, edit: { what: 'control', iid: g.find('Lab Bear', 1), to: 0, until: 'end_of_turn' } } as RulesAction); return g; });
+  expect(found.filter((v) => v.check === 'one zone each')).toEqual([]);
+  const x = steps.find((y) => y.action.kind === 'by_hand')!, bear = x.before.players[1].zones.battlefield[0];
+  expect(x.after.players.map((p) => p.zones.battlefield)).toEqual([[bear], []]);
+  expect(says(s, 'one zone each', falsified(x, (_r, t) => { t.players[0].zones.battlefield = []; t.players[1].zones.battlefield = [bear]; }))).toEqual(['on another player\'s battlefield']);
+});
+
 it('state-based actions: a creature with lethal damage still there is seen (704.5g)', () => {
   const { s, steps } = fight(), x = steps.find((y) => (y.after.rules as unknown as RulesSnapshot).stack.priority !== null && y.action.kind !== 'start' && !(y.after.rules as unknown as RulesSnapshot).pending)!, bear = s.find('Lab Bear', 0, 'battlefield');
   expect(says(s, 'state-based actions done', falsified(x, (r) => { r.overlay.damage[bear] = 2; })).length).toBeGreaterThan(0);

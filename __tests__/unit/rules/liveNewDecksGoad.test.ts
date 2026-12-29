@@ -192,4 +192,13 @@ describe('"each player may put two +1/+1 counters on a creature they control; go
     expect(goadedBy(g, wolf)).toEqual([]);
     void names;
   });
+
+  it('a player with no creature is not asked: it can\'t be done (608.2d)', () => {
+    const g = table([['Ant'], [], ['Wolf']]).put(0, 'Ant').put(2, 'Wolf');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+    const asked: string[] = [];
+    until(g, (x) => x.t.activeSeat === 1, (q) => { asked.push(`${q.seat}:${q.kind}`); return q.kind === 'may' ? false : []; });
+    expect(asked.filter((a) => a.endsWith(':may'))).toEqual(['0:may', '2:may']);
+  });
 });

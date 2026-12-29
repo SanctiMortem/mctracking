@@ -3562,7 +3562,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const spec = { ...x.what, zone: 'battlefield' as const };
       return !table.players.some((p) => p.zones.battlefield.some((c) => zoneNow(c) === 'battlefield' && fits(c, spec, chooser) !== false));
     }
-    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move' && x.kind !== 'turn_face_up') return false;
+    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move' && x.kind !== 'turn_face_up' && !(x.kind === 'choose' && x.choice === 'object')) return false;
     const spec = x.what as ObjectSpec | undefined;
     // (A move that doesn't say from where takes the card from wherever it is.)
     // ("One of them": of what the instruction before moved, those that fit.)
@@ -3586,7 +3586,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       try { const it = objects(x.kind === 'return_from_graveyard' || x.kind === 'move' ? { ...spec, zone } : spec, -1, chooser); return !!it && !it.some(able); } finally { effectKind = outer; }
     }
     if (spec.quantifier !== 'a' && spec.quantifier !== 'chosen' && spec.quantifier !== 'another') return false;
-    const n = typeof spec.count === 'number' ? spec.count : 1;
+    // ("You may choose a creature you control, then …" with none: nothing it says can be done. Of several, one is enough to ask.)
+    const n = typeof spec.count === 'number' && x.kind !== 'choose' ? spec.count : 1;
     const there = zone === 'battlefield' ? table.players.flatMap((p) => p.zones.battlefield).filter((c) => zoneNow(c) === 'battlefield') : table.players.flatMap((p) => cardsIn(p.seat, zone));
     return there.filter((c) => !((spec.quantifier === 'another' || spec.notThis) && c === item.source.iid) && fits(c, { ...spec, quantifier: 'a', zone }, chooser) !== false && able(c)).length < n;
   };

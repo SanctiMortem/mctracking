@@ -493,7 +493,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       break;
 
     case 'untap_all':
-      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      // 502.3: the permanents the seat CONTROLS (by the card, not by the list: a table saved before 2026-12-29 kept a card somebody took in its owner's).
       for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
         if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }
@@ -567,8 +567,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
         if (event.out) {
           if (!owner.zones.phased) owner.zones.phased = [];
           d.zone(owner.seat, 'phased' as ZoneId).push(iid);
-        // (Back on its owner's battlefield list, where a permanent sits whoever controls it: a control effect may have ended meanwhile, 702.26f.)
-        } else d.zone(state.cards[iid].owner, 'battlefield').push(iid);
+        // (With its controller. A control effect that ended meanwhile, 702.26f, moves it on when the engine next looks.)
+        } else d.zone(owner.seat, 'battlefield').push(iid);
         if (isPrepared(state.cards[iid])) keepPreparedCopy(d, iid);
       }
       break;
@@ -711,7 +711,16 @@ export function apply(state: TableState, event: TableEvent): TableState {
         void _r;
         if (Object.keys(chosen).length) d.card(event.iid).chosen = chosen; else delete d.card(event.iid).chosen;
       }
-      d.card(event.iid).controller = event.controller;
+      const card = d.card(event.iid);
+      card.controller = event.controller;
+      // 110.2: it lies on the battlefield of whoever controls it now, in a free place there (one that is attached is drawn on
+      // its host wherever that lies, and keeps its place). The same object: nothing about it resets.
+      const loc = requireLocation(d.next, event.iid);
+      if (loc.seat !== event.controller) {
+        d.zone(loc.seat, 'battlefield').splice(loc.index, 1);
+        if (!card.attachedTo) card.pos = autoPlace(d.next, event.controller, card.defId, { faceDown: card.faceDown, faceIndex: card.faceIndex, token: card.isToken, ...(card.copyOf ? { copyOf: card.copyOf } : {}) });
+        d.zone(event.controller, 'battlefield').push(event.iid);
+      }
       break;
     }
 
@@ -891,7 +900,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       s.activeSeat = event.seat;
       // Untapped and drew: with the engine on, that lands in the first main phase.
       if (s.step !== undefined) s.step = 'main1';
-      // 502.3: the permanents the seat CONTROLS (a card someone else took stays in its owner's list).
+      // 502.3: the permanents the seat CONTROLS (by the card, not by the list: a table saved before 2026-12-29 kept a card somebody took in its owner's).
       for (const iid of state.players.flatMap((p) => p.zones.battlefield)) {
         if (state.cards[iid].controller === event.seat && state.cards[iid].tapped) d.card(iid).tapped = false;
       }

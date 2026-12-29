@@ -251,7 +251,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
     }
   }
   // Hideaway (702.75a): the card hidden under it, one tap away for whoever controls the permanent now
-  // (a stolen one too: it may sit on its owner's side of the table).
+  // (a stolen one too).
   const under = loc.zone === 'battlefield' && onPeek ? lookUnder(state, iid, mySeat) : null;
   if (under) actions.splice(actions[0]?.primary && actions[0].icon === 'play' ? 1 : 0, 0, { label: tw('linked.look'), icon: 'eye', hint: tw('linked.onlyYou'), run: () => onPeek!(under) });
 
