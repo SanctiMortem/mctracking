@@ -60,12 +60,14 @@ it('a picture the phone has kept never shows the words: not the first time, nor 
   expect(words()).toBeNull();
 });
 
-it('a picture that failed is asked for again, past what was kept of it, until it comes; the other size only every second time', () => {
+it('a picture that failed is asked for again, past what was kept of it, until it comes; the heavier size only every fourth time', () => {
   const s = render(<BoardCard def={walker} card={card} width={150} />);
   expect(pictures(s)).toEqual([small]);
   fails(s); wait(1500);
   expect(pictures(s)).toEqual([{ ...small, cache: 'reload' }]);
   fails(s); wait(5000);
+  expect(pictures(s)).toEqual([{ ...small, cache: 'reload' }]);
+  fails(s); wait(15_000); fails(s); wait(45_000);
   expect(pictures(s)).toEqual([{ ...normal, cache: 'reload' }]);
   loads(s);
   const asked = s.UNSAFE_getAllByType(Image)[0].props.source;
@@ -73,6 +75,13 @@ it('a picture that failed is asked for again, past what was kept of it, until it
   // (The very same source: another object that says something else would ask for it again.)
   expect(s.UNSAFE_getAllByType(Image)[0].props.source).toBe(asked);
   expect(s.queryByText('Walker')).toBeNull();
+});
+
+it('one the host does not have is asked for in the other size at the second try', () => {
+  const s = render(<BoardCard def={walker} card={card} width={150} />);
+  const lacks = () => fireEvent(s.UNSAFE_getAllByType(Image)[0], 'error', { nativeEvent: { responseCode: 404 } });
+  lacks(); wait(1500); lacks(); wait(5000);
+  expect(pictures(s)).toEqual([{ ...normal, cache: 'reload' }]);
 });
 
 it('one that had come before and fails now is asked for as ever, never past the cache', () => {

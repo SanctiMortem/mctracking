@@ -18,24 +18,27 @@ const URL = (size: string, k: number) => `https://cards.scryfall.io/${size}/fron
 const def = (k: number): CardDef => ({ id: `d${k}`, name: `Card ${k}`, typeLine: 'Creature', oracleText: '', imageNormal: URL('normal', k), imageSmall: URL('small', k), faces: null, colors: [], manaCost: '{2}{G}' });
 /** A download that hangs can't be called off: the system ends it after this. */
 const SYSTEM_LIMIT_MS = 60_000;
-/** What a request meets: a picture, no network, nothing at all, or a refusal. */
-type Net = 'ok' | 'offline' | 'silent' | 429 | 404;
+/** What a request meets (thin: only the small size gets through): a picture, no network, nothing at all, or a refusal. */
+type Net = 'ok' | 'offline' | 'silent' | 'thin' | 429 | 404;
 
 /** Cards on a phone whose two ways to the pictures do as told, a second at a time. */
-function phone(n: number, start: { system: Net; other: Net | 'none' }) {
+function phone(n: number, start: { system: Net; other: Net | 'none' }, sharp = false) {
   const net = { ...start };
   const asked = { system: 0, other: 0 };
   /** Downloads that hang, now and at most. */
   let open = 0, most = 0;
+  /** What was downloaded the other way. */
+  const sizes: string[] = [];
   if (start.other === 'none') setOtherWay(null);
   else setOtherWay(async (uri) => {
-    asked.other++; open++; most = Math.max(most, open);
-    if (net.other === 'silent') return new Promise<string>(() => { setTimeout(() => { open--; }, SYSTEM_LIMIT_MS); });
+    asked.other++; open++; sizes.push(uri.split('/')[3]); most = Math.max(most, open);
+    const does = net.other === 'thin' ? (uri.includes('/small/') ? 'ok' : 'silent') : net.other;
+    if (does === 'silent') return new Promise<string>(() => { setTimeout(() => { open--; }, SYSTEM_LIMIT_MS); });
     open--;
-    if (net.other === 'ok') return `file:///cache/${fileName(uri)}`;
+    if (does === 'ok') return `file:///cache/${fileName(uri)}`;
     throw new Error(net.other === 'offline' ? 'The Internet connection appears to be offline.' : `response has status ${net.other}`);
   });
-  const all = (count: number) => <View>{Array.from({ length: count }, (_, k) => <BoardCard key={k} def={def(k)} width={80} />)}</View>;
+  const all = (count: number) => <View>{Array.from({ length: count }, (_, k) => <BoardCard key={k} def={def(k)} width={80} sharp={sharp} />)}</View>;
   const s = render(all(n));
   const answered = new WeakSet<object>(), seen = new WeakSet<object>();
   /** What the system has kept comes whatever the network does. */
@@ -54,7 +57,7 @@ function phone(n: number, start: { system: Net; other: Net | 'none' }) {
     await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
   };
   return {
-    s, net, asked, second, most: () => most,
+    s, net, asked, sizes, second, most: () => most,
     run: async (secs: number) => { for (let k = 0; k < secs; k++) await second(); },
     show: (count: number) => s.rerender(all(count)),
     missing: () => s.queryAllByText(/^Card \d+$/).length,
@@ -107,6 +110,24 @@ it.each([10, 60, 180, 600])('no network for %i s: they all come within 32 s of i
   expect(p.asked.system + p.asked.other - first).toBeLessThanOrEqual(8 + secs / 25);
   p.net.system = p.net.other = 'ok';
   expect(await p.whole()).toBeLessThanOrEqual(32);
+});
+
+it('a network that hardly works: the small size is what is asked for again, and it stands while the normal one is waited for', async () => {
+  const p = phone(12, { system: 'silent', other: 'thin' }, true);
+  await p.run(1);
+  expect(await p.whole()).toBeLessThanOrEqual(SILENT_MS / 1000 + 6);
+  expect(p.sizes[0]).toBe('small');
+  expect(p.sizes.filter((x) => x === 'small')).toHaveLength(12);
+  // Opened large later: never white, the small one is there from the first.
+  p.s.unmount();
+  const again = render(<BoardCard def={def(3)} width={300} large full />);
+  act(() => { jest.advanceTimersByTime(100); });
+  await act(async () => {});
+  expect(again.UNSAFE_getAllByType(Image).map((i) => (i.props.source as { uri: string }).uri)).toContain(`file:///cache/${fileName(URL('small', 3))}`);
+  // The network is well again: the sharp ones come over them.
+  p.net.other = 'ok';
+  await act(async () => { await jest.advanceTimersByTimeAsync(90_000); });
+  expect(p.sizes).toContain('large');
 });
 
 it('the app opened again: they are asked for at once', async () => {

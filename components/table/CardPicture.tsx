@@ -48,28 +48,36 @@ function Pictures({ small, normal, sharp, full, style, words }: Props) {
   const wide = useRef(false);
   if (sharp || !small) wide.current = true;
   // One size is enough: the normal one when it is needed, unless only the small one is here to show meanwhile.
-  const [first] = useState(() => (normal && (!small || (sharp && (hasCome(normal) || !hasCome(small)))) ? normal : small));
+  const [first] = useState(() => (normal && (!small || (sharp && (isHere(normal) || !isHere(small)))) ? normal : small));
+  /** The normal one didn't come and the small one did: it is shown, and the normal one asked for over it. */
+  const [fell, setFell] = useState(false);
   if (!first) return words();
   const large = full ? largeOf(normal) : null;
   return (
     <>
-      <Picture uri={first} other={first === normal ? small : normal} style={style} words={words} />
+      <Picture uri={first} other={first === normal ? small : normal} style={style} words={words} onOther={first === normal ? () => setFell(true) : undefined} />
       {large ? <Picture uri={large} other={first === normal ? null : normal} style={style} />
-        : wide.current && normal && first !== normal ? <Picture uri={normal} other={null} style={style} /> : null}
+        : wide.current && normal && (fell || first !== normal) ? <Picture uri={normal} other={null} style={style} /> : null}
     </>
   );
 }
 
+/** Here already, by either way. */
+const isHere = (uri: string | null | undefined) => hasCome(uri) || (!!uri && hasFile(uri));
+
 /**
- * What a try asks for. The first: the picture. After a failure: the same one past what was kept of it, and the other
- * size every second time, or at once when that one is here. One that came before is still kept: asked for as ever.
+ * What a try asks for. The first: the picture. After a failure: the small size, a fifth of the normal one, for as long
+ * as it is the network that fails (the normal one every fourth time, should the small one be spoilt); where the host lacks
+ * one, the two in turns; at once the one that is here. Past what was
+ * kept of it, unless it came before.
  */
-function ask(uri: string, other: string | null, tries: number, lostOn: Way | undefined) {
-  const from = tries && other && !hasCome(uri) && (hasCome(other) || tries % 2 === 0) ? other : uri;
+function ask(uri: string, other: string | null, tries: number, lostOn: Way | undefined, lacks: boolean) {
+  const light = other?.includes('/small/') ? other : uri;
+  const from = !tries || !other || isHere(uri) ? uri : isHere(other) ? other : lacks ? (tries % 2 ? uri : other) : tries % 4 ? light : light === uri ? other : uri;
   return { from, way: hasFile(from) ? 'other' as const : tries || !hasCome(from) ? wayOf(lostOn) : 'system' as const, source: tries && !hasCome(from) ? { ...imageSource(from), cache: 'reload' as const } : imageSource(from) };
 }
 
-function Picture({ uri, other, style, words }: { uri: string; other: string | null; style: StyleProp<ImageStyle>; words?: () => ReactNode }) {
+function Picture({ uri, other, style, words, onOther }: { uri: string; other: string | null; style: StyleProp<ImageStyle>; words?: () => ReactNode; onOther?: () => void }) {
   const [tries, setTries] = useState(0);
   const [now, setNow] = useState<'coming' | 'there' | 'failed'>('coming');
   /** The words are up (until the picture has faded in over them). */
@@ -83,8 +91,8 @@ function Picture({ uri, other, style, words }: { uri: string; other: string | nu
   /** Fetched the other way: where it lies. */
   const [file, setFile] = useState<{ uri: string } | null>(null);
   // Decided once a try: a picture that comes meanwhile must not change what this one is asking for.
-  const { from, way, source } = useMemo(() => ask(uri, other, tries, tile.lostOn), [uri, other, tries, tile]);
-  const lose = (why: 'failed' | 'silent', code?: number) => { lost.current = { why, code }; tile.lostOn = way; setFile(null); setNow('failed'); };
+  const { from, way, source } = useMemo(() => ask(uri, other, tries, tile.lostOn, tile.lacks ?? false), [uri, other, tries, tile]);
+  const lose = (why: 'failed' | 'silent', code?: number) => { lost.current = { why, code }; tile.lostOn = way; tile.lacks ||= code === 404 || code === 403 || code === 410; setFile(null); setNow('failed'); };
 
   useEffect(() => {
     if (now !== 'coming') return;
@@ -145,7 +153,7 @@ function Picture({ uri, other, style, words }: { uri: string; other: string | nu
           resizeMode="cover"
           fadeDuration={0}
           onProgress={() => { mine.current = Date.now(); heard(); }}
-          onLoad={() => { tile.bad = tile.woken = 0; came(from, way); setNow('there'); }}
+          onLoad={() => { tile.bad = tile.woken = 0; came(from, way); setNow('there'); if (from !== uri) onOther?.(); }}
           onError={(e) => { if (way === 'other') forgetFile(from); lose('failed', (e.nativeEvent as { responseCode?: number })?.responseCode); }}
         />}
       </Animated.View>

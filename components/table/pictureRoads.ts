@@ -64,7 +64,7 @@ export function roadCame(way: Way) {
 // ─── Asking again ─────────────────────────────────────────────────────────────
 
 /** What a card's picture keeps between its tries. */
-export interface Tile { bad: number; woken: number; lostOn?: Way }
+export interface Tile { bad: number; woken: number; lostOn?: Way; /** The host answered that it has no such picture. */ lacks?: boolean }
 interface Waiter { tile: Tile; go: () => void; due: number; sinceCame: boolean }
 const waiting = new Set<Waiter>();
 let probes = 0;
@@ -171,30 +171,33 @@ function byFile(): OtherWay | null {
 /** Files that came while the app runs, and those on their way. */
 const files = new Map<string, string>();
 const coming = new Map<string, Promise<string>>();
-const line: (() => void)[] = [];
-let running = 0;
+/** Small ones and heavier ones, half the places each: a sharper picture never keeps a card white that has none. */
+const lane = () => ({ line: [] as (() => void)[], running: 0 });
+let light = lane(), heavy = lane();
 
 /** The address of its file. Fails with "silent" or what the download said. */
 export function theOtherWay(uri: string): Promise<string> {
   const here = files.get(uri), soon = coming.get(uri);
   if (here) return Promise.resolve(here);
   if (soon) return soon;
+  const at = uri.includes('/small/') ? light : heavy;
   const p = (async () => {
-    if (running >= AT_ONCE) await new Promise<void>((go) => { line.push(go); });
-    running++;
+    // (Who is called from the line takes the place of the one that left.)
+    if (at.running >= AT_ONCE / 2) await new Promise<void>((go) => { at.line.push(go); });
+    else at.running++;
     let limit: ReturnType<typeof setTimeout> | undefined;
     try {
       const file = await Promise.race([
-        other()!(uri),
+        // (One that comes too late is here for the next try.)
+        other()!(uri).then((f) => { files.set(uri, f); return f; }),
         new Promise<string>((_, no) => { limit = setTimeout(() => no(new Error('silent')), OTHER_LIMIT_MS); }),
       ]);
-      files.set(uri, file);
       return file;
     } finally {
       clearTimeout(limit);
-      running--;
       coming.delete(uri);
-      line.shift()?.();
+      const next = at.line.shift();
+      if (next) next(); else at.running--;
     }
   })();
   coming.set(uri, p);
@@ -210,6 +213,6 @@ export function forgetRoads() {
   timer = undefined;
   listening?.remove();
   listening = undefined;
-  waiting.clear(); files.clear(); coming.clear(); line.length = 0;
-  count = none(); lostSince.clear(); refused = false; otherUntil = 0; probes = 0; probeAt = 0; running = 0; chosen = undefined;
+  waiting.clear(); files.clear(); coming.clear(); light = lane(); heavy = lane();
+  count = none(); lostSince.clear(); refused = false; otherUntil = 0; probes = 0; probeAt = 0; chosen = undefined;
 }
