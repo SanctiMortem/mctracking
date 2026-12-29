@@ -27,8 +27,9 @@ jest.setTimeout(180_000);
 const CARDS: Record<string, Spec> = { Soldier: ['Creature — Soldier', '{W}', ['1', '1'], ''] };
 
 /** The buttons that say "Attack with n" once one of a pile of four has been sent at Ana. */
-async function sendButtons(width: number, height: number) {
+async function sendButtons(width: number, height: number, lane = true) {
   const dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+  const names = () => screen.getAllByRole('button').filter((b) => /^Attack with \d$/.test(textOf(b))).map((b) => String(b.props.testID ?? 'the main button'));
   try {
     const t = new JudgeTable(CARDS, [0, 1, 2].map((seat) => ({ battlefield: [...(seat ? [] : Array(4).fill('Soldier')), 'Forest'], hand: ['Forest'] })));
     // (Four tokens that have been there since before this turn.)
@@ -36,15 +37,16 @@ async function sendButtons(width: number, height: number) {
     t.engine.state = { ...t.t, cards: { ...t.t.cards, ...Object.fromEntries(four.map((i) => [i, { ...t.t.cards[i], isToken: true }])) } };
     expect(groupOf(t.t, four[0])).toHaveLength(4);
     const p = suspectPhone(t);
-    await p.settle(width > height ? width - 204 : width, height - 170);
+    await p.settle(width > height ? width - 204 : width, height - (lane ? 170 : 30));
     p.askAttackers();
-    expect(screen.getByTestId('combat-lane')).toBeTruthy();
+    expect(!!screen.queryByTestId('combat-lane')).toBe(lane);
     fireEvent.press(screen.getByTestId(`card-${four[0]}`));
+    if (!lane) return names();
     fireEvent.press(screen.getByTestId('lane-place-p1'));
     expect(screen.getByTestId('pile-bar')).toBeTruthy();
     fireEvent.press(screen.getByTestId('pile-more'));
     expect(screen.getByTestId('pile-count')).toHaveTextContent(/2 of 4/);
-    return screen.getAllByRole('button').filter((b) => /^Attack with 2$/.test(textOf(b))).map((b) => String(b.props.testID ?? 'the main button'));
+    return names();
   } finally { dims.mockRestore(); }
 }
 const textOf = (n: unknown): string => (typeof n === 'string' ? n : ((n as { children?: unknown[] }).children ?? []).map(textOf).join(''));
@@ -57,4 +59,9 @@ it('a tablet in portrait: one button sends the attack', async () => {
 // column keeps the main one.
 it('a tablet in landscape: one button sends the attack', async () => {
   expect(await sendButtons(1180, 820)).toHaveLength(1);
+});
+
+// (There the two boards lie side by side and the lane never opens, so its pile bar is never drawn.)
+it('a phone held sideways: one button sends the attack', async () => {
+  expect(await sendButtons(844, 390, false)).toHaveLength(1);
 });

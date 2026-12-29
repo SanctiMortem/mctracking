@@ -176,7 +176,7 @@ export function LaneStrip({ onHeight, children }: { onHeight: (height: number) =
  * How many of a pile go, in place of the whole bar while the pile is the last thing touched (the board's scene 2): full
  * size buttons, the count between them; a tap on the count puts the bar back.
  */
-export const PileBar = memo(function PileBar({ pick, state, sends = true }: { pick: CombatPick; state: TableState; /** Its own "Attack with n"; not where the right column has that button beside it (a tablet sideways). */ sends?: boolean }) {
+export const PileBar = memo(function PileBar({ pick, state, sends = true }: { pick: CombatPick; state: TableState; /** Its own "Attack with n"; not where the right column has that button beside it (sideways). */ sends?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { there, ask } = pick;
   if (!there || !ask) return null;
