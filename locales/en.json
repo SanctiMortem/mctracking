@@ -2449,7 +2449,6 @@
       "selfSure": "Say you already paid {{cost}} yourself?",
       "selfYes": "Yes, I paid it",
       "back": "Back",
-      "life": "{{n}} life",
       "toDo": "Pay {{cost}} to {{words}}?"
     },
     "pick": {
@@ -3381,7 +3380,6 @@
       "trigger": "Trigger",
       "ability": "Ability",
       "showCard": "{{what}}: show the card",
-      "show": "Show the card",
       "card": "Card",
       "goldfish": "the goldfish",
       "kind": {
@@ -3687,7 +3685,6 @@
       },
       "when": "when",
       "whenever": "whenever",
-      "one": "one",
       "ev": {
         "damageIt": "{{when}} it deals combat damage to a player",
         "damage": "{{when}} {{what}} deals combat damage to a player",

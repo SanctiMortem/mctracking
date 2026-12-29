@@ -2449,7 +2449,6 @@
       "selfSure": "¿Decir que ya pagaste {{cost}} por tu cuenta?",
       "selfYes": "Sí, lo pagué",
       "back": "Volver",
-      "life": "{{n}} vidas",
       "toDo": "¿Pagar {{cost}} para {{words}}?"
     },
     "pick": {
@@ -3381,7 +3380,6 @@
       "trigger": "Disparo",
       "ability": "Habilidad",
       "showCard": "{{what}}: mostrar la carta",
-      "show": "Mostrar la carta",
       "card": "Carta",
       "goldfish": "el goldfish",
       "kind": {
@@ -3687,7 +3685,6 @@
       },
       "when": "cuando",
       "whenever": "cada vez que",
-      "one": "una",
       "ev": {
         "damageIt": "{{when}} haga daño de combate a un jugador",
         "damage": "{{when}} {{what}} haga daño de combate a un jugador",
