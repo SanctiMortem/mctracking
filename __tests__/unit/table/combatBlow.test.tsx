@@ -7,8 +7,10 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { blowTimes, useStill, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
-import { blowOf } from '@/components/table/combatBlow';
+import { type BlowNow, blowTimes, useStill, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
+import { beatAt, blowOf } from '@/components/table/combatBlow';
+import { nextStepSub } from '@/components/table/steps';
+import { snapshotOf } from '@/rules/engine/live';
 import { COMBAT_TIMES as T } from '@/components/table/combatTimes';
 import { blowWords } from '@/components/table/laneWords';
 import type { StageModel } from '@/components/table/stageModel';
@@ -38,6 +40,25 @@ function fight(mine: string[], theirs: string[], blocks: Record<string, string>)
   }
   return { before, now: g.t, g };
 }
+/** The same, and the table as it was drawn before and after each time damage was dealt. */
+function play(g: LiveTable, mine: string[], blocks: Record<string, string>) {
+  g.act({ kind: 'start' }).act({ kind: 'hold', seat: 0, mode: 'all' });
+  const steps: TableState[] = [], dealt = () => (g.snap.overlay.combat ?? g.snap.overlay.lastCombat)?.dealt?.length ?? 0;
+  let attacked = false;
+  for (let i = 0; i < 80 && steps.length < 3; i++) {
+    const was = g.t, n = dealt(), q = g.snap.pending as { seat: number; kind: string; text: string } | null | undefined, one = (x: string, seat: number) => g.field(x, seat)[0];
+    if (g.t.activeSeat === 0 && q?.kind === 'combat') {
+      const blocker = Object.keys(blocks).find((b) => q.text.includes(b));
+      if (q.seat === 0 && !attacked) { attacked = true; g.act({ kind: 'answer', seat: 0, answer: mine.map((x) => one(x, 0)) }); }
+      else if (q.seat === 1 && blocker && /which/.test(q.text) && !/creatures/.test(q.text)) g.act({ kind: 'answer', seat: 1, answer: mine.indexOf(blocks[blocker]) });
+      else g.act(q.seat === 0 ? { kind: 'answer', seat: 0, answer: [] } : { kind: 'answer', seat: 1, answer: Object.keys(blocks).map((b) => one(b, 1)) });
+    } else if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] });
+    else if (g.snap.stack.priority !== null && g.snap.stack.priority !== undefined) g.act({ kind: 'pass', seat: g.snap.stack.priority });
+    else g.act({ kind: 'advance', seat: g.t.activeSeat });
+    if (dealt() > n && attacked) { if (!steps.length) steps.push(was); steps.push(g.t); }
+  }
+  return { steps };
+}
 const named = (s: TableState, iid: string) => (iid.startsWith('p') && !s.cards[iid] ? iid : s.defs[s.cards[iid].defId].name);
 
 it('one line per fight and one per player hit; the dead and the lives', () => {
@@ -65,6 +86,38 @@ it('first strike is a beat of its own: who falls in it falls first', () => {
   expect(b.beats[1].strokes.map((s) => [named(before, s.from), s.to])).toEqual([['Elm', 'p1']]);
   expect(b.beats[0].lives[1]).toBe(before.players[1].life);
   expect(blowWords(b, 0, false)).toEqual({ title: 'First strike', does: 'Knight strikes Oak' });
+});
+
+it('the damage after first strike, when the table stopped in between: who fell in the first is not there again, and Next step says what comes', () => {
+  const g = new LiveTable(CARDS, [['Knight', 'Elm'], ['Oak', 'Ash']]).put(0, 'Knight', 'Elm').put(1, 'Oak', 'Ash');
+  const { steps } = play(g, ['Knight', 'Elm'], { Oak: 'Knight', Ash: 'Elm' });
+  const [a, b, c] = steps, first = blowOf(a, b)!, second = blowOf(b, c)!;
+  expect([first.beats.length, second.beats.length]).toEqual([1, 1]);
+  expect([...first.beats[0].dead].map((x) => named(a, x))).toEqual(['Oak']);
+  const blocked = (x: typeof first) => x.combat.attackers.map((f) => [named(a, f.iid), f.blockedBy.map((y) => named(a, y))]);
+  expect(blocked(first)).toEqual([['Knight', ['Oak']], ['Elm', ['Ash']]]);
+  expect(blocked(second)).toEqual([['Knight', []], ['Elm', ['Ash']]]);
+  expect([...second.beats[0].dead].map((x) => named(a, x)).sort()).toEqual(['Ash', 'Elm']);
+  // Landing while the first is still held, on the table drawn then: the dead lie there, and stay down all the while.
+  expect(blocked(blowOf(b, c, a)!)).toEqual([['Knight', ['Oak']], ['Elm', ['Ash']]]);
+  const sub = (t: TableState) => nextStepSub(t.step, { table: t, overlay: snapshotOf(t)!.overlay });
+  expect([sub(b), b.step]).toEqual(['to combat damage', 'combat_damage']);
+  let seen: BlowNow | null = null;
+  function Phone({ state }: { state: TableState }) {
+    useBlow(state, true, () => ({ cards: new Map() }) as unknown as StageModel);
+    return <Now />;
+  }
+  const Now = () => { seen = useBlowNow(); return null; };
+  jest.useFakeTimers();
+  const s = render(<Phone state={a} />);
+  s.rerender(<Phone state={b} />);
+  act(() => { jest.advanceTimersByTime(T.blowIn + T.blow + 50); });
+  s.rerender(<Phone state={c} />);
+  const at = seen as unknown as BlowNow;
+  expect(at.landed).toBe(-1);
+  expect([...beatAt(at.blow, at.landed)!.dead].map((x) => named(a, x))).toEqual(['Oak']);
+  s.unmount();
+  jest.useRealTimers();
 });
 
 it('the approved times: the pause, the beat, the hold', () => {

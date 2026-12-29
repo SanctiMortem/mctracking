@@ -799,11 +799,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   } : null), [carrying, notNow]);
   const onDragBegin = useCallback(() => { setWhole(false); }, []);
   const onTableTouch = useCallback(() => stageRef.current?.finish(), []);
-  const laneCanOpen = laneOn.current && tableH > 0;
+  // (In the middle of a combat it is there from the first drawing, on the height the table will most likely have: the
+  // boards as they lie without it are never seen.)
+  const laneCanOpen = laneOn.current && (tableH > 0 || !!stage);
   const lane = useMemo(() => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !whole, line: laneLine, above: stage && whole ? laneFar(handW, boardsH, laneLine, stage.input.two) : undefined,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
-  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={whole && !!stage} dividing={dividing} onPart={onLanePart} needs={needs} />,
+  } : null), [laneCanOpen, stage, whole, laneLine, lineAt, handW, boardsH, tableH > 0, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
@@ -826,8 +828,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The event line comes up over the foot of the table: the hand, the round buttons and a card's details go up with it.
   const [lineH, setLineH] = useState(0);
   const lift = useLift(lineH);
-  // The combat's rows: open by themselves only where there is room for them; the line opens them anywhere.
-  const [combatOpen, setCombatOpen] = useState(Math.min(winW, winH) >= 600);
+  // The combat's rows: open by themselves only where there is room for them, and never after the lane, which has shown it
+  // all (they would come up over the boards as it closes); the line opens them anywhere. (null: not said yet.)
+  const [combatSaid, setCombatOpen] = useState<boolean | null>(null);
+  const combatOpen = combatSaid ?? (!laneCan && isTablet(winW, winH));
+  if (combatSaid && laneUp) setCombatOpen(null);
   // An earlier turn's combat stays closed until it is opened, and only during that turn.
   const [combatReread, setCombatReread] = useState('');
   const turnKey = `${state.turn}|${state.activeSeat}`;
