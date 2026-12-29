@@ -151,7 +151,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null, /*
     lastSent.current = pairs;
     setPlan(p);
     put({ sent: true });
-    if (!rulesRef.current?.act({ kind: 'answer', seat: SEAT, answer: a.kind === 'block' ? declared(stateRef.current, pairs) : [...pairs.keys()] })) { setPlan(null); put({ sent: false }); }
+    if (!rulesRef.current?.act({ kind: 'answer', seat: SEAT, answer: declared(stateRef.current, pairs, a) })) { setPlan(null); put({ sent: false }); }
   }, [put]);
   const sent = !!now?.sent;
   useEffect(() => {
