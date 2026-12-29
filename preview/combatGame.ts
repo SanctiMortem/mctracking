@@ -253,6 +253,7 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
   },
   /** nb: his main phase, his creatures hurt, shrunk, grown; nt: Beto's; na: he chooses attackers with them. nw, nf: four of his are hurt and live, one dies; nf: a first striker hurts the big one first. */
+  np: () => { const g = new CombatGame(0, false, 'numbers'); for (let k = 0; k < 2; k++) g.casts(0, 'Shock', ['Mountain'], [0, 'Boggart Brute']); return g; },
   nb: () => marked(0), nt: () => marked(2),
   na: () => { const g = marked(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   nw: () => five('Goblin', 1), nf: () => five('Youthful Knight'), nfe: () => five('Youthful Knight', 0, true),

@@ -684,7 +684,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await burst('blow', () => button('Next step'));
     }
   }
-  if (['board', 'lane4', 'tiles', 'list', 'blow', 'blowfs', 'blowtwo'].some((x) => want('num-' + x))) await numbers({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn, fs, path, out });
+  if (['board', 'lane4', 'tiles', 'list', 'blow', 'blowfs', 'blowtwo', 'past'].some((x) => want('num-' + x))) await numbers({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn, fs, path, out });
   if (['creature', 'mine', 'dies', 'bounce', 'hurt', 'face', 'other', 'fight', 'draw', 'recap', 'away', 'lane', 'blow', 'watch'].some((x) => want('hl-' + x))) await highlights({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn });
   if (want('show') || (want('marks') && height > 500)) await show({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
