@@ -110,7 +110,7 @@ it('Answer pressed twice while the sheet should be up (so it is not on screen): 
   fireEvent.press(screen.getByTestId(`plain-card-${bear}`));
   expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [bear] });
   for (const l of ['None', 'Choose for me', "You may choose none. It can't be taken back."]) expect(screen.getByText(l)).toBeTruthy();
-  expect(screen.queryByText("I'll do it by hand")).toBeNull(); // a trigger's target can't be cancelled (603.3d)
+  expect(screen.queryByText("Pause the rules, I'll do it by hand")).toBeNull(); // a trigger's target can't be cancelled (603.3d)
   jest.useRealTimers();
 });
 
