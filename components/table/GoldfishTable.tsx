@@ -1565,7 +1565,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('lib.notNow')} onPress={close} />
       </Sheet>
 
-      <Sheet visible={sheet.kind === 'menu'} title={tw('menu.title')} onClose={close}>
+      <Sheet tall visible={sheet.kind === 'menu'} title={tw('menu.title')} onClose={close}>
         {rules ? (
           <>
             {tiny ? <SheetAction label={tw('card.mana')} hint={tw('menu.manaHint')} disabled={mulligan} onPress={() => { close(); rules.openManaSheet(true); }} /> : null}

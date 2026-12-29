@@ -3,7 +3,7 @@
  * prompts. No blur; a dark scrim and a panel.
  */
 import { memo, type ReactNode, useMemo } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
@@ -91,23 +91,29 @@ interface SheetProps {
   children: ReactNode;
   /** Let the content scroll (long lists). */
   scroll?: boolean;
+  /** On a short screen it may rise to just under the status bar (a menu that must not scroll). */
+  tall?: boolean;
   /** Wider panel on tablets. */
   maxWidth?: number;
 }
+
+/** An iPhone SE is 667 pt tall; from about 720 up the usual 88% is enough. */
+const SHORT_SCREEN = 720;
 
 /** Closed before and closed now: nothing of it is on the screen, whatever else changed. (The change to closed itself is drawn: it starts the fade.) */
 export const bothClosed = (a: { visible: boolean }, b: { visible: boolean }) => !a.visible && !b.visible;
 
 /** The table keeps some twenty sheets ready and shows one at most: a closed one costs nothing as the game goes on. */
-export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, children, scroll = true, maxWidth = 640 }: SheetProps) {
+export const Sheet = memo(function Sheet({ visible, title, subtitle, onClose, children, scroll = true, tall, maxWidth = 640 }: SheetProps) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const beside = useOutsideTap(onClose);
+  const { height: winH } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <KeyboardAvoidingView behavior="padding" style={styles.wrap} testID="keyboard-room">
         <Pressable style={styles.scrim} onPress={beside} accessibilityLabel={tw('common.close')} />
-        <View style={[styles.panel, { maxWidth, paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
+        <View style={[styles.panel, tall && { maxHeight: Math.max(winH * 0.88, Math.min(winH, SHORT_SCREEN) - insets.top - 8) }, { maxWidth, paddingBottom: insets.bottom + 12 }]} {...emptyTap}>
           {title ? (
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
