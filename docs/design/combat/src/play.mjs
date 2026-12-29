@@ -13,10 +13,11 @@ const CARDS = {
   tyrant: ['tyrant', 'me', 6, 5, 'trample'], viper: ['viper', 'me', 1, 1, 'deathtouch'], goblin: ['goblin', 'me', 1, 1, '', 7],
   shinobi: ['shinobi', 'ana', 5, 4, 'menace'], goldspanA: ['goldspanA', 'ana', 4, 4, 'flying'], celebrant: ['celebrant', 'ana', 4, 1, ''], strix: ['strix', 'ana', 1, 1, 'flying deathtouch'], a7: ['a7', 'ana', 3, 2, ''], spirit: ['spirit', 'ana', 1, 1, 'flying', 4],
   b1: ['b1', 'beto', 6, 6, ''], b2: ['b2', 'beto', 4, 2, ''], b4: ['b4', 'beto', 3, 3, ''],
+  spell: ['tempest', 'me', null, null, ''],
   c1: ['c1', 'caro', 4, 4, 'flying'], c2: ['c2', 'caro', 3, 4, 'flying'], c3: ['c3', 'caro', 2, 1, ''],
 };
 const DEF = Object.fromEntries(Object.entries(CARDS).map(([id, [, own, p, t, kw, n]]) => [id, { own, p, t, kw, n: n ?? 0 }]));
-const card = (id, as = id) => `<div class="k" data-id="${as}">${cd({ k: CARDS[id][0], pt: `${CARDS[id][2]}/${CARDS[id][3]}` }, 44)}<u class="pl" style="display:none"></u></div>`;
+const card = (id, as = id) => `<div class="k" data-id="${as}">${cd(CARDS[id][2] === null ? { k: CARDS[id][0] } : { k: CARDS[id][0], pt: `${CARDS[id][2]}/${CARDS[id][3]}` }, 44)}<u class="pl" style="display:none"></u></div>`;
 const LOCK = '<svg viewBox="0 0 10 12" width="8" height="10"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5M1.5 5h7v6h-7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const stage = () => `<div class="stg"><div class="rest-op">${row(SEATS.ana.rest[1], 30)}${row(SEATS.ana.rest[0], 30)}</div><div class="rest-me">${row(SEATS.gabo.rest[0], 30)}${row(SEATS.gabo.rest[1], 30)}</div>
 <div class="hnd"><span class="cl">Commander</span><span class="hp">Hand · 5 ⌃</span><i class="cb0"></i><i class="hf0"></i></div>
@@ -45,6 +46,7 @@ const BARS = {
   passDmg: B('<span class="bt pt">Pass<br>this turn</span><span class="bt go vi"><span>Pass<small>to combat damage</small></span></span>'),
   pass: B('<span class="bt pt">End turn</span><span class="bt go au" data-act="deal"><span>Next step<small>to combat damage</small></span></span>'),
   divide: B('<span class="bt f1" data-act="again">Start over</span><span class="bt f1 au" data-act="deal">Deal damage</span>'),
+  passPlain: B('<span class="bt pt">Pass<br>this turn</span><span class="bt go vi" data-act="showpass"><span>Pass</span></span>'),
   dim: bar('dim'),
 };
 
@@ -143,6 +145,8 @@ const dmgFig = (tag, alt, title, text, cards) => `<figure><figcaption><b><i clas
 /** A target card on the dim table, for question L: how: 'now' | 'edge' | 'glow' | 'both'. */
 const harmCard = (how) => `<div class="hm ${how}"><div class="hm-w"><b>Ana’s Unsummon</b> will return your <b>Tyrant</b> to your hand</div><span class="hm-c">${cd({ k: 'tyrant', pt: '6/5' }, 84)}</span></div>`;
 const harmFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption>${harmCard(how)}</figure>`;
+const showShot = (f) => `data:image/jpeg;base64,${fs.readFileSync(new URL(`../shots/show/${f}.jpg`, import.meta.url)).toString('base64')}`;
+const realFig = (tag, title, text, f) => `<figure><figcaption><b><i class="alt">${tag}</i>${title}</b><span>${text}</span></figcaption><img class="sh" src="${showShot(f)}" alt="${title}"></figure>`;
 const fullFig = (tag, alt, title, text, how) => `<figure><figcaption><b><i class="${alt ? 'alt' : ''}">${tag}</i>${title}</b><span>${text}</span></figcaption><div class="fp-z">${fullPart(how)}</div></figure>`;
 /** What will be built, by name. */
 const BUILD = [
@@ -194,7 +198,7 @@ ${read('play.css')}</style></head><body><main>
 <h1>Combat: the line opens, face to face</h1>
 <p class="lede">This is the design to approve, playing. The line opens as in A. The lane is divided by opponent, each with their own part in front of you, as in “Face to face”. To attack you drag the card itself to an opponent; to block you draw a line from your creature to the attacker. Yours are always nearest you, theirs beyond. The lane always says which step of combat this is and which comes next.</p>
 <p class="dimw">Nothing here is built. The phone below plays each scene by itself, and it answers to your finger: drag your creatures to attack, draw lines to block, tap the buttons. What you approve here is what gets built, scene by scene, and each scene comes back to you as a pair: this frame beside the real screen.</p>
-<div class="still"><b>Still open for you</b><a href="#harm">L · A card about to be bounced, exiled or tapped: which highlight marks it? Four small drawings.</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width · a damaged creature’s numbers show what is left, on a red box (“3/1”) · no red diamond.</span></div>
+<div class="still"><b>Still open for you</b><a href="#show">N · “Show what happens” as a story: today’s real frames, and a proposal that plays.</a><a href="#harm">L · A card about to be bounced, exiled or tapped: which highlight marks it? Four small drawings.</a><span>Decided: the opening at 0.96 s · the close three times slower · the blow, a bit slower · the filled skull · a pile sends one token and its count opens in the bottom bar · the board lock on the gold line’s handle, every game starting locked · “Whole table” folds the lane while you look · after a fight in which one of yours died, your cards close the gap while they walk home · a tap on one opponent’s side makes it take the whole width · a damaged creature’s numbers show what is left, on a red box (“3/1”) · no red diamond.</span></div>
 <div id="tabs">${SC.map((s, i) => `<button data-s="${s[0]}"${i ? '' : ' class="on"'}>${s[1]}</button>`).join('')}</div>
 <div class="player">
 <div><div id="main">${dev('d-main', 'open')}</div>
@@ -275,6 +279,31 @@ ${fig('As first drawn', 1, 'The gaps stay', 'Survivors keep their old places and
 </div>
 <p><b>What the proposed one costs</b>, as the builder reads the code (an estimate, not measured): your table is drawn once at the start of the close instead of twice, so one drawing fewer than today; no card is drawn again; at most 22 cards glide, by moving only, on one clock. The risk is medium and sits in one place: where two rows become one, your view has to re-zoom in step with the cards, or it wobbles. That case is filmed first. If you had moved or zoomed your own view, it is left alone and only the cards glide.</p>
 <p><b>My recommendation:</b> the proposed one. The jump lands on the moment you are watching, and one motion reads as the fight ending; the gaps staying would be honest to the first drawing but leaves your row looking broken.</p>
+<h3 id="show">N. “Show what happens”: a story, not a card on top <i class="open">open</i></h3>
+<p>Your words: the highlights are not well shaped, land in places that feel random, should have a sense of where the card pops up from, the background should step back, and with the combat lane up it feels on top of the fight instead of telling what happened. I had the real screen filmed first. You were right on every point, and two things are plain mistakes.</p>
+<div class="pair">
+${realFig('Today, the real screen', 'The stop', 'The spell pops up in the top left corner, 58 points wide, square, coming from nowhere. The words lie on the opponent’s cards with nothing behind them.', 'today-stop')}
+${realFig('Today, the real screen', 'With the lane open', 'The same spell now sits in the middle, larger, covering the track and the total. The card that died is marked down in your rows, not in the lane where it stood.', 'today-lane-result')}
+</div>
+<ul class="plain">
+<li><b>Nothing travels.</b> The large card appears in place and vanishes in place. It never comes from a hand or a player and never goes anywhere.</li>
+<li><b>One spell, two places and two sizes:</b> the corner at 58 points while the game waits for you, then the middle at 76 points when it resolves.</li>
+<li><b>The table steps back only half the time:</b> a light dim while it waits; nothing at all when it resolves, so the card just lies on the cards under it.</li>
+<li><b>Shape:</b> square corners, no edge, no shadow.</li>
+<li><b>Mistake 1, with the lane open:</b> the card being aimed at glows at its empty place in your rows while the real one stands in the lane.</li>
+<li><b>Mistake 2, with the lane open:</b> when a blocker dies, its ghost and the number are drawn at the wrong column, over one of your own creatures.</li>
+<li><b>The table moves under it:</b> your rows re-pack and the line above the buttons slides while the large card is still up.</li>
+<li><b>It only tells spells that remove something or hit a player.</b> A creature cast, a creature landing, damage that does not kill, and a fight between two other players show nothing.</li>
+</ul>
+<h3>Proposed: it plays</h3>
+<div class="pair">
+${fig('Proposed', 0, 'A spell at one of your creatures', 'The spell comes down from its player to ONE place, always the same, at one size. The table dims behind it. Your creature is lit where it stands, in red because it is harm. The words sit on a plate under the spell. You pass; a line strikes; the skull; the spell goes back the way it came and the table returns.', dev('v-n1', 'show', { max: 0.8 }) + '<div class="ctl"><button data-play="v-n1">Play</button><button data-play="v-n1" data-slow="1">Slow motion</button></div>')}
+${fig('Proposed', 0, 'The same, with the lane open', 'Nothing changes except where things are: the creature is lit in the lane, where it is fighting, and the spell stands above the lane instead of on the fight.', dev('v-n2', 'showLane', { max: 0.8 }) + '<div class="ctl"><button data-play="v-n2">Play</button><button data-play="v-n2" data-slow="1">Slow motion</button></div>')}
+${fig('Or', 1, 'With the table blurred as well', 'The same, and the table behind is blurred a little as well as dimmed. Softer, but see the cost below.', dev('v-n3', 'show', { max: 0.62, blur: true }) + '<div class="ctl"><button data-play="v-n3">Play</button></div>')}
+</div>
+<p><b>What it would be, part by part.</b> One place: centred, just above the gold line (above the lane when it is open), 96 points wide, rounded like a card, a fine gold edge and a soft shadow. Where from: an opponent’s spell comes down from that opponent’s box at the top and goes back up; your own comes up from your hand and goes back down (0.3 s each way). The table: a dim over everything except the spell, the cards it is about and the words, both while it waits and while it resolves. The card it is about: lit where it really stands, a little larger, red light for harm and the usual purple for anything else (your pick in question L goes here). The words: on a small plate under the spell, never on cards. The result: a line from the spell to the card, then what happened to it (the skull, the red numbers, or the card travelling to its owner’s hand for a bounce). Your rows hold still until it is over.</p>
+<p><b>Cost.</b> The dim is one extra layer that only fades: cheap. Four things move at most (the spell, the lit card, the line, the plate), by moving and fading only, nothing looping. A real blur of the whole table is different: the phone has to re-blur the table for every frame anything under it moves, and it is not built into the app today (it would need a new native part, so a new build from the store, not an update). I have not measured it. My recommendation is the dim without the blur.</p>
+<p><b>Two things for you to say</b> besides “yes” or “change this”: should the show also tell what it skips today (a creature cast, damage that does not kill, a fight between two others)? And is 96 points the right size for the spell, or do you want to read its text there (that needs about 160)?</p>
 <h3 id="dmg">M. A damaged creature shows it in its own numbers <i class="done">decided: the whole box red</i></h3>
 <p>Your words: “a 3/3 card receives 2 dmg … show it as 3/1 on red … Simple”. One snag found in the code: a red number box already means “smaller than printed”. A 3/3 with a −1/−1 counter is “2/2” on red today, and that lasts; damage is gone at the end of the turn. If damage used the same red box, the two could not be told apart. Three cards each: a 3/3 that took 2; a 3/3 with a −1/−1 counter; a 3/3 pumped to 5/5 that took 2.</p>
 <div class="pair">

@@ -24,6 +24,7 @@ class Stage {
     this.frames = this.opp.slice(1).map((s) => { const e = mk('sf'); e.innerHTML = '<b>' + SEAT[s].name + '</b>'; return e; });
     this.glows = this.opp.map(() => mk('dg'));
     this.seps = this.opp.slice(1).map(() => mk('sep'));
+    this.dim = document.createElement('div'); this.dim.className = 'dim' + (this.o.blur ? ' blur' : ''); this.st.appendChild(this.dim);
     this.fg = document.createElement('div'); this.fg.className = 'fg'; root.appendChild(this.fg);
     const r = this.st.getBoundingClientRect(), rr = root.getBoundingClientRect(), z = this.W / r.width;
     this.ox = (r.left - rr.left) * z; this.oy = (r.top - rr.top) * z;
@@ -31,7 +32,7 @@ class Stage {
   }
   reset() {
     this.S = { mode: 'idle', atk: {}, atk2: null, blocks: {}, lift: [], sent: false, blocked: false, foes: [], other: [], div: null, dead: [], gone: [], tapped: [],
-      step: 0, who: '', whole: false, focus: null, wait: false, note: null, watch: null, life: { me: 34, ana: 31, beto: 40, caro: 27 }, label: 'Your turn 7 · Main', mine: true, strip: ['Your turn', 'Main phase'], bar: 'mine', pile: null, word: null };
+      step: 0, who: '', whole: false, focus: null, show: null, wait: false, note: null, watch: null, life: { me: 34, ana: 31, beto: 40, caro: 27 }, label: 'Your turn 7 · Main', mine: true, strip: ['Your turn', 'Main phase'], bar: 'mine', pile: null, word: null };
   }
   rows() { const S = this.S; return S.mode === 'idle' ? 0 : S.mode === 'defend' || S.mode === 'watch' || S.blocked ? 2 : 1; }
   geo() {
@@ -169,6 +170,15 @@ class Stage {
       const names = [['', 'All']].concat(this.opp.map((s) => [s, SEAT[s].name])), cwid = (g.W - 24) / names.length;
       names.forEach(([s, name], i) => { const t = s ? this.sumAt(s) : 0; lab('chip-' + (s || 'all'), 12 + cwid * i + cwid / 2, 31, '<b>' + name + '</b>' + (s ? '<em>' + S.life[s] + '</em>' : '') + (t ? '<i>' + t + '</i>' : ''), 'chip ac' + (s === g.fo ? ' cur' : ''), () => { S.focus = s || null; S.lift = []; this.render(); }); });
     }
+    // "Show what happens", as proposed: ONE place for the spell (it comes from its caster and goes back), the table
+    // steps back, the card it is about is lit where it really stands (in the lane, if it fights), the words on a plate.
+    if (S.show) {
+      const sh = S.show, w = 96 * g.f * g.v, h = w * 1.41, sy = S.mode === 'idle' ? g.L2 - h - 56 : Math.max(44, g.L1 - h - 44), at = sh.st === 'stage' || sh.st === 'hit';
+      put('spell', at ? (g.W - w) / 2 : 26, at ? sy : -34, at ? w : 30, { o: at ? 1 : 0, z: 38 });
+      const t = pos[sh.target];
+      if (t && at) { const k = 1.2, cw = CW * t.s, ch = CH * t.s; t.x -= cw * (k - 1) / 2; t.y -= ch * (k - 1) / 2; t.s *= k; t.z = 36; t.harm = true; }
+      if (at) lab('showw', g.W / 2, sy + h + 9, sh.words, 'showw ac');
+    } else put('spell', 26, -34, 30, { o: 0 });
     if (S.note) lab('note', g.W / 2, (g.L1 + g.L2) / 2 - 18, S.note, 'nope ac');
     if (open) lab('track', g.W / 2, g.L1 - 10, ['Attackers', 'Blockers', 'Damage'].map((n, i) => '<b class="' + (i === S.step ? 'cur' : i < S.step ? 'was' : '') + '">' + n + (i === S.step && S.who ? ' · ' + S.who : '') + '</b>').join('<i>›</i>'), 'track ac');
     // "Whole table" on: the lane folds to its step track, the boards take the room back, and whoever is fighting stands
@@ -189,7 +199,7 @@ class Stage {
       let o = p.o; if (S.gone.includes(b)) o = 0; else if (S.dead.includes(b) && o) o = 0.42;
       if (!(this.drag && this.drag.id === id)) e.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) scale(' + p.s.toFixed(3) + ')';
       e.style.opacity = o; e.style.zIndex = p.z; e.style.pointerEvents = o ? '' : 'none';
-      e.classList.toggle('lift', S.lift.includes(id) || !!p.sel); e.classList.toggle('tgt', !!p.mark); e.classList.toggle('dead', S.dead.includes(b)); e.classList.toggle('tp', S.tapped.includes(id) && !S.atk[b]);
+      e.classList.toggle('lift', S.lift.includes(id) || !!p.sel); e.classList.toggle('tgt', !!p.mark); e.classList.toggle('harm', !!p.harm); e.classList.toggle('dead', S.dead.includes(b)); e.classList.toggle('tp', S.tapped.includes(id) && !S.atk[b]);
       const pl = e.querySelector('.pl'); if (pl) { pl.textContent = p.n > 1 ? '×' + p.n : ''; pl.style.display = p.n > 1 ? 'block' : 'none'; }
     }
     this.slots.forEach((e, i) => { const h = this.home[MINE[i]]; e.style.cssText = 'width:' + h.w + 'px;height:' + h.w * 1.41 + 'px;transform:translate(' + h.x + 'px,' + h.y + 'px);opacity:' + (h.off ? 0 : 0.55); });
@@ -220,6 +230,7 @@ class Stage {
     if (S.mode === 'defend' && !S.sent && !S.wait && !S.whole) strip = [this.count.coming + ' coming · ' + this.count.through + ' gets through', 'You would be at ' + (S.life.me - this.count.through) + ' · draw a line from your creature to an attacker'];
     if (S.whole) strip = ['Whole table', 'The fight is folded away · tap “Whole table” to bring it back'];
     else if (S.mode === 'attack' && !S.sent) { const n = this.attackers(); strip = S.lift.length ? [S.lift.length + ' lifted', 'Tap a player to send them'] : n ? [n + ' attack', this.opp.map((s) => [s, this.sumAt(s)]).filter((x) => x[1]).map((x) => x[1] + ' at ' + SEAT[x[0]].name).join(' · ')] : ['Who attacks?', 'Drag a creature to a player']; }
+    this.dim.style.opacity = S.show && (S.show.st === 'stage' || S.show.st === 'hit') ? 1 : 0;
     q('.strip').innerHTML = '<b>' + strip[0] + '</b><span>' + strip[1] + '</span>';
     const nn = S.mode === 'defend' ? Object.keys(S.blocks).length : this.attackers();
     const pk = S.bar === 'attack' && S.pile && !S.sent ? (S.pile.endsWith('#') ? S.atk2 : S.atk[base(S.pile)]) : null;
@@ -233,7 +244,7 @@ class Stage {
   sumAt(s) { const S = this.S; return MINE.reduce((t, id) => t + (S.atk[id] && S.atk[id].to === s ? D(id).p * (D(id).n ? S.atk[id].n : 1) : 0), 0) + (S.atk2 && S.atk2.to === s ? S.atk2.n : 0); }
 
   /* What the player does. */
-  canDrag(id) { const S = this.S, d = D(id); if (d.own !== 'me' || S.sent || S.div || S.wait) return false; return S.mode === 'attack' || S.mode === 'defend'; }
+  canDrag(id) { const S = this.S, d = D(id); if (id === 'spell') return false; if (d.own !== 'me' || S.sent || S.div || S.wait) return false; return S.mode === 'attack' || S.mode === 'defend'; }
   beginDrag(id, p) {
     if (this.S.whole) { this.S.whole = false; this.render(true); }
     const e = this.k[id], q = this.P[id]; this.drag = { id, dx: p.x - q.x, dy: p.y - q.y, s: q.s, line: this.S.mode === 'defend' }; this.S.lift = [];
@@ -478,6 +489,22 @@ const SCENES = {
   watch: { init(s) { s.reset(); const S = s.S; S.mode = 'watch'; S.watch = { from: 'ana', to: 'beto', ids: ['shinobi', 'celebrant'], blocks: { b4: 'celebrant' } }; S.step = 1; S.who = ''; S.mine = false; S.label = 'Ana’s turn 7 · Blockers'; S.strip = ['Ana attacks Beto', 'You are not in this combat · next: combat damage']; S.bar = 'passDmg'; }, async run() {} },
   blockStill: { init(s) { s.reset(); const S = s.S; S.mode = 'defend'; S.step = 1; S.mine = false; S.foes = ['shinobi', 'goldspanA', 'celebrant', 'spirit']; S.other = [{ id: 'a7', to: 'beto' }]; S.blocks = { hellkite: 'goldspanA', shaman: 'shinobi', tyrant: 'shinobi' }; S.label = 'Ana’s turn 7 · Blockers'; S.bar = 'block'; }, async run() {} },
   closeDead: { init(s) { SCENES.close.init(s); }, async run(s) { await SCENES.close.run(s); } },
+  show: { init(s) { s.reset(); const S = s.S; S.mine = false; S.label = 'Ana’s turn 7 · Main'; S.bar = 'passPlain'; S.strip = ['Ana’s turn', 'Main phase']; }, async run(s) { await SCENES.show.play(s); },
+    async play(s) {
+      const S = s.S, lane = S.mode === 'attack';
+      if (!(await s.wait(700))) return;
+      S.show = { st: 'in', target: 'tyrant', words: 'Ana’s <b>Murder</b> will destroy your <b>Tyrant</b>' }; s.render(true);
+      S.show.st = 'stage'; S.strip = ['Murder', 'Ana casts it at your Tyrant · respond or pass']; s.timed(1.5, () => s.render());
+      if (!(await s.wait(1900))) return;
+      if (!(await s.ftap(s.barPoint('showpass'), () => {}))) return; s.fg.style.opacity = 0;
+      S.show.st = 'hit'; S.show.words = '<b>Tyrant</b> is destroyed'; s.render();
+      const c = s.center('spell'), t = s.center('tyrant'); s.spark({ x: c.x, y: c.y + 50 }, t);
+      if (!(await s.wait(330))) return; S.dead = ['tyrant']; s.render();
+      if (!(await s.wait(1100))) return;
+      S.show.st = 'out'; S.gone = S.gone.concat('tyrant'); S.dead = []; if (lane) delete S.atk.tyrant; S.strip = ['Murder', 'Ana destroyed your Tyrant']; s.timed(1.5, () => s.render());
+      if (!(await s.wait(520))) return; S.show = null; s.render();
+    } },
+  showLane: { init(s) { s.reset(); s.setSent(); const S = s.S; S.step = 0; S.who = ''; S.label = 'Your turn 7 · Attackers'; S.bar = 'passPlain'; S.strip = ['Attackers declared', 'Anyone may respond · next: blockers']; }, async run(s) { await SCENES.show.play(s); } },
   wide: { init(s) { SCENES.attack.init(s); const S = s.S; for (const id of MINE) S.atk[id] = DEF[id].n ? { to: 'ana', n: DEF[id].n } : { to: 'ana' }; }, async run(s) {
     if (!(await s.wait(900))) return;
     if (!(await s.ftap({ x: 62, y: 150 }, () => s.tapEmpty({ x: 62, y: 150 })))) return; if (!(await s.wait(1500))) return;
