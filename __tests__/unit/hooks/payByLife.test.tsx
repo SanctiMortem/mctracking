@@ -210,7 +210,9 @@ it('the paid way picked with too little: the button says to pick another way, an
   open(t, t.iid);
   press(t, /^○ Cast/);
   expect(t.r().payAsk!.way).toBe('Cast');
-  expect(screen.queryByText(/anyway|by hand\.$/)).toBeNull();
+  expect(screen.queryByText(/anyway/)).toBeNull();
+  // (True here: no creature or artifact helps with this one.)
+  expect(screen.getByText("Your untapped sources can't cover it all: pay the rest by hand.")).toBeTruthy();
   expect(screen.getByText("your mana can't pay 6 this way")).toBeTruthy();
   fireEvent.press(screen.getByText('Pick another way to cast it above'));
   expect([t.r().payAsk !== null, t.r().snap.stack.items.length]).toEqual([true, 0]);
@@ -235,6 +237,11 @@ it('"pay 4 life rather than its mana cost" with no mana for it: opens on the lif
   screen.unmount();
   act(() => { t.g().dispatch({ type: 'life', seat: 0, delta: 3 - life(t) }); });
   expect(t.r().payableWays!(t.r().cardActions(t.iid).filter((a) => a.label.startsWith('Cast')))).toEqual([]);
+  // …and it opens on the ordinary one, as ever, with "Cast anyway", confirmed.
+  open(t, t.iid);
+  expect(t.r().payAsk!.way).toBe('Cast');
+  fireEvent.press(screen.getByText('Cast anyway'));
+  expect(screen.getByText('Paid 0 of 4. Continue anyway?')).toBeTruthy();
 });
 
 it('convoke with some lands: the lands are proposed, the creatures pay the rest, and one sentence says so', async () => {
@@ -250,11 +257,18 @@ it('convoke with some lands: the lands are proposed, the creatures pay the rest,
   expect([t.g().state.players[0].zones.battlefield.includes(t.iid), tapped(t)]).toEqual([true, 3]);
 });
 
-it('convoke that is not enough: only then "by hand", and it names both', async () => {
+it('the ordinary way payable, and the life one too: it opens on the ordinary one', async () => {
+  const t = await table([SNUFF, SWAMP], ['Swamp', 'Swamp', 'Swamp', 'Swamp', 'Grizzly Bears'], 'Snuff Out');
+  open(t, t.iid);
+  expect(t.r().payAsk!.way).toBe('Cast');
+  expect(screen.getByText('Tap 4 and cast')).toBeTruthy();
+});
+
+it('convoke that is not enough: only then "by hand"', async () => {
   const t = await table([HOST], ['Grizzly Bears'], 'Test Host');
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.iid }); });
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  expect(screen.getByText("Your untapped sources and convoke can't cover it all: pay the rest by hand.")).toBeTruthy();
+  expect(screen.getByText("Your untapped sources can't cover it all: pay the rest by hand.")).toBeTruthy();
   expect(screen.queryByText(/asked next/)).toBeNull();
 });
 
