@@ -122,8 +122,10 @@ export function useLine(event: TableEvent | null): { event: TableEvent | null; /
   return now ? { event: now, going: false } : { event: last.current, going: true };
 }
 
-export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, onHeight, onPlayDone, onStack, onLog, onCard, onCombat, onFlag }: {
+export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, after, onHeight, onPlayDone, onStack, onLog, onCard, onCombat, onFlag }: {
   state: TableState;
+  /** The combat lane's words stood here until this very drawing: the line takes their place, with no empty strip between. */
+  after?: boolean;
   /** The rules engine's controls; without it the line only tells what the others play. */
   rules?: RulesControls;
   /** "Pass this turn" is on. */
@@ -189,7 +191,7 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   const height = up ? box : 0;
   useEffect(() => { onHeight?.(height); }, [height, onHeight]);
   useEffect(() => () => onHeight?.(0), [onHeight]);
-  const move = useSlide(up, box || 80);
+  const move = useSlide(up, box || 80, after);
   const shown = event ?? drawn.current;
   if (!shown) return null;
   return (
