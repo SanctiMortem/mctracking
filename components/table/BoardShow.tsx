@@ -50,8 +50,6 @@ export interface Places {
   strip: number;
   /** The combat lane is open; and every card in sight now. */
   lane?: () => boolean;
-  /** …and where its top edge is. */
-  laneTop?: () => number | null;
   all?: () => Box[];
 }
 

@@ -133,7 +133,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
         run(v.land, 1, SHOW.words);
         run(v.fly, 1, SHOW.go, EASE);
         // (The hand takes it as it arrives.)
-        if (s) wait(calm ? 0 : SHOW.go, () => arrive(s.lit.filter((k) => k.fate === 'hand').map((k) => k.iid)));
+        if (s) wait(calm ? 0 : SHOW.take, () => arrive(s.lit.filter((k) => k.fate === 'hand').map((k) => k.iid)));
         wait(SHOW.hold, () => now.current.onDone());
       });
     });
@@ -163,7 +163,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     const scale = calm ? k.grow : v.go.interpolate({ inputRange: [0, 1], outputRange: [1, k.grow] });
     const fly = k.to && !calm ? [{ translateX: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.x - left - width / 2] }) }, { translateY: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.y - top - height / 2] }) }] : [];
     // (What went to a hand is gone when it arrives; what died stays, pale, with its skull.)
-    const pale = k.fate === 'dead' || k.fate === 'gone' ? v.land.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }) : k.fate === 'hand' ? v.fly.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }) : 1;
+    const pale = k.fate === 'dead' || k.fate === 'gone' ? v.land.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }) : k.fate === 'hand' ? v.fly.interpolate({ inputRange: [0, 0.95, 1], outputRange: [1, 1, 0] }) : 1;
     const shown = lost && dead ? 'dies' as const : source || (landed && k.fate === 'here') ? null : markOf(k.iid);
     return (
       <Animated.View key={k.iid} testID={`show-${source ? 'did' : dead ? 'dead' : lost ? 'left' : 'hit'}-${k.iid}`} style={[styles.at, { left, top, width, height, opacity: v.fade, transform: [...fly, { scale }] }]}>

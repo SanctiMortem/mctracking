@@ -16,8 +16,6 @@ import type { Box } from './tableLayout';
 import { tw } from './words';
 
 const MAX_AIMED = 5, MAX_SWEPT = 16, MAX_LINES = 6;
-/** The step track stands this far over the lane's top edge (stageLayout.ts `track`). */
-const TRACK = 10;
 
 /** What became of a card in the result. */
 export type Fate = 'dead' | 'hand' | 'gone' | 'here';
@@ -71,16 +69,14 @@ export function willOf(s: Shown) {
 export function stageOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; /** What the event line covers of the table's foot. */ bottom?: number }, before: Stage | null = null): Stage {
   const { moment: m } = s, P = placer(s, places, stood, at);
   const { f, v } = scales(at.table.width, at.table.height), width = SHOW.spell * f * v, height = width * CARD_RATIO;
-  const lane = places.laneTop?.() ?? null;
-  // Over the gold line. With the lane open: over the lane if spell and plate (of two lines) fit there whole, else below the
-  // gold line, over your own rows: never on the fight.
-  const rest = at.table.height - (at.bottom ?? 0), both = height + SHOW.plate + SHOW.oneLine, edge = lane === null ? places.strip : lane - TRACK;
-  const over = lane === null || edge - SHOW.clear - both - SHOW.line >= 0;
-  const high = lane === null ? edge - SHOW.overLine - height : edge - SHOW.clear - both;
-  const y = !over ? Math.min(places.strip + SHOW.under, Math.max(places.strip, rest - both - SHOW.line)) : lane === null ? Math.max(SHOW.top, high) : high;
+  const lane = !!places.lane?.();
+  // Over the gold line; with the lane open below it, over your own rows: never on the fight.
+  const rest = at.table.height - (at.bottom ?? 0), both = height + SHOW.plate + SHOW.oneLine;
+  const high = places.strip - SHOW.overLine - height;
+  const y = lane ? Math.min(places.strip + SHOW.under, Math.max(places.strip, rest - both - SHOW.line)) : Math.max(SHOW.top, high);
   const spot = before?.spot ?? { x: P.ox + (at.table.width - width) / 2, y: P.oy + y, width, height };
   // (Held down by the table's top there is no room to go up.)
-  const foot = before ? before.plate.foot : over && y === high ? P.oy + edge - SHOW.clear : null;
+  const foot = before ? before.plate.foot : !lane && y === high ? P.oy + places.strip - SHOW.clear : null;
   const on = (t: TableState, iid: string) => t.players.some((p) => p.zones.battlefield.includes(iid));
 
   const src = m.sources[0]?.iid ?? null, lies = src && on(s.after, src) && m.kind !== 'spell' ? places.card(src) : null;

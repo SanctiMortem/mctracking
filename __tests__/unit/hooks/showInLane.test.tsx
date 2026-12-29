@@ -555,8 +555,8 @@ describe('one story, from the stop to its result', () => {
     expect(count()).toBe(had);
     await pass(400);
     expect(count()).toBe(had);
-    // (It lands 330 after, and is 420 on its way.)
-    await pass(600);
+    // (It lands 330 after, and is as good as there 230 later: the picture is still up, and fades.)
+    await pass(300);
     expect(count()).toBe(had + 1);
     expect(screen.getByTestId('show-stage')).toBeTruthy();
   });

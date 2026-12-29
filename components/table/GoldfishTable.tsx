@@ -1234,7 +1234,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     return {
       strip: split && !across ? splitAt : 58,
       lane: () => !!lane(),
-      laneTop: () => lane()?.top ?? null,
       all: () => {
         const v = lane(), on = v ? [...ofMine].filter((x) => !v.card(x)) : state.players.flatMap((q) => q.zones.battlefield);
         return [...(v?.all() ?? []), ...on.flatMap((x) => rowOf(x) ?? [])];
