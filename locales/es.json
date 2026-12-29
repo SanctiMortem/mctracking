@@ -4008,7 +4008,7 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
-      "use": "Usa {{names}}, o pasa para terminar el combate",
+      "use": "Usa {{names}}, o pasa para cerrar combate",
       "useLast": "Última vez para {{names}}, o pasa a principal 2",
       "useLastOnly": "Última vez para {{names}}, o pasa",
       "useNames": "{{names}}",
