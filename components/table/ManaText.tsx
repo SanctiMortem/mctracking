@@ -2,11 +2,17 @@
  * A line of words with its mana symbols drawn ("{2}{W}: Level 2" → ② ☀ : Level 2), as on the cards. Words with
  * no symbol are a plain Text. A screen reader gets the line as it was written.
  */
-import { StyleSheet, Text, type TextProps, View } from 'react-native';
+import { Platform, StyleSheet, Text, type TextProps, View } from 'react-native';
 
 import { Pip } from './ManaPips';
 
 const SYMBOL = /\{([0-9]+|[WUBRGCXYZSTQE]|[0-9WUBRGC]+(?:\/[WUBRGCP])+)\}/g;
+
+/**
+ * How far a symbol is pushed down to stand in the middle of the letters. On a phone it stands on the baseline and needs it; a
+ * browser hangs it by the letter inside it, as low already: pushed further it was cut along the bottom wherever lines are limited.
+ */
+const DROP = Platform.OS === 'web' ? 0 : 3;
 
 export function ManaText({ children, style, ...rest }: Omit<TextProps, 'children'> & { children: string }) {
   if (children.search(SYMBOL) < 0) return <Text style={style} {...rest}>{children}</Text>;
@@ -22,7 +28,7 @@ export function ManaText({ children, style, ...rest }: Omit<TextProps, 'children
   return (
     <Text style={style} accessibilityLabel={children} {...rest}>
       {parts.map((p, i) => (typeof p === 'string' ? p : (
-        <View key={i} style={{ flexDirection: 'row', width: size * (p.length > 1 ? 1.4 : 1) + 2, height: size, paddingRight: 2, transform: [{ translateY: 3 }] }}>
+        <View key={i} style={{ flexDirection: 'row', width: size * (p.length > 1 ? 1.4 : 1) + 2, height: size, paddingRight: 2, transform: [{ translateY: DROP }] }}>
           {p.map((k, j) => <Pip key={j} k={k} size={p.length > 1 ? size * 0.7 : size} />)}
         </View>
       )))}
