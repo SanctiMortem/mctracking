@@ -10,6 +10,7 @@ const CASES = {
   '10': ['srb', 1, 'Murder', S3, [[0, 'Serra Angel']]], '11': ['srl', 1, 'Perilous Voyage', ['Island', 'Island'], [[0, 'Skithiryx, the Blight Dragon']]],
   '13': ['sr', 1, 'Murder', S3, ME, { calm: true }], '13b': ['sr', 1, 'Unsummon', ['Island'], ME, { calm: true }], '14': ['srk', 1, 'Murder', S3, ME],
   'late': ['sr2', 2, 'Murder', S3, ME, { late: 3500 }], 'ability': ['sr', 1, 'Prodigal Pyromancer', [], ME, { ability: true }], 'sweep': ['sr', 1, 'Wrath of God', ['Plains', 'Plains', 'Plains', 'Plains'], [], { hold: true }],
+  'a1': ['sra', 1, 'Murder', S3, ME], 'm3': ['srm', 1, 'Last Gasp', ['Swamp', 'Swamp'], ME], 'm1': ['srm', 1, 'Fleeting Distraction', ['Island'], ME], 'next': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { hold: 'next' }],
   'touch': ['sr', 1, 'Murder', S3, ME, { touch: true }],
   'u1': ['sr0', 0, 'Shock', ['Mountain'], [[1, 'Grizzly Bears']], { own: true }], 'u2': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { own: true, mode: 'all' }],
 };
@@ -25,19 +26,20 @@ window.__story=()=>{const root=id('board-show'),out={live:!!root&&root.children.
  const now=pics(),moved=(window.__b??[]).map((b)=>b.e.isConnected?{in:b.in,d:Math.max(...R(b.e).map((v,i)=>Math.abs(v-b.at[i])))}:{in:b.in,gone:true}),old=new Set((window.__b??[]).map((b)=>b.e));
  out.rows={};for(const k of ['mine','theirs','lane']){const m=moved.filter((x)=>x.in===k);out.rows[k]={of:m.length,moved:m.filter((x)=>x.d>.6).length,by:n(Math.max(0,...m.map((x)=>x.d??0))),gone:m.filter((x)=>x.gone).length,fresh:now.filter((e)=>!old.has(e)&&where(e)===k).length}}
  const sl=id('split-line')??id('lane-hairline');out.split=sl?R(sl)[1]:null;out.stack=__tp.game.snap.stack.items.length;out.prio=__tp.game.snap.stack.priority;
+ const hr=id('hand-row'),ha=id('hand-arc');out.hand={says:T(hr).slice(0,14),n:ha?ha.querySelectorAll('img').length:null,at:ha?R(ha):null};
  if(!out.live)return out;
  const sp=root.querySelector('[data-testid^="show-spell-"]'),dim=id('show-dim',root);
  if(sp)out.spell={at:R(sp),o:O(sp)};if(dim)out.dim={at:R(dim),o:O(dim),colour:getComputedStyle(dim).backgroundColor};
  out.cards=[...root.querySelectorAll('[data-testid]')].filter((e)=>/^show-(did|hit|dead|left|ghost)-/.test(e.dataset.testid)).map((e)=>{const [,as,i]=e.dataset.testid.match(/^show-(\\w+)-(.+)$/),im=e.querySelector('img'),ed=id('show-edge-'+i,e),st=[...e.querySelectorAll('stop')].map((s)=>getComputedStyle(s).stopColor)[0];const k=[...document.querySelectorAll('[data-testid^="stage-card-'+i+'"]')].filter((x)=>O(x)>.05&&x.dataset.testid.slice(11).split('@')[0]===i)[0],real=k?R(k.querySelector('img')??k):(()=>{const t=__tp.elementOf(i);return t?R(t):null})();return{as,i,who:nm(i),at:R(im??e),o:im?O(im):O(e),edge:ed?getComputedStyle(ed).borderTopColor+' '+O(ed):null,light:st??null,mark:e.querySelector('[data-testid^="show-mark-"]')?.dataset.testid.slice(10)??null,real,lane:!!k}});
  const w=id('show-words',root)??id('show-aim',root);if(w){const p=w.parentElement;out.plate={says:w.dataset.testid,t:T(w),at:R(p),o:O(w),...seen(w)}}
  const L=id('blow-lines',root)??id('show-strokes',root);out.lines=L?[...L.children].filter((e)=>+getComputedStyle(e).opacity>.02).map((e)=>R(e.firstElementChild??e)):[];
- out.nums=[...root.querySelectorAll('[data-testid^="show-n"]')].map((e)=>({t:T(e),at:R(e),o:O(e)}));return out};
+ out.lit=out.cards.reduce((m,c)=>{const k=__tp.game.t.cards[c.i]?.owner??'?';m[k]=(m[k]??0)+1;return m},{});out.nums=[...root.querySelectorAll('[data-testid^="show-n"]')].map((e)=>({t:T(e),at:R(e),o:O(e)}));return out};
 /** What the spell, the plate and the numbers lie on. */
-window.__lies=()=>{const root=id('board-show');if(!root)return null;const q=(s)=>[...document.querySelectorAll(s)].filter((e)=>!e.closest('[data-testid="board-show"]')&&O(e)>.2&&e.getBoundingClientRect().width>2),things=[...q('[data-testid="step-track"]').map((e)=>['step track',e]),...q('[data-testid^="lane-total-"],[data-testid^="lane-all-"]').map((e)=>['total "'+T(e)+'"',e]),...q('[data-testid="turn-label"]').map((e)=>['turn label',e]),...q('[data-testid^="lane-name-"]').map((e)=>['name "'+T(e)+'"',e]),...q('[data-testid^="stage-card-"]').map((e)=>['lane card '+nm(e.dataset.testid.slice(11)),e.querySelector('img')??e]),...q('[data-testid^="player-"]').map((e)=>['box '+e.dataset.testid.slice(7),e])];
+window.__lies=()=>{const root=id('board-show');if(!root)return null;const q=(s)=>[...document.querySelectorAll(s)].filter((e)=>!e.closest('[data-testid="board-show"]')&&O(e)>.2&&e.getBoundingClientRect().width>2),things=[...q('[data-testid="step-track"]').map((e)=>['step track',e]),...q('[data-testid^="lane-total-"],[data-testid^="lane-all-"]').map((e)=>['total "'+T(e)+'"',e]),...q('[data-testid="turn-label"]').map((e)=>['turn label',e]),...q('[data-testid^="lane-name-"]').map((e)=>['name "'+T(e)+'"',e]),...q('[data-testid^="stage-card-"]').map((e)=>['lane card '+nm(e.dataset.testid.slice(11)),e.querySelector('img')??e]),...q('[data-testid="hand-arc"]').map((e)=>['THE HAND',e]),...q('[data-testid="hand-row"] [role="button"]').slice(0,1).map((e)=>['"'+T(e)+'"',e]),...q('[data-testid="event-line"]').map((e)=>['THE EVENT LINE',e]),...q('[data-testid="split-line"],[data-testid="lane-hairline"]').map((e)=>['gold line '+e.dataset.testid,e]),...q('[data-testid="pane-mine"] img').map((e)=>['his row card',e]),...q('[data-testid^="player-"]').map((e)=>['box '+e.dataset.testid.slice(7),e])];
  const hit=(a,l)=>l.map(([w,e])=>{const b=e.getBoundingClientRect(),x=Math.min(a.right,b.right)-Math.max(a.x,b.x),y=Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y);return x>.5&&y>.5?w+' '+n(x)+'x'+n(y):null}).filter(Boolean);
  const lit=[...root.querySelectorAll('[data-testid^="show-hit-"],[data-testid^="show-dead-"],[data-testid^="show-left-"]')].map((e)=>['lit '+nm(e.dataset.testid.replace(/^show-\\w+-/,'')),e.querySelector('img')??e]);
  const o={};const sp=root.querySelector('[data-testid^="show-spell-"]'),w=id('show-words',root)??id('show-aim',root);if(sp)o.spell=hit(sp.getBoundingClientRect(),[...things,...lit]);if(w)o.plate=hit(w.parentElement.getBoundingClientRect(),[...things,...lit]);for(const [k,e] of lit)o[k]=hit(e.getBoundingClientRect(),things.filter(([t])=>!t.endsWith(k.slice(4))));
- const h=id('lane-hairline'),b=id('combat-lane-band');o.laneTop=b?R(b):null;o.hairline=h?R(h):null;o.wrap=R(id('table-wrap'));o.split=id('split-line')?R(id('split-line')):null;return o};
+ const h=id('lane-hairline'),b=id('combat-lane');o.laneTop=b?R(b):null;o.hairline=h?R(h):null;o.wrap=R(id('table-wrap'));o.split=id('split-line')?R(id('split-line')):null;return o};
 window.__boxes=()=>[1,2,3].map((s)=>{const e=id('player-'+s);if(!e)return null;const r=e.getBoundingClientRect();return[n(r.x+r.width/2),n(r.y+r.height/2)]})})()`;
 
 export async function story(k) {
@@ -63,7 +65,7 @@ export async function story(k) {
     say(`CASE ${id} ${size}: ${card} by ${seat}`);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: o.calm ? 'reduce' : 'no-preference' }] });
     await start(m); await ev(PAGE); await ev('window.__stackOnly=true'); await sleep(700); if (o.calm) say('  reduce motion in the page:', await ev(`matchMedia('(prefers-reduced-motion: reduce)').matches`));
-    await setMode(o.mode ?? 'stops'); if (o.hold) say('  hold everything:', (await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'all'})`)) ?? 'yes'); await sleep(600);
+    await setMode(o.mode ?? 'stops'); if (o.hold) say('  hold everything:', (await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'${o.hold === 'next' ? 'next' : 'all'}'})`)) ?? 'yes'); await sleep(600);
     say('  boxes of 1, 2, 3 (middle):', J(await ev('__boxes()')), '| pictures watched', await ev('__base()'), '|', await ev('__tp.where()')); save(id, '0-before', await grab());
     await ev('__clock.stop()'); clock = t0 = await ev('__clock.now()');
     /** On from here, a measure and a frame each 50 ms; `phase` names the grid. Stops when `end(row, ms)` says so. */

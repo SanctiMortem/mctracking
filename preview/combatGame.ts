@@ -58,7 +58,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pay${string}` = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'srm' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pay${string}` = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -76,8 +76,9 @@ export class CombatGame {
       if (big === 'hlland') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Island'], hand: ['Boomerang', ...SPECS[1].hand] };
     }
     // (The show redesign: every spell of the contract's cases in Ana's hand, a Murder each for Beto and Caro, a Shock for him.)
-    if (big === 'sr' || big === 'srlong') {
+    if (big === 'sr' || big === 'srlong' || big === 'srm') {
       SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Prodigal Pyromancer', 'Forest', 'Island', 'Island', 'Swamp', 'Swamp', 'Plains', 'Plains', 'Plains', 'Plains'], hand: ['Murder', 'Unsummon', 'Shock', 'Lightning Strike', 'Giant Growth', 'Pressure Point', 'Swords to Plowshares', 'Wrath of God', 'Perilous Voyage', 'Grizzly Bears'] };
+      if (big === 'srm') SPECS[1].hand = SPECS[1].hand.map((n) => ({ 'Pressure Point': 'Last Gasp', 'Perilous Voyage': 'Fleeting Distraction' })[n] ?? n);
       for (const i of [2, 3]) SPECS[i] = { ...SPECS[i], field: [...SPECS[i].field, 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', ...SPECS[i].hand] };
       SPECS[0] = { ...SPECS[0], field: [...(big === 'srlong' ? ['Skithiryx, the Blight Dragon'] : []), ...SPECS[0].field, 'Mountain'], hand: ['Shock', 'Craw Wurm', 'Forest'] };
     }
@@ -310,6 +311,13 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   /** The live show. hl: Ana's main phase, her hand full. hm: his own. hk: his Courser, Bears and Angel at Ana, her Giant and Bears block the first two; his to pass, damage next. */
   /** The show redesign. sr: Ana's main phase. srl: the same, long names. sr0: his own. srk: his Courser, Bears and Angel at Ana, two blocked. srb: Ana attacks him, he has blocked; hers to pass. */
   sr: () => new CombatGame(1, false, 'sr'), sr2: () => new CombatGame(2, false, 'sr'), sr3: () => new CombatGame(3, false, 'sr'), srl: () => new CombatGame(1, false, 'srlong'), sr0: () => new CombatGame(0, false, 'sr'), srk: () => hkOf('sr'),
+  /** srm: 'sr' with Last Gasp and Fleeting Distraction in Ana's hand. sra: his three attack Ana, no blocks yet, his priority. */
+  srm: () => new CombatGame(1, false, 'srm'),
+  sra: () => {
+    const g = new CombatGame(0, false, 'sr');
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
+    return g.until(() => g.t.step === 'declare_attackers' && !g.snap.pending && g.snap.stack.priority === 0);
+  },
   srb: () => {
     const g = new CombatGame(1, false, 'sr').anaAttacks(); g.until(() => g.asked(0));
     const want: Record<string, string> = { 'Serra Angel': 'Wind Drake', 'Grizzly Bears': 'Boggart Brute', 'Centaur Courser': 'Boggart Brute', 'Giant Spider': 'Colossal Dreadmaw' };

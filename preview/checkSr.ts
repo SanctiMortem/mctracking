@@ -10,6 +10,7 @@ const L: [string, string, number, string, string[], At, boolean?, boolean?][] = 
   ['9 player', 'sr', 1, 'Lightning Strike', ['Mountain', 'Mountain'], [0]], ['9 beto', 'sr', 1, 'Lightning Strike', ['Mountain', 'Mountain'], [2], false, true], ['11 long', 'srl', 1, 'Perilous Voyage', ['Island', 'Island'], [[0, 'Skithiryx, the Blight Dragon']]],
   ['ability', 'sr', 1, 'Prodigal Pyromancer', [], [[0, 'Centaur Courser']], true], ['sweep', 'sr', 1, 'Wrath of God', ['Plains', 'Plains', 'Plains', 'Plains'], [], false, true],
   ['unstopped', 'sr', 1, 'Murder', S3, [[2, 'Serra Angel']]],
+  ['a1 one row', 'sra', 1, 'Murder', S3, [[0, 'Centaur Courser']]], ['m3', 'srm', 1, 'Last Gasp', ['Swamp', 'Swamp'], [[0, 'Centaur Courser']]], ['m1', 'srm', 1, 'Fleeting Distraction', ['Island'], [[0, 'Centaur Courser']]],
   ['2 lane', 'srk', 1, 'Murder', S3, [[0, 'Centaur Courser']]], ['10 blocker', 'srb', 1, 'Murder', S3, [[0, 'Serra Angel']]],
 ];
 for (const [name, m, seat, card, lands, at, ability, hold] of L) try {
