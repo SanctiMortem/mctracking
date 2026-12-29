@@ -397,6 +397,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   );
   const myMat = table.mats.find((m) => m.seat === SEAT)!;
   // The attack and block questions answered on the table, and the cards any other question lets this phone pick.
+  const board = useBoardView();
   const laneOn = useRef(false);
   const pick = useCombatPick(state, rules ?? null, laneOn);
   const pickRef = useRef(pick);
@@ -454,9 +455,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     mine: neededHeight(state, myMat, { width: handW, height: 0, maxCard }, LINE_INSET + TABLE_BOTTOM_INSET, tokensGrouped, engineView),
   }), [split, across, theirMat, myMat, state, handW, railW, glanceW?.width, maxCard, tokensGrouped, engineView]); // eslint-disable-line react-hooks/exhaustive-deps
   // The combat lane (CombatLane): on an upright table with another board on it, while attackers are chosen and for as
-  // long as a combat is on the table. The gold line opens into it; the two boards share what is left.
+  // long as a combat is on the table. The gold line opens into it; the two boards share what is left. (Not while the
+  // board is a list, which has no lane: attackers and damage are then answered as they were before it, in their bar and sheet.)
   const fighting = rules ? combatOf(state) : null;
-  laneOn.current = !!rules && split && !across;
+  laneOn.current = !!rules && split && !across && !board.list;
   // (Hooks above read it from the drawing before: when it changes, draw once more so they see it.)
   const laneCan = laneOn.current;
   const [, setLaneSeen] = useState(false);
@@ -660,7 +662,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
   const focusRef = useRef(focus);
   focusRef.current = focus;
-  const board = useBoardView();
   const passTurn = usePassTurn(state, rules ?? null);
   // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
   const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;

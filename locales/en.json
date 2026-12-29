@@ -1899,7 +1899,9 @@
     "split": {
       "locked": "The board is locked: cards stay where they are",
       "handle": "Line between the boards",
-      "handleHint": "Drag it to give a board more room. Tap: lock or unlock the cards. Double tap: back to automatic",
+      "handleHint": "Swipe up or down to give a board more room. Double tap: lock or unlock the cards",
+      "handleHintLine": "Swipe up or down to give a board more room. Double tap: back to automatic",
+      "auto": "Put the line back to automatic",
       "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
       "attacked": "Attacked",
       "toPick": "{{n}} you can pick here",

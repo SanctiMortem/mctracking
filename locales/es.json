@@ -1899,7 +1899,9 @@
     "split": {
       "locked": "El tablero está bloqueado: las cartas no se mueven",
       "handle": "Línea entre los tableros",
-      "handleHint": "Arrástrala para dar más espacio a un tablero. Toque: bloquea o desbloquea las cartas. Doble toque: vuelve a automático",
+      "handleHint": "Desliza hacia arriba o abajo para dar más espacio a un tablero. Doble toque: bloquea o desbloquea las cartas",
+      "handleHintLine": "Desliza hacia arriba o abajo para dar más espacio a un tablero. Doble toque: vuelve a automático",
+      "auto": "Volver la línea a automático",
       "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",
       "attacked": "Lo atacan",
       "toPick": "{{n}} que puedes elegir aquí",
