@@ -40,7 +40,7 @@ export function blowTimes(b: Pick<Blow, 'beats' | 'late' | 'wait'>): { at: numbe
  * `open`: the lane is on screen. `modelOf`: the fight as it stood, on the table as it was drawn. `holding` comes in the
  * very drawing the damage arrives with, so the lane never blinks.
  */
-export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null, folded = false): { holding: boolean; end: () => void; /** A finger came down, or the last one lifted. It ends the moment as it lifts: your cards never change places under a touch. */ finger: (down: boolean) => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
+export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => StageModel | null, folded = false, /** The lane stays after it: somebody is asked something then, and the result makes room for that as soon as the lane is at rest. */ stays = false): { holding: boolean; end: () => void; /** A finger came down, or the last one lifted. It ends the moment as it lifts: your cards never change places under a touch. */ finger: (down: boolean) => void; /** What it said last, until the lane has closed. */ said: Blow | null } {
   const [kept, setKept] = useState<{ state: TableState; open: boolean; blow: Blow | null; model: StageModel | null; said: Blow | null }>({ state, open, blow: null, model: null, said: null });
   let at = kept;
   if (kept.state !== state || kept.open !== open) {
@@ -75,9 +75,9 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
   }, [blow, model, end, free]);
   useEffect(() => {
     if (blow || !said) return;
-    const t = setTimeout(() => free(() => setKept((k) => (k.said === said ? { ...k, said: null } : k))), COMBAT_TIMES.close.edge);
+    const t = setTimeout(() => free(() => setKept((k) => (k.said === said ? { ...k, said: null } : k))), (stays ? COMBAT_TIMES.settle : COMBAT_TIMES.close).edge);
     return () => clearTimeout(t);
-  }, [blow, said, free]);
+  }, [blow, said, free, stays]);
   useEffect(() => () => set(null), []);
   return { holding: !!blow, end, finger, said: blow ?? said };
 }

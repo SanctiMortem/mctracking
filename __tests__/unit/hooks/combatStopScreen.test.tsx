@@ -109,7 +109,9 @@ async function dealt() {
   await wait(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
   expect(screen.getByTestId('lane-says')).toHaveTextContent(/→ 38.*You lose Beast 0/);
   await wait(COMBAT_TIMES.hold + 60);
-  // (Those that fell fade out where they stood.)
+  // As soon as the lane is at rest its player is told what for; those that fell fade out where they stood meanwhile.
+  await wait(COMBAT_TIMES.settle.edge);
+  expect(screen.getByText(/^Use Reconnaissance, or pass to end combat · 2 to Ana/)).toBeTruthy();
   await wait(COMBAT_TIMES.close.edge + 120);
   const left = p.shown.players[0].zones.battlefield.find((x) => p.shown.defs[p.shown.cards[x].defId]?.name === 'Beast 1')!;
   return { p, snap, step, left };
@@ -126,7 +128,7 @@ function asked(left: string, what: RegExp) {
 
 it('after the damage and at end of combat the lane waits with its player, says what the stop is for, and closes when they pass', async () => {
   const { p, step, left } = await dealt();
-  asked(left, /[Uu]se Reconnaissance while the attack lasts, or pass/);
+  asked(left, /^Use Reconnaissance, or pass to end combat · /);
   expect(screen.getByText('end combat')).toBeTruthy();
   // A creature dragged then: the damage is dealt, not "next: combat damage".
   act(() => { (mockDrag.carry as { not: (i: string) => boolean }).not(`lane:${left}`); });
@@ -134,7 +136,7 @@ it('after the damage and at end of combat the lane waits with its player, says w
   step();
   expect(p.t.t.step).toBe('end_of_combat');
   await wait(COMBAT_TIMES.close.edge + 120);
-  asked(left, /[Uu]se Reconnaissance while the attack lasts, or pass/);
+  asked(left, /^Use Reconnaissance, or pass to end combat · /);
   step();
   expect(p.t.t.step).toBe('main2');
   await wait(COMBAT_TIMES.close.edge + 120);
@@ -165,7 +167,7 @@ it('attacked, with something of yours to use on their attackers: the same for yo
   const { p, snap, step } = await hit({ [ME]: 'Net' }, 1, 'Gabo');
   expect([p.t.t.activeSeat, p.t.t.step, snap().stack.priority]).toEqual([1, 'combat_damage', ME]);
   const left = p.shown.players[1].zones.battlefield.find((x) => p.shown.defs[p.shown.cards[x].defId]?.name === 'Beast 0')!;
-  asked(left, /[Uu]se Net while the attack lasts, or pass/);
+  asked(left, /^Use Net, or pass to end combat · /);
   step(); step();
   expect(p.t.t.step).not.toMatch(/combat/);
   await wait(COMBAT_TIMES.close.edge + 120);
@@ -177,6 +179,6 @@ it('somebody else is asked: the lane waits there too, names them, and says nothi
   expect([p.t.t.step, snap().stack.priority]).toEqual(['combat_damage', 1]);
   expect(screen.getByTestId('step-track')).toBeTruthy();
   expect(screen.queryAllByTestId(/^lane-(through|total|fell|fading)-/)).toHaveLength(0);
-  expect(screen.queryByText(/blocked|Gets through|while the attack lasts/)).toBeNull();
+  expect(screen.queryByText(/blocked|Gets through|or pass to end combat/)).toBeNull();
   expect(screen.getAllByText(/Waiting for Ana/).length).toBeGreaterThan(0);
 });
