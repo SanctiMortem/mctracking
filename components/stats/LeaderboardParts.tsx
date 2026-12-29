@@ -109,7 +109,7 @@ function PodiumColumn({ entry, rank, onPress }: { entry: PodiumEntry | undefined
       <Animated.View style={[styles.podStep, { height, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] }]}>
         <StepMetal place={rank} />
         <Text style={[styles.podPct, first && styles.podPctFirst, styles[`metal${rank}`]]} numberOfLines={1}>{entry.pct === null ? '—' : `${Math.round(entry.pct)}%`}</Text>
-        <Text style={styles.podRecord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{entry.record}</Text>
+        <Text style={styles.podRecord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{entry.record}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -376,14 +376,14 @@ const createStyles = (t: AppTheme) => {
     metal1: { color: metalOf(t, 1).metal }, metal2: { color: SILVER }, metal3: { color: BRONZE },
     podArt: { width: '100%' as const, height: '100%' as const, borderRadius: 7, backgroundColor: t.colors.background.elevated },
     podAvatar: { flex: 1, borderRadius: 7, backgroundColor: t.colors.background.elevated, alignItems: 'center' as const, justifyContent: 'center' as const },
-    podName: { fontFamily: serif, fontSize: 13, lineHeight: 16, color: t.colors.text.primary, textAlign: 'center' as const, marginTop: 8, minHeight: 32, paddingHorizontal: 3 },
-    podNameFirst: { fontSize: 15, lineHeight: 18, minHeight: 36 },
+    podName: { fontFamily: serif, fontSize: 13, lineHeight: 16, color: t.colors.text.primary, textAlign: 'center' as const, marginTop: 8, paddingHorizontal: 3 },
+    podNameFirst: { fontSize: 15, lineHeight: 18 },
     podNameAlone: { marginBottom: 8 },
     podSub: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, textAlign: 'center' as const, marginBottom: 8, paddingHorizontal: 3, maxWidth: '100%' as const },
     podStep: { alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const },
     podPct: { fontFamily: t.typography.fontFamily.display, fontSize: 26, lineHeight: 30 },
     podPctFirst: { fontSize: 38, lineHeight: 42 },
-    podRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, maxWidth: '100%' as const },
+    podRecord: { fontFamily: body, fontSize: 11, lineHeight: 14, color: t.colors.text.muted, maxWidth: '100%' as const, paddingHorizontal: 3 },
 
     chase: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 56, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: t.colors.background.surface, borderRadius: 8, overflow: 'hidden' as const, marginTop: 6 },
     chaseFill: { position: 'absolute' as const, left: 0, top: 0, bottom: 0, backgroundColor: t.colors.accent.primary, opacity: 0.1, transformOrigin: 'left' as const },
