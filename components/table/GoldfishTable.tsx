@@ -49,7 +49,7 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
-import { BoardShow, type Places, useBoardShow } from './BoardShow';
+import { aimOf, BoardShow, type Places, useBoardShow } from './BoardShow';
 import { onPane } from './showSpots';
 import { useAwayRecap, useVisit, type Visit } from './useAwayRecap';
 import { useTurnRecap } from './turnRecap';
@@ -835,7 +835,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     not: notNow,
     line: carrying === 'block',
     boxOf: (id, r) => {
-      const lane = id.startsWith(LANE_ID), b = lane ? stageRef.current?.boxOf(id.slice(LANE_ID.length)) : homeRef.current(id);
+      const lane = id.startsWith(LANE_ID), b = lane ? stageRef.current?.view(stateRef.current)?.card(id.slice(LANE_ID.length)) : homeRef.current(id);
       return b ? { x: b.x + r.x, y: b.y + r.y, width: b.width, height: b.height } : null;
     },
     whole: (id) => id.startsWith(LANE_ID) || carryRef.current.dropping(id) < 2,
@@ -849,11 +849,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // (In the middle of a combat it is there from the first drawing, on the height the table will most likely have: the
   // boards as they lie without it are never seen.)
   const laneCanOpen = laneOn.current && (tableH > 0 || !!stage);
+  // What the game stopped this player for, and the cards the live show then points at: in the lane they are never out of sight.
+  const stopped = rules ? stopOf(state, passTurn.passing) : null;
+  const pointsAt = showOn && stopped ? (({ moment: m }) => [...m.sources.map((s) => s.iid), ...m.aims].join(' '))(aimOf(stopped, state)) : '';
+  const shows = useMemo(() => (showOn ? new Set(pointsAt.split(' ').filter(Boolean)) : null), [showOn, pointsAt]);
   const laneAs = (fold: boolean) => (laneCanOpen ? {
     open: !!stage, veiled: !!stage && !fold, line: laneLine, above: fold ? laneLine - FOLD_H : undefined, room: room.current,
-    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} lifting={lifting} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} />,
+    node: <CombatStage state={state} model={stage} width={handW} height={boardsH} measured={tableH > 0} line={stage ? laneLine : lineAt} ptFor={ptFor} kwFor={kwFor} homeOf={homeOf} handle={stageRef} selected={pick.there?.iid ?? null} refused={pick.refused?.at === 'note' ? null : pick.refused} note={pick.refused?.at === 'note' ? { why: pick.refused.text } : note} onTarget={onLaneTarget} lifting={lifting} onAll={onLaneAll} onCard={onLaneCard} onRead={focusCard} onWhole={toggleWhole} whole={fold} quick={quick} dividing={dividing} onPart={onLanePart} needs={needs} shows={shows} />,
   } : null);
-  const lane = useMemo(() => laneAs(folded), [laneCanOpen, stage, folded, quick, laneLine, lineAt, handW, boardsH, tableH > 0, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lane = useMemo(() => laneAs(folded), [laneCanOpen, stage, folded, quick, laneLine, lineAt, handW, boardsH, tableH > 0, state, ptFor, kwFor, homeOf, pick.there?.iid, pick.refused?.text, pick.refused?.at, note, onLaneTarget, onLaneAll, onLaneCard, focusCard, dividing, onLanePart, needs, shows]); // eslint-disable-line react-hooks/exhaustive-deps
   // (Damage that arrives while it is folded: the table stands still for the moment, but with the lane back.)
   const tableNode = (node: ReactElement<{ lane?: typeof lane }>) => still(node, folded ? cloneElement(node, { lane: laneAs(false) }) : undefined);
   const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1186,6 +1190,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The live show: where each card and board is now, for what it points at.
   const tableRef = useRef<View>(null);
   const splitAt = splitRef.current;
+  const rows = useRef<(iid: string) => Box | null>(() => null);
   const places: Places = (() => {
     const h = tableH || span;
     const theirs: Box | null = split ? (across ? { x: handW - theirSpan, y: 0, width: theirSpan, height: h } : { x: 0, y: 0, width: handW, height: splitAt }) : null;
@@ -1194,24 +1199,39 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     let little: ReturnType<typeof glanceSpots> | null = null;
     const glance = () => (little ??= column ? glanceSpots(state, others, { width: small!.width, height: (across ? packedH : splitRef.current || theirSpan) - TABLE_TOP_INSET - (across ? 8 : LINE_INSET), tile: small!.tile }, { ptFor, isCreature: rules ? isCreatureNow : undefined, first: theirFighters }) : null);
     const by = (b: Box | undefined): Box | null => (b && column ? { ...b, x: b.x + column.x, y: b.y + column.y } : null);
+    /** On the boards alone, the lane left aside. */
+    const boardOf = (seat: number): Box | null => (seat === theirSeat && theirs ? { ...theirs, width: theirs.width - sideW } : by(glance()?.boards.get(seat)));
+    const rowOf = (iid: string): Box | null => {
+      for (const [seat, f] of fields) {
+        const head = f.spots.has(iid) ? iid : [...tokenGroups(state, seat).values()].find((g) => g.includes(iid))?.find((x) => f.spots.has(x));
+        if (!head) continue;
+        const cam = cameraOf(seat);
+        return onPane(f.spots.get(head)!, { width: CARD_W, height: CARD_H }, { box: seat === SEAT ? mine : theirs ?? mine, tx: cam.tx?.value ?? 0, ty: cam.ty?.value ?? 0, scale: cam.scale?.value ?? 1 }); // (a camera that is not up yet: as drawn)
+      }
+      return by(glance()?.cards.get(iid));
+    };
+    rows.current = rowOf;
+    // The one answer to "where is it drawn now": the combat lane first, which stands over their boards while it is open (laneSpots.ts), then the boards.
+    const lane = () => stageRef.current?.view(state) ?? null, ofMine = new Set(state.players[SEAT].zones.battlefield);
     return {
       strip: split && !across ? splitAt : 58,
-      board: (seat) => (seat === SEAT ? mine : seat === theirSeat && theirs ? { ...theirs, width: theirs.width - sideW } : by(glance()?.boards.get(seat))),
+      lane: () => !!lane(),
+      all: () => {
+        const v = lane(), on = v ? [...ofMine].filter((x) => !v.card(x)) : state.players.flatMap((q) => q.zones.battlefield);
+        return [...(v?.all() ?? []), ...on.flatMap((x) => rowOf(x) ?? [])];
+      },
+      board: (seat) => (seat === SEAT ? mine : lane()?.board(seat) ?? boardOf(seat)),
       card: (iid) => {
-        for (const [seat, f] of fields) {
-          const head = f.spots.has(iid) ? iid : [...tokenGroups(state, seat).values()].find((g) => g.includes(iid))?.find((x) => f.spots.has(x));
-          if (!head) continue;
-          const cam = cameraOf(seat);
-          return onPane(f.spots.get(head)!, { width: CARD_W, height: CARD_H }, { box: seat === SEAT ? mine : theirs ?? mine, tx: cam.tx?.value ?? 0, ty: cam.ty?.value ?? 0, scale: cam.scale?.value ?? 1 }); // (a camera that is not up yet: as drawn)
-        }
-        return by(glance()?.cards.get(iid));
+        const v = lane(), b = v?.card(iid);
+        // (Neither in the lane nor a picture over it, a land of theirs: their board is out of sight, so it is nowhere.)
+        return b ? { ...b, lane: true as const } : v && !ofMine.has(iid) ? null : rowOf(iid);
       },
     };
   })();
   // Where a card goes home to, or comes from (the camera as it will be with the line where it is going).
   homeRef.current = (iid) => {
     const f = fields.get(SEAT), head = f && (f.spots.has(iid) ? iid : [...tokenGroups(state, SEAT).values()].find((g) => g.includes(iid))?.find((x) => f.spots.has(x)));
-    if (!f || !head || !camera.vw || !camera.intent) return places.card(iid);
+    if (!f || !head || !camera.vw || !camera.intent) return rows.current(iid);
     const box = places.board(SEAT)!, c = { tx: { value: camera.tx.value }, ty: { value: camera.ty.value }, scale: { value: camera.scale.value }, vw: { value: 0 }, vh: { value: 0 }, intent: camera.intent };
     // (Where it will be: the rows may have changed places in this very drawing, and a view that follows them goes with them.)
     refit(camera.follow.value ? { ...c, intent: { value: { ...myBox, inset: myInsets } } } : c, box.width, box.height);
@@ -1220,7 +1240,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Never over something open, or while the game waits for this player's answer. (Out of the game and watching: still on.)
   const busy = mulligan || onBoard || !!openKey || !!askedKey || handOpen || !!focus || board.list || !!attachFrom || state.players.filter((p) => !p.lost).length < 2 || !tableH;
   const { catching, back } = useVisit(state, places, visit, seats?.mySeat ?? 0);
-  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, mode: rules ? showMode : 'off', hold: busy || catching, quiet: catching, lane: blow.holding, stop: rules ? stopOf(state, passTurn.passing) : null });
+  const boardShow = useBoardShow(state, places, { on: showOn && !!rules, mode: rules ? showMode : 'off', hold: busy || catching, quiet: catching, lane: blow.holding, stop: stopped });
   const { offer: recapOffer } = useAwayRecap(state, places, back, { on: recapOn, hold: busy, show: boardShow, clearFeed: clearPlays });
   const signal = useTurnSignal(state, { catching, back, showing: !!boardShow.now, busy });
   /** Your side of the table, while it is your turn. */
