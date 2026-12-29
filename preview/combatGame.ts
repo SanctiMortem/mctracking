@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -55,9 +55,10 @@ export class CombatGame {
     if (big === 'thirteen') SPECS[0] = { ...SPECS[0], field: ['Hill Giant', 'Wind Drake', 'Vampire Nighthawk', 'Alaborn Grenadier', ...SPECS[0].field] };
     if (big === 'show') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Unsummon', 'Prey Upon', 'Diabolic Edict', 'Murder', 'Lightning Strike'] };
     if (big === 'numbers') for (const i of [0, 2]) SPECS[i] = { ...SPECS[i], tokens: i ? [] : SPECS[i].tokens, field: ['Centaur Courser', 'Hill Giant', 'Grizzly Bears', 'Giant Spider', 'Serra Angel', 'Boggart Brute', 'Colossal Dreadmaw', 'Mountain', 'Mountain', 'Mountain', 'Swamp', 'Swamp'], hand: ['Shock', 'Shock', 'Shock', 'Nameless Inversion'] };
-    if (big === 'hl') {
+    if (big === 'hl' || big === 'hlland') {
       SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Murder', 'Unsummon', 'Prey Upon', 'Shock', 'Lightning Strike', 'Grizzly Bears', 'Mountain'] };
       SPECS[0] = { ...SPECS[0], field: [...SPECS[0].field, 'Mountain'], hand: ['Craw Wurm', 'Forest', 'Shock'] };
+      if (big === 'hlland') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Island'], hand: ['Boomerang', ...SPECS[1].hand] };
     }
     if (big === 'menus') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Prodigal Pyromancer', 'Holy Strength', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Mountain', 'Mountain', 'Mountain', 'Forest', 'Forest'], tokens: [['Treasure', 4]], hand: ['Giant Growth', 'Lightning Bolt', 'Craw Wurm', 'Forest', 'Shock'] }; }
     if (big === 'unearth') { SPECS.length = 3; SPECS[0] = { ...SPECS[0], field: ['Dregscape Zombie', 'Grizzly Bears', 'Serra Angel', 'Centaur Courser', 'Sol Ring', 'Plains', 'Plains', 'Swamp', 'Forest', 'Forest'], tokens: [], hand: ['Giant Growth', 'Craw Wurm', 'Forest'] }; }
@@ -243,6 +244,12 @@ const five = (dread: string, nth = 0, empty = false) => {
   g.anaBlocks([['Goblin', 'Centaur Courser', 0], ['Wind Drake', 'Serra Angel', 0], ['Boggart Brute', 'Giant Spider', 0], [dread, 'Hill Giant', nth], ['Craw Wurm', 'Grizzly Bears', 0]].map(([b, x, k]) => [g.field(1, b as string)[k as number], g.field(0, x as string)[0]] as [string, string]));
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
 };
+const hkOf = (as: 'hl' | 'hlland') => {
+  const g = new CombatGame(0, false, as);
+  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
+  g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Grizzly Bears', 'Grizzly Bears']]);
+  return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+};
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
 export const MOMENTS: Record<string, () => CombatGame> = {
   /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */
@@ -263,10 +270,12 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   },
   /** The live show. hl: Ana's main phase, her hand full. hm: his own. hk: his Courser, Bears and Angel at Ana, her Giant and Bears block the first two; his to pass, damage next. */
   hl: () => new CombatGame(1, false, 'hl'), hm: () => new CombatGame(0, false, 'hl'),
-  hk: () => {
-    const g = new CombatGame(0, false, 'hl');
-    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
-    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Grizzly Bears', 'Grizzly Bears']]);
+  hk: () => hkOf('hl'), hc: () => hkOf('hlland'),
+  /** The lane in two sides: his Courser and Bears at Ana (the Giant blocks the Courser), his Angel and Brute at Beto. */
+  hb: () => {
+    const g = new CombatGame(0, false, 'hl'), at = (n: string, defender: number) => ({ iid: g.field(0, n)[0], defender });
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [at('Centaur Courser', 1), at('Grizzly Bears', 1), at('Serra Angel', 2), at('Boggart Brute', 2)] } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Hill Giant', 'Centaur Courser']]);
     return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
   },
   /** nb: his main phase, his creatures hurt, shrunk, grown; nt: Beto's; na: he chooses attackers with them. nw, nf: four of his are hurt and live, one dies; nf: a first striker hurts the big one first. */

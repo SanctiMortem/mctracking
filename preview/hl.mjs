@@ -3,7 +3,13 @@ const SHOW = `(()=>{const n=(x)=>Math.round(x*10)/10,R=(e)=>{const r=e.getBoundi
 const nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,real=(i)=>{const l=[...document.querySelectorAll('[data-testid^="stage-card-'+i+'"]')].filter((e)=>e.dataset.testid.slice(11).split('@')[0]===i&&O(e)>.05)[0],t=__tp.rectOf(i);return{table:t&&[n(t.left),n(t.top),n(t.w),n(t.h)],lane:l?R(l.querySelector('img')??l):null}};
 const cards=[...root.querySelectorAll('[data-testid]')].filter((e)=>/^show-(did|hit|dead|left|ghost)-/.test(e.dataset.testid)).map((e)=>{const [,as,i]=e.dataset.testid.match(/^show-(\\w+)-(.+)$/),im=e.querySelector('img'),c=e.firstElementChild?.firstElementChild??e,cs=getComputedStyle(c),is=im&&getComputedStyle(im);return{as,who:nm(i),i,at:R(e),o:O(e.firstElementChild??e),real:real(i),face:im?{at:R(im),fit:is.objectFit,radius:is.borderRadius,natural:[im.naturalWidth,im.naturalHeight]}:'words',shape:{radius:cs.borderRadius,border:cs.borderWidth+' '+cs.borderColor,shadow:cs.boxShadow}}});
 const w=root.querySelector('[data-testid="show-wash"]'),t=root.querySelector('[data-testid="show-aim"],[data-testid="show-words"]');
-return{cards,wash:w&&{at:R(w),colour:getComputedStyle(w).backgroundColor,o:O(w)},words:t&&{t:t.innerText.replace(/\\n/g,' / '),at:R(t),o:O(t),cut:t.scrollHeight>t.clientHeight+2},marks:[...root.querySelectorAll('[data-testid^="show-mark-"]')].map((e)=>[e.dataset.testid.slice(10),...R(e)]),nums:[...root.querySelectorAll('[data-testid^="show-n"]')].map((e)=>[e.innerText,...R(e),O(e)]),strokes:root.querySelector('[data-testid="show-strokes"]')?.children.length??0,lane:(()=>{const l=document.querySelector('[data-testid="combat-lane"]');return l?.getAttribute('aria-label')?R(l):null})()}})()`;
+return{cards,wash:w&&{at:R(w),colour:getComputedStyle(w).backgroundColor,o:O(w)},words:t&&{t:t.innerText.replace(/\\n/g,' / '),at:R(t),o:O(t),cut:t.scrollHeight>t.clientHeight+2},marks:[...root.querySelectorAll('[data-testid^="show-mark-"]')].map((e)=>[e.dataset.testid.slice(10),...R(e)]),paths:[...(root.querySelector('[data-testid="show-strokes"]')?.querySelectorAll('path,line,circle')??[])].map((e)=>e.getAttribute('d')??[...e.attributes].filter((a)=>/^(x|y|c|r)/.test(a.name)).map((a)=>a.name+a.value).join(' ')).slice(0,8),nums:[...root.querySelectorAll('[data-testid^="show-n"]')].map((e)=>[e.innerText,...R(e),O(e)]),strokes:root.querySelector('[data-testid="show-strokes"]')?.children.length??0,lane:(()=>{const l=document.querySelector('[data-testid="combat-lane"]');return l?.getAttribute('aria-label')?R(l):null})()}})()`;
+/** What the lane shows now: every card with its box, who is wide, and how much of each marked card another card covers. */
+const LANE = `(()=>{const n=(x)=>Math.round(x*10)/10,O=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},B=(e)=>{const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.width),n(r.height)]},q=(s)=>[...document.querySelectorAll('[data-testid="combat-lane"] '+s)];
+const nm=(i)=>__tp.view.defs[__tp.view.cards[i]?.defId]?.name??i,cards=q('[data-testid^="stage-card-"]').map((e)=>{const i=e.dataset.testid.slice(11),im=e.querySelector('img')??e;return{who:nm(i.split('@')[0]),seat:__tp.view.cards[i.split('@')[0]]?.controller,at:B(im),o:O(e)}}).filter((c)=>c.o>.05);
+const names=q('[data-testid^="lane-name-"]'),col=(e)=>getComputedStyle(e).borderTopColor,on=names.filter((e)=>names.filter((x)=>col(x)===col(e)).length===1).map((e)=>e.dataset.testid.slice(10));
+const marked=[...document.querySelectorAll('[data-testid="board-show"] [data-testid]')].filter((e)=>/^show-(hit|dead|left)-/.test(e.dataset.testid)).map((e)=>{const m=B(e);return e.dataset.testid.split('-')[1]+' '+nm(e.dataset.testid.replace(/^show-\\w+-/,''))+' '+m+' lies on '+(cards.map((c)=>{const a=c.at,w=Math.min(m[0]+m[2],a[0]+a[2])-Math.max(m[0],a[0]),h=Math.min(m[1]+m[3],a[1]+a[3])-Math.max(m[1],a[1]);return w>.5&&h>.5?c.who+' '+Math.round(100*w*h/(m[2]*m[3]))+'%':''}).filter(Boolean).join(', ')||'no lane card')});
+return{on:on.join()||'(names: '+names.length+')',cards:cards.map((c)=>c.who+(c.seat?' of '+c.seat:'')+' '+c.at+(c.o<1?' o'+c.o:'')).join(' | '),marked}})()`;
 export async function highlights(k) {
   const { want: asks, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn } = k, want = (x) => asks('hl-' + x);
   const isMenu = `[...document.querySelectorAll('*')].some((x)=>/^Board show: /.test((x.innerText??'').trim())&&x.getBoundingClientRect().width>0)`;
@@ -20,15 +26,16 @@ export async function highlights(k) {
   /** From the act: every highlight that comes until nothing is shown for `quiet` ms (or `until`); each new picture's first drawing is its 0. */
   const film = async (name, act, { until = 9000, quiet = 1600, hold = false } = {}) => {
     say(`HIGHLIGHT ${name}`); await ev('__clock.stop()'); const t = await ev('__clock.now()'); keep(`hl-${name}-before`, await grab()); const frames = [['before', await grab()]]; await act(); await ev('window.__still=false');
-    let at = t, zero = null, sig = '', none = 0, count = 0, last = null, shape = null, prev = '', lane = null;
+    let at = t, zero = null, sig = '', none = 0, count = 0, last = null, shape = null, prev = '', lane = null; const marks = new Set();
     while (at < t + until) {
       at = await ev(`__clock.to(${at}+1000/60*2,__others)`); const x = await ev(SHOW), live = !!x && (x.cards.length || x.words);
       if (!live) { if (zero !== null && last) { say(`   gone at ${Math.round(at - zero)} ms`); zero = null; last = null; sig = ''; } none += 33; if ((count || at - t > 4000) && none > quiet) break; continue; }
       none = 0; const s = x.cards.map((c) => c.as + c.i).sort().join() + (x.words?.t ?? '');
-      if (s !== sig) { if (zero !== null) say(`   replaced at ${Math.round(at - zero)} ms`); sig = s; zero = at; count++; prev = ''; shape = null; say(`   picture ${count}, first drawn ${Math.round(at - t)} ms after the act: "${x.words?.t ?? ''}"`); }
+      if (s !== sig) { if (zero !== null) say(`   replaced at ${Math.round(at - zero)} ms`); sig = s; marks.clear(); zero = at; count++; prev = ''; shape = null; say(`   picture ${count}, first drawn ${Math.round(at - t)} ms after the act: "${x.words?.t ?? ''}"`); }
       const ms = Math.round(at - zero), line = JSON.stringify([x.cards.map(c1), x.wash?.o, x.words?.o, x.nums.map((q) => q.at(-1)), x.strokes]);
       if (line !== prev && (ms < 700 || ms % 100 < 34)) console.log(`      ${String(ms).padStart(5)}: ${x.cards.map(c1).join(' ;; ')} || wash ${x.wash ? x.wash.o : 'none'} words ${x.words?.o ?? '-'} ${x.words?.at ?? ''} nums ${JSON.stringify(x.nums)} strokes ${x.strokes}${x.lane ? ' LANE ' + x.lane : ''}`); prev = line;
-      if (!shape && ms > 700) { shape = x; say('   SHAPE', JSON.stringify(x.cards.map((c) => ({ who: c.who, face: c.face, shape: c.shape }))), 'wash', JSON.stringify(x.wash), 'words cut', x.words?.cut, 'marks', JSON.stringify(x.marks)); keep(`hl-${name}-${count}-full`, await grab()); }
+      if (!shape && ms > 700) { shape = x; say('   SHAPE', JSON.stringify(x.cards.map((c) => ({ who: c.who, face: c.face, shape: c.shape }))), 'wash', JSON.stringify(x.wash), 'words cut', x.words?.cut, 'marks', JSON.stringify(x.marks), 'paths', JSON.stringify(x.paths)); keep(`hl-${name}-${count}-full`, await grab()); }
+      for (const m of [0, 300, 800, 1600]) if (ms >= m && !marks.has(m)) { marks.add(m); const L = await ev(LANE); console.log(`      LANE at ${ms}: wide ${L.on}; ${L.marked.join(' ;; ')}\n         cards: ${L.cards}`); keep(`hl-${name}-${count}-at-${String(m).padStart(4, '0')}`, await grab()); }
       if (ms % 100 < 34) { const d = await grab(); frames.push([`${count}: ${ms}`, d]); }
       last = x; if (hold && ms > 1300) break;
     }
@@ -60,6 +67,18 @@ export async function highlights(k) {
     if (seat) { await film(`${name}-1-stop`, async () => { await ev(`__tp.act(0,{kind:'pass',seat:0})`); await anaCast(n, l, at); }, { hold: true }); await film(`${name}-2-result`, () => button('Pass')); }
     else await film(name, async () => { say('  he casts:', await ev(`(()=>{const g=__tp.game,i=g.t.players[0].zones.hand.find((x)=>g.t.defs[g.t.cards[x].defId].name==='Shock');__tp.act(0,{kind:'cast',seat:0,iid:i,pay:{sources:[{iid:g.field(0,'Mountain')[0],index:0}]}});const q=g.question;return __tp.act(0,{kind:'answer',seat:0,answer:[g.field(1,'Grizzly Bears')[0]]})??(q&&q.text)})()`)); await ev(`__tp.act(0,{kind:'pass',seat:0})`); });
   }
+  /** One spell while the lane is open, from a moment on: the lane before, the stop, the result, the lane after. */
+  const inLane = async (name, m, n, l, at, { before, all = false } = {}) => {
+    await start(m); await sleep(1000); await on(); if (all) say('  hold everything:', await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'all'})`) ?? 'yes'); if (before) await before();
+    const lane = async (when) => { const L = await ev(LANE); say(`  LANE ${when}: wide ${L.on}`); console.log('         cards: ' + L.cards); keep(`hl-${name}-lane-${when}`, await grab()); };
+    await lane('before'); await film(`${name}-1-stop`, async () => { await ev(`__tp.act(0,{kind:'pass',seat:0})`); console.log('      asked', JSON.stringify(await anaCast(n, l, at))); }, { hold: true }); await lane('during');
+    await film(`${name}-2-result`, () => button('Pass')); await sleep(600); await lane('after');
+  };
+  const SW = ['Swamp', 'Swamp', 'Swamp'];
+  if (want('last')) await inLane('lane-last', 'hk', 'Murder', SW, [[0, 'Serra Angel']]);
+  if (want('wide')) await inLane('lane-wide', 'hb', 'Murder', SW, [[0, 'Centaur Courser']], { before: async () => { const p = await ev(`(()=>{const b=document.querySelector('[data-testid="lane-name-2"]')?.getBoundingClientRect();return b&&{x:b.x+b.width/2,y:b.y+b.height/2}})()`); say('  Beto\'s name:', JSON.stringify(p)); if (p) await click(p.x, p.y); await sleep(1200); } });
+  if (want('small')) await inLane('lane-small', 'hk', 'Murder', SW, [[1, 'Youthful Knight']], { all: true });
+  if (want('land')) await inLane('lane-land', 'hc', 'Boomerang', ['Island', 'Island'], [[1, 'Mountain']], { all: true });
   if (want('blow')) { await start('hk'); await sleep(1000); await on(); await film(height < 500 ? 'sideways-blow' : 'lane-blow', () => button('Next step'), { until: 12000, quiet: 5000 }); await sleep(500); keep('hl-lane-blow-after', await grab()); }
   if (want('watch')) { await start('v'); await ev('window.__turnMost=6'); await sleep(1000); await on(); await film('watching-a-fight', async () => { await button('Pass'); }, { until: 14000, quiet: 5000 }); }
 }

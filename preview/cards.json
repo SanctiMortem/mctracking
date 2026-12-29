@@ -547,5 +547,18 @@
   "small": "https://cards.scryfall.io/small/front/d/b/db87a2be-4490-45af-89d7-540549d1d6af.jpg?1783936658",
   "normal": "https://cards.scryfall.io/normal/front/d/b/db87a2be-4490-45af-89d7-540549d1d6af.jpg?1783936658",
   "oracleId": "be9d1346-4416-4ade-ae84-7a4121e0bd12"
+ },
+ "Boomerang": {
+  "typeLine": "Instant",
+  "manaCost": "{U}{U}",
+  "power": null,
+  "toughness": null,
+  "text": "Return target permanent to its owner's hand.",
+  "colors": [
+   "U"
+  ],
+  "small": "https://cards.scryfall.io/small/front/e/9/e9c163b0-fb4b-488b-a955-987c79f7bdf8.jpg?1783942237",
+  "normal": "https://cards.scryfall.io/normal/front/e/9/e9c163b0-fb4b-488b-a955-987c79f7bdf8.jpg?1783942237",
+  "oracleId": "dc4a4996-108a-4aac-850f-2d9f76403446"
  }
 }
