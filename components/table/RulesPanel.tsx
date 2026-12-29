@@ -330,8 +330,9 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
           </View>
           {/* Taller than a small phone in Spanish: the options scroll under the title. */}
           <ScrollView style={styles.scroller} contentContainerStyle={styles.passPopList}>
+          {/* A row says what it does only while it is on (a screen reader always reads it): with a hint under each the list scrolled at 375 x 812. */}
           <SectionLabel>{tw('pass.onceHead')}</SectionLabel>
-          <PassRow box on={next} label={tw('pass.next')} hint={tw('pass.nextHint')} onPress={chooseNext} />
+          <PassRow box on={next} label={tw('pass.next')} hint={next ? tw('pass.nextHint') : undefined} full={tw('pass.nextHint')} onPress={chooseNext} />
           {/* Apart from the standing choice below, whatever is picked there. It stays open: the check shows what was set. */}
           <View style={styles.passRow}>
             <View style={{ flex: 1 }}>
@@ -340,10 +341,10 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
             </View>
           </View>
           {(['once', 'always'] as const).map((when) => (
-            <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
+            <PassRow key={when} box on={end === when} label={tw(when === 'once' ? 'pass.endOnce' : 'pass.endAlways')} hint={end === when ? tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint') : undefined} full={tw(when === 'once' ? 'pass.endOnceHint' : 'pass.endAlwaysHint')} a11y={tw(when === 'once' ? 'pass.endOnceA11y' : 'pass.endAlwaysA11y')}
               onPress={() => rules.act({ kind: 'hold_end', seat: SEAT, when: end === when ? 'off' : when })} />
           ))}
-          {/* The standing choice, one of these. Only the chosen one says what it does: with a hint under each the list scrolled. */}
+          {/* The standing choice, one of these. */}
           <SectionLabel>{tw('pass.alwaysHead')}</SectionLabel>
           {standing.map((m) => {
             const on = m === mode, full = tw(`pass.${m}Hint`);
@@ -358,7 +359,7 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
             </View>
           </View>
           {([false, true] as const).map((skip) => (
-            <PassRow key={String(skip)} on={skipsAsks(snap, SEAT) === skip} label={tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')} hint={tw(skip ? 'pass.asksSkipHint' : 'pass.asksAlwaysHint')} a11y={`${tw('pass.asks')}: ${tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')}`}
+            <PassRow key={String(skip)} on={skipsAsks(snap, SEAT) === skip} label={tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')} hint={skipsAsks(snap, SEAT) === skip ? tw(skip ? 'pass.asksSkipHint' : 'pass.asksAlwaysHint') : undefined} full={tw(skip ? 'pass.asksSkipHint' : 'pass.asksAlwaysHint')} a11y={`${tw('pass.asks')}: ${tw(skip ? 'pass.asksSkip' : 'pass.asksAlways')}`}
               onPress={() => { if (skipsAsks(snap, SEAT) !== skip) rules.act({ kind: 'ask_setting', seat: SEAT, skip }); }} />
           ))}
           </ScrollView>
@@ -366,9 +367,9 @@ function PassSetting({ rules, compact, iconOnly, stacked, resting, ending }: { /
       </Modal>
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: said })} testID="pass-setting"
         style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, iconOnly && styles.passSegIcon, stacked && styles.passSegStacked, (next || isHold(mode)) && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
-        {/* The setting's name is on the button (Gabo: only an arrow showed), its icon above it when compact; in a combat on a narrow phone, the icon alone. */}
+        {/* The setting's name is on the button (Gabo: only an arrow showed), its icon above it when compact; in a combat on a narrow phone, a bolt alone whatever is set: a setting's own icon can be the recentre button's, right above it. */}
         <View style={styles.passSegIcons}>
-          {compact || iconOnly ? <Feather name={PASS_ICON[face]} size={iconOnly ? 18 : 13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
+          {compact || iconOnly ? <Feather name={iconOnly ? 'zap' : PASS_ICON[face]} size={iconOnly ? 18 : 13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
           {end ? <Feather name="sunset" size={12} color={theme.colors.priority} /> : null}
         </View>
         {iconOnly ? null : <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(paused && !next ? `pass.face.${mode}Paused` : `pass.face.${face}`)}</Text>}

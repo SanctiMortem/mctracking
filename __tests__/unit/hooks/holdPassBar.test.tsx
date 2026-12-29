@@ -194,14 +194,14 @@ it('three groups: just once, every time, questions; the same options in the thre
     for (const l of rows().filter((x) => !x.startsWith('#'))) expect(screen.getByLabelText(l).props.accessibilityHint.length).toBeGreaterThan(10);
     v.unmount();
   }
-  // Shown: under the chosen one (its warning, for Pass everything), and under the ones that are not a standing choice.
+  // Shown: under what is on (its warning, for Pass everything), and what "before the turn ends" is; nothing under the rest.
   for (const [level, seen, unseen] of [['targeted', /The default at a table/, /You give up your responses/], ['casts', /You give up your responses/, /The default at a table/]] as const) {
     const at = table().act({ kind: 'pass_level', seat: 0, level });
     const v = render(<Bars g={at} c={controls(at)} />);
     fireEvent.press(screen.getByTestId('pass-setting'));
     expect(screen.getByText(seen)).toBeTruthy();
-    for (const no of [unseen, /Stops at every priority/, /Stops at any priority/, /Stops only on your turn/]) expect(screen.queryByText(no)).toBeNull();
-    for (const yes of [/Stops for you once/, /whatever is picked below/, /nobody can tell what you hold/, /that you hold nothing/]) expect(screen.getByText(yes)).toBeTruthy();
+    for (const no of [unseen, /Stops at every priority/, /Stops at any priority/, /Stops only on your turn/, /Stops for you once/, /then it turns off/, /until you turn it off/, /that you hold nothing/]) expect(screen.queryByText(no)).toBeNull();
+    for (const yes of [/whatever is picked below/, /nobody can tell what you hold/]) expect(screen.getByText(yes)).toBeTruthy();
     v.unmount();
   }
 });
@@ -222,6 +222,7 @@ it('what is on is what it shows: the choice, a Hold next on top of it, and the e
   tap(ONCE);
   expect(screen.getByTestId('pass-pop')).toBeTruthy(); // stays open: the check is what it answers with
   expect(on()).toEqual([NEXT, ONCE, ALL]);
+  for (const now of [/Stops for you once/, /then it turns off/]) expect(screen.getByText(now)).toBeTruthy();
   expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Hold next priority.*Pass everything.*turn ends: once/);
   expect(screen.getByText(/Holding before the turn ends, once/)).toBeTruthy();
   tap(ALWAYS);

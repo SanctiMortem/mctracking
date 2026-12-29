@@ -289,11 +289,15 @@ describe('the pass setting in a combat', () => {
     const setting = () => screen.getByLabelText(/^Pass setting: Pass until something targets me/);
     expect(setting()).toBeTruthy();
     expect(screen.getByTestId('pass-setting-icon')).toBeTruthy();
+    // (A bolt whatever is set: "until targeted" has the recentre button's crosshair, and that button stands right above.)
+    const drawn = () => screen.UNSAFE_getAllByType(require('@expo/vector-icons').Feather).find((f) => f.props.testID === 'pass-setting-icon')!.props.name;
+    expect(drawn()).toBe('zap');
     expect(screen.queryByTestId('pass-setting-name')).toBeNull();
     fireEvent.press(setting());
     press('Hold next priority (once)');
     expect(p.sent[p.sent.length - 1]).toMatchObject({ kind: 'hold', seat: 0, mode: 'next' });
     expect(screen.getByLabelText(/^Pass setting: Hold next priority/)).toBeTruthy();
+    expect(drawn()).toBe('zap');
     on(() => !snap().overlay.combat && t.t.step === 'main2');
     expect(t.t.step).toBe('main2');
     expect(screen.getByTestId('pass-setting-name')).toBeTruthy();
