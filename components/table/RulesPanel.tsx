@@ -827,7 +827,8 @@ function SourceGroups({ state, engine, sources, picked, need, setPicked, setColo
         return (
           <View key={g.key}>
             {groupHeading(g, all[at - 1]) ? <Text style={styles.manaSection}>{groupHeading(g, all[at - 1])}</Text> : null}
-            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${g.strings ? `, ${g.strings}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
+            {/* (Never `disabled`: the minus is inside it, and a browser sends no press to what is inside a disabled button.) */}
+            <Pressable onPress={() => use(g)} accessibilityState={{ disabled: !left }} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${g.strings ? `, ${g.strings}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
               style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
               <SourcePips makes={g.makes} options={g.options} size={24} countStyle={styles.manaLabel} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
@@ -1155,7 +1156,7 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null && !helped ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
+      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
