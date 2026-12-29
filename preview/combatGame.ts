@@ -58,7 +58,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'srm' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pay${string}` = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'srm' | 'show' | 'numbers' | 'hl' | 'hlland' | 'menus' | 'unearth' | 'bolt' | 'mix' | 'three' | 'nil' | 'sr' | 'srlong' | `pile${number}` | `pay${string}` = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -89,6 +89,8 @@ export class CombatGame {
     // (The pay sheet: his board and his hand for each state of it. ALL is every other card he has there.)
     const pay = typeof big === 'string' ? PAY[big] : undefined;
     if (pay) SPECS[0] = { field: pay.field, tokens: [], hand: [...pay.hand, 'Craw Wurm', 'Forest'] };
+    // (Damage divided over a pile: so many identical 2/2 tokens of Ana's, and a 6/4 of his without trample.)
+    if (typeof big === 'string' && big.startsWith('pile')) { SPECS[1] = { ...SPECS[1], tokens: [['Zombie', +big.slice(4)]] }; SPECS[0] = { ...SPECS[0], field: ['Craw Wurm', ...SPECS[0].field] }; }
     if (big === 'three') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 3]] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
@@ -290,7 +292,18 @@ const hkOf = (as: 'hl' | 'hlland' | 'sr') => {
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
 };
 /** a: Gabo chooses attackers, three opponents. b: Ana attacks, Gabo chooses blockers. c and d go on from b by real taps (preview/shoot.mjs). */
+/** His Craw Wurm at Ana, blocked by all her `n` Zombies (and by `other`); `hurt`: damage put on the first of them beforehand, by hand, as the builder's own test does. */
+const piled = (n: number, other?: string, hurt = 0) => {
+  const g = new CombatGame(0, false, `pile${n}`), wurm = g.field(0, 'Craw Wurm')[0], z = g.field(1, 'Zombie');
+  if (z.length !== n) throw new Error(`${z.length} Zombies`);
+  g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: wurm, defender: 1 }] } as RulesAction);
+  g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+  g.anaBlocks([...z, ...(other ? [g.field(1, other)[0]] : [])].map((b) => [b, wurm]));
+  if (hurt) { const s = g.snap; (g.engine as unknown as { state: TableState }).state = { ...g.t, rules: { ...s, overlay: { ...s.overlay, damage: { ...s.overlay.damage, [z[0]]: hurt } } } as unknown as TableState['rules'] }; }
+  return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
+};
 export const MOMENTS: Record<string, () => CombatGame> = {
+  z2: () => piled(2), z3: () => piled(3), z8: () => piled(8), z2x: () => piled(2, 'Hill Giant'), z14: () => piled(14, undefined, 1),
   /** The menus. me: his main phase, three players. mr: Ana has attacked him, the pass is hers. mb, mx: four Mountains and a Bolt; Mountains, Forests and a red-green creature. m3: he chooses attackers, a pile of three. */
   ...Object.fromEntries(Object.keys(PAY).map((k) => [k, () => new CombatGame(0, 'cards', k as `pay${string}`)])),
   me: () => new CombatGame(0, false, 'menus'), mu: () => new CombatGame(0, false, 'unearth').unearths(), mr: () => new CombatGame(1).anaAttacks(), mb: () => new CombatGame(0, false, 'bolt'), mx: () => new CombatGame(0, false, 'mix'),

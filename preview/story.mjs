@@ -82,7 +82,12 @@ export async function story(k) {
         if (end(x, clock - (zero ?? Infinity), clock - from)) break;
       }
       if (zero === null) { say(`   ${phase}: NOTHING DRAWN`, await ev('__tp.where()')); save(id, `${phase}-nothing`, await grab()); }
-      else grids.push([name(id, `${phase}-every-50`), frames.slice(0, 90)]); return zero;
+      else grids.push([name(id, `${phase}-every-50`), frames.slice(0, 90)]);
+      if (zero !== null && phase === 'result') {
+        const R = rows.filter((x) => x.phase === phase), full = R.findLastIndex((x) => x.spell?.o > 0.98), k = JSON.stringify(R[full]?.spell?.at), away = R.findIndex((x, i) => i > R.findIndex((y) => JSON.stringify(y.spell?.at) === k) && JSON.stringify(x.spell?.at) !== k);
+        if (away > 0) { const z = t0 + R[away].ms - zero; say(`   the spell first moves at ${R[away].ms}; the hit's look from ${R.find((x) => x.cards?.some((c) => c.as === 'dead'))?.ms}`); grids.push([name(id, 'leaves-every-50'), frames.filter(([ms]) => +ms >= z - 55).map(([ms, d]) => [`${Math.round(+ms - z)}`, d])]); }
+      }
+      return zero;
     };
     const rest = async (what) => { save(id, `rest-${what}`, await grab()); const x = await ev('__story()'); say(`  AT REST, ${what}:`, short(x)); console.log('      CARDS ' + J(x.cards)); console.log('      PLATE ' + J(x.plate)); console.log('      LINE ' + J(x.line)); console.log('      LIES ' + J(await ev('__lies()'))); console.log('      DIM ' + J(x.dim) + ' NUMS ' + J(x.nums)); };
     for (let i = 0; i < 4 && (await ev('__tp.game.snap.stack.priority')) !== seat; i++) await ev(`__tp.act(__tp.game.snap.stack.priority,{kind:'pass',seat:__tp.game.snap.stack.priority})`);
