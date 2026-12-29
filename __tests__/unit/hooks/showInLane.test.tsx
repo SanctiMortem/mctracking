@@ -499,6 +499,20 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryAllByTestId(/^show-mark-/).map((n) => n.props.testID)).toEqual(mark ? [mark] : []);
   });
 
+  it('what nobody was stopped for: your own spell is told as the story; an opponent\'s as ever, with no dim and no travelling spell', async () => {
+    const p = await start(), wolf = p.seen(1, 'Wolf 0'), bear = p.seen(0, 'Bear 0');
+    murder(p, ME, p.real(1, 'Wolf 0'), true);
+    await pass(1200);
+    expect(screen.getByTestId('show-dim')).toBeTruthy();
+    expect(screen.getByTestId(`show-dead-${wolf}`)).toBeTruthy();
+    await pass(3000);
+    // (All of it before the phone could draw the stop.)
+    act(() => { murder(p, 1, p.real(0, 'Bear 0'), true); });
+    await pass(600);
+    expect(screen.queryByTestId('show-dim')).toBeNull();
+    expect(screen.getByTestId(`show-dead-${bear}`)).toBeTruthy();
+  });
+
   it('the line under the table stays up for as long as the result is told, then goes down', async () => {
     const p = await start();
     murder(p, 1, p.real(0, 'Bear 0'));

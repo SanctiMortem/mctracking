@@ -10,7 +10,7 @@
  * result; what goes by without them is one picture when the turn ends.
  *
  * The look is "Left in the light" with small marks (Gabo's pick, 2026-12-27, design board docs/design/turn-and-show, S2
- * with S3's marks). A spell, and whatever the game stopped this player for, is told as one story from the stop to its
+ * with S3's marks). Your own spell, and whatever the game stopped you for, is told as one story from the stop to its
  * result: the table dims, and what it is about is left in the light (ShowStage.tsx; Gabo, 2026-12-29). A result nobody was
  * stopped for and a turn's recap (Act, here) dim nothing: what died shows as a pale ghost where it stood, on a faint red
  * pool, with a small mark.
@@ -456,9 +456,9 @@ export function BoardShow({ show, places, tableRef, bottom, ptFor }: {
 }) {
   useSyncExternalStore(show.store.subscribe, show.store.version);
   const { now, done, gone, aim, aimKey, touched, hold } = show;
-  // A spell, and whatever the game stopped this player for, is one story from the stop to its result (ShowStage.tsx); all else as ever (Act).
+  // Your own spell, and whatever the game stopped you for, is one story to its result (ShowStage.tsx); all else as ever (Act).
   const [told, setTold] = useState<Told | null>(null);
-  const keyOf = (x: Shown) => x.aim?.item.id ?? x.moment.items.find((id) => id === told?.key || show.seen(id)) ?? (x.moment.kind === 'spell' ? x.moment.items[0] ?? x.moment.id : null);
+  const keyOf = (x: Shown) => x.aim?.item.id ?? x.moment.items.find((id) => id === told?.key || show.seen(id)) ?? (x.moment.kind === 'spell' && x.moment.by === 0 ? x.moment.items[0] ?? x.moment.id : null);
   const key = now ? keyOf(now) : null;
   const leave = () => setTold((t) => t && { ...t, leaving: true });
   useEffect(() => {
