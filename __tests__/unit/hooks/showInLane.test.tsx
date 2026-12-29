@@ -531,14 +531,23 @@ describe('one story, from the stop to its result', () => {
     expect(screen.queryByTestId('show-stage')).toBeNull();
   });
 
-  it('BUDGET, its whole time: a spell nobody was stopped for is told in no more than it took before the story (2700 ms), counted from the news to the table as it is', async () => {
+  it('BUDGET, its whole time: a spell nobody was stopped for is told in no more than it took before the story (2700 ms), counted from the news to the line under the table gone again', async () => {
     const p = await start(), frame = 1000 / 60;
     // (Whatever a step waits for a measurement or a drawing is in the sum: three frames each time.)
+    // (In Ana's turn: once it has resolved the game waits for her, and nothing else has the line.)
+    p.until(() => p.t.t.activeSeat === 1 && p.t.t.step === 'main1' && p.snap.stack.priority === 1 && !p.snap.pending, () => { const q = p.t.question as { among?: string[]; min?: number }; return q.among?.slice(0, q.min ?? 0) ?? 0; });
+    await pass(12000);
     mockSlow.ms = 50;
+    // (Cast, with its line under the table; you are not asked: the next table this phone hears of has it resolved.)
+    p.send(1, { kind: 'cast', seat: 1, iid: p.real(1, 'Test Murder', 'hand') } as RulesAction);
+    for (let i = 0; i < 4 && p.snap.pending?.seat === 1; i++) p.send(1, { kind: 'answer', seat: 1, answer: p.t.question?.kind === 'choose_option' ? 0 : [p.real(0, 'Bear 0')] } as unknown as RulesAction);
+    await pass(1000);
+    expect(screen.queryByTestId('board-show')).toBeNull();
+    expect(screen.getByTestId('event-stack-item')).toBeTruthy();
     const t0 = Date.now();
-    act(() => { murder(p, 1, p.real(0, 'Bear 0'), true); });
+    act(() => { p.until(() => !p.snap.stack.items.length); });
     let seenIt = 0, over = 0;
-    while (!over && Date.now() - t0 < 4000) { await act(async () => { await jest.advanceTimersByTimeAsync(frame); }); const on = !!screen.queryByTestId('board-show'); if (on) seenIt++; else if (seenIt) over = Date.now() - t0; }
+    while (!over && Date.now() - t0 < 4000) { await act(async () => { await jest.advanceTimersByTimeAsync(frame); }); const on = !!screen.queryByTestId('board-show') || !!screen.queryByTestId('event-line'); if (on) seenIt++; else if (seenIt) over = Date.now() - t0; }
     // (Before: 300 to settle, 2200 to read and 170 to go, and its own frames between them.)
     expect(over).toBeGreaterThan(2400);
     expect(over).toBeLessThanOrEqual(2700);

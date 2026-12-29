@@ -163,6 +163,7 @@ const NO_DAMAGE = () => 0;
 /** With the lane open nobody is marked on the boards. */
 const NO_MARKS = new Map<string, CombatMark>();
 /** Nothing is being picked: the fight as it stood in the damage moment. */
+const NOBODY: ReadonlySet<string> = new Set();
 const NO_PICK = { ask: null, active: false, pairs: new Map(), sent: false, follows: false };
 const SEAT = 0;
 /** The log sheet closes before the reveal sheet opens (iOS drops a Modal shown while another is being dismissed). */
@@ -408,7 +409,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   pickRef.current = pick;
   // Combat damage divided on the lane, under its attacker (useDamageAsk), instead of in the question's sheet.
   const laneAttackers = useMemo(() => new Set((rules ? combatOf(state)?.attackers ?? [] : []).map((a) => a.iid)), [state, rules ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dmg = useDamageAsk(state, rules ?? null, laneOn, laneAttackers);
+  const laneSize = useRef({ width: 0, height: 0 });
+  const dmg = useDamageAsk(state, rules ?? null, laneOn, laneAttackers, laneSize.current);
   const dmgRef = useRef(dmg);
   dmgRef.current = dmg;
   const onBoard = pick.active || pick.follows || dmg.active;
@@ -565,6 +567,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   /** The line on the screen now, in points from the table's top (0: no split). */
   const splitRef = useRef(0);
   const boardsH = tableH || span;
+  laneSize.current = { width: handW, height: boardsH };
   const lineAt = split && !across ? clampLine(line.share * boardsH, boardsH) : 0;
 
   // ── Drops ────────────────────────────────────────────────────────────────
@@ -704,11 +707,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // (Your attack is sent and the engine asks at whom each goes, a message for each in a game on the line: it stands as you sent it.)
   const sentAs = useRef<StageModel | null>(null);
   const asSent = laneOpen && declaring(state, rules?.snap) && rules?.snap.pending?.seat === SEAT ? sentAs.current : null;
+  // Those whose damage was divided here: their blockers stand one by one, and go on so until this combat is over (a pile again before the blow would be a motion for nothing).
+  const apartNow = useRef<{ of: string; ids: ReadonlySet<string> }>({ of: '', ids: NOBODY }), combatIs = fighting ? `${state.turn}:${fighting.attackingSeat}` : '';
+  if (combatIs && apartNow.current.of !== combatIs) apartNow.current = { of: combatIs, ids: NOBODY };
+  if (dmg.active && dmg.rows.some((r) => !apartNow.current.ids.has(r.row.iid!))) apartNow.current = { of: combatIs, ids: new Set([...apartNow.current.ids, ...dmg.rows.map((r) => r.row.iid!)]) };
+  const apart = apartNow.current.ids;
   const stage = useMemo(() => asSent ?? (laneOpen && rules && laneDamage ? stageModel(state, rules.snap, {
     pick: { ask: pick.ask, active: pick.active, pairs: pick.pairs, sent: pick.sent, follows: pick.follows }, damage: laneDamage, dealt: dealtOut,
     // (While a division is asked for there is no forecast: an attacker nobody blocks still deals all of its damage.)
-    through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'),
-  }) : null), [asSent, laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has]); // eslint-disable-line react-hooks/exhaustive-deps
+    through: laneThrough || dmgPast ? (iid) => dmgPast?.get(iid) ?? laneThrough?.[iid] ?? (dmgPast && fighting?.attackers.some((a) => a.iid === iid && !a.blocked && !a.blockedBy.length) ? laneDamage(iid) : null) : undefined, ptFor, tramples: (iid) => has(iid, 'trample'), apart,
+  }) : null), [asSent, laneOpen, state, rules?.snap, pick.ask, pick.active, pick.pairs, laneDamage, laneThrough, dmgPast, ptFor, has, apart]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!asSent) sentAs.current = stage?.picking === 'attack' ? { ...stage, picking: null } : null;
   /** "Whole table": the lane is folded to its step track, their board has the room, whoever fights stands at home. */
   const [whole, setWhole] = useState(false);
@@ -719,7 +727,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     const snap = snapshotOf(b.before);
     if (!snap || !rules?.catalog) return null;
     return stageModel({ ...b.before, step: 'combat_damage' }, { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } }, {
-      pick: NO_PICK, damage: combatDamageOf({ table: b.before, overlay: snap.overlay }, rules.catalog.behaviourOf), through: (iid) => b.through[iid] ?? 0, ptFor, tramples: (iid) => keywordIcons(b.before, iid, ptEngine).some((k) => k.key === 'trample'),
+      pick: NO_PICK, damage: combatDamageOf({ table: b.before, overlay: snap.overlay }, rules.catalog.behaviourOf), through: (iid) => b.through[iid] ?? 0, ptFor, tramples: (iid) => keywordIcons(b.before, iid, ptEngine).some((k) => k.key === 'trample'), apart,
     });
   }, whole, dealtOut);
   standing.current = blow.holding || rowsKept;
