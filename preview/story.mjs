@@ -82,6 +82,7 @@ export async function story(k) {
     const rest = async (what) => { save(id, `rest-${what}`, await grab()); const x = await ev('__story()'); say(`  AT REST, ${what}:`, short(x)); console.log('      CARDS ' + J(x.cards)); console.log('      PLATE ' + J(x.plate)); console.log('      LINE ' + J(x.line)); console.log('      LIES ' + J(await ev('__lies()'))); console.log('      DIM ' + J(x.dim) + ' NUMS ' + J(x.nums)); };
     for (let i = 0; i < 4 && (await ev('__tp.game.snap.stack.priority')) !== seat; i++) await ev(`__tp.act(__tp.game.snap.stack.priority,{kind:'pass',seat:__tp.game.snap.stack.priority})`);
     say('  asked:', J(await ev(`__tp.game.puts(${seat},${J(card)},${J(lands)},${J(at)},${!!o.ability})`)));
+    if (o.late) say('  Ana holds every priority:', (await ev(`__tp.act(1,{kind:'hold',seat:1,on:true,mode:'all'})`)) ?? 'yes');
     if (o.own) await ev(`__tp.game.snap.stack.priority===${seat}&&__tp.act(${seat},{kind:'pass',seat:${seat}})`);
     await ev('window.__still=false');
     // The way back and the closing up: 700 ms with nothing drawn, or 6 s.
