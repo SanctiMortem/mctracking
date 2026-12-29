@@ -534,5 +534,18 @@
   "small": "https://cards.scryfall.io/small/front/b/8/b8e8c3b4-3b8d-48a4-b427-a2b8ac3e2f8b.jpg?1793364377",
   "normal": "https://cards.scryfall.io/normal/front/b/8/b8e8c3b4-3b8d-48a4-b427-a2b8ac3e2f8b.jpg?1793364377",
   "oracleId": "3c549374-6c37-42e0-8d88-a8555d46732d"
+ },
+ "Dregscape Zombie": {
+  "typeLine": "Creature — Zombie",
+  "manaCost": "{1}{B}",
+  "power": "2",
+  "toughness": "1",
+  "text": "Unearth {B} ({B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/d/b/db87a2be-4490-45af-89d7-540549d1d6af.jpg?1783936658",
+  "normal": "https://cards.scryfall.io/normal/front/d/b/db87a2be-4490-45af-89d7-540549d1d6af.jpg?1783936658",
+  "oracleId": "be9d1346-4416-4ade-ae84-7a4121e0bd12"
  }
 }
