@@ -108,7 +108,7 @@ it('in Spanish, short enough for a narrow phone; the same words in both language
   for (const d of [en, es]) for (const [, v] of flat({ a: d.table.passingOn.their, b: d.table.passingOn.your })) expect(v.replace('{{name}}', 'Computer').length).toBeLessThanOrEqual(36);
 });
 
-it('after combat damage: what the stop is for is named, with what comes next; in Spanish too, and alone at the table', async () => {
+it('after combat damage: what the stop is for is named first, with its card; in Spanish too, and alone at the table', async () => {
   const cards: Record<string, CardSpec> = { ...CARDS, 'Trap Door': ['Enchantment', '{0}: Tap target attacking creature.'] };
   const fight = (seats: string[][]) => {
     const g = new LiveTable(cards, seats).put(0, 'Bear').put(0, 'Trap Door').act({ kind: 'start', ...(seats.length > 1 ? { flow: 'auto' as const } : {}) });
@@ -121,13 +121,16 @@ it('after combat damage: what the stop is for is named, with what comes next; in
   };
   const g = fight([['Bear', 'Trap Door'], []]);
   const last = () => at(g, {}, { stack: { ...g.snap.stack, passed: [1] } }); // (Ana has passed: his pass ends the step.)
-  expect(said(g)!.detail).toMatch(/Your combat damage: use Trap Door while the attack lasts, or pass$/);
-  expect(said(g, last())!.detail).toContain('Your combat damage: use Trap Door while the attack lasts, or pass, then the end of combat');
+  const door = g.field('Trap Door')[0];
+  // First and whole, then the result; the card beside it is the one to use, not one that fought.
+  expect(said(g)).toMatchObject({ kind: 'combat', hold: true, iid: door });
+  expect(said(g)!.detail).toMatch(/^Use Trap Door, or pass to end combat · 2 to Ana/);
+  expect(said(g, last())!.detail).toBe(said(g)!.detail);
   await i18n.changeLanguage('es');
-  expect(said(g, last())!.detail).toContain('usa Trap Door mientras dure el ataque, o pasa, luego el final del combate');
+  expect(said(g, last())!.detail).toMatch(/^Usa Trap Door, o pasa para terminar el combate · /);
   await i18n.changeLanguage('en');
   g.act({ kind: 'pass', seat: 0 });
   expect(g.t.step).toBe('end_of_combat');
-  expect(said(g, last())!.detail).toContain('Your end of combat: use Trap Door while the attack lasts, or pass, then main phase 2');
-  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toContain('use Trap Door while the attack lasts, or pass');
+  expect(said(g, last())!.detail).toMatch(/^Use Trap Door, or pass to end combat · /);
+  expect(said(fight([['Bear', 'Trap Door']]))!.detail).toMatch(/^Use Trap Door, or pass to end combat/);
 });

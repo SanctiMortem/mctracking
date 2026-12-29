@@ -39,12 +39,12 @@ export const DamageAskBar = memo(function DamageAskBar({ dmg, reader }: { dmg: D
 });
 
 /** In the bar while dividing: start over, and deal it. */
-export function DamageAskButtons({ dmg, compact, stacked }: { dmg: DamageAsk; compact?: boolean; stacked?: boolean }) {
+export function DamageAskButtons({ dmg, off, compact, stacked }: { dmg: DamageAsk; /** The lane is folded away: nothing is answered that can't be seen. */ off?: boolean; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.buttons, compact && !stacked && styles.buttonsCompact, stacked && styles.buttonsStacked]} testID="damage-buttons">
-      <TurnButton compact={compact} label={tw('pick.divideReset')} onPress={dmg.reset} disabled={dmg.sent} />
-      <TurnButton big compact={compact} primary={dmg.ok} label={tw('pick.divideDeal')} onPress={dmg.confirm} disabled={!dmg.ok || dmg.sent} />
+      <TurnButton compact={compact} label={tw('pick.divideReset')} onPress={dmg.reset} disabled={off || dmg.sent} />
+      <TurnButton big compact={compact} primary={dmg.ok && !off} label={tw('pick.divideDeal')} onPress={dmg.confirm} disabled={off || !dmg.ok || dmg.sent} />
     </View>
   );
 }

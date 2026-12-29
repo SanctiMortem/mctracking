@@ -54,7 +54,7 @@ describe('a table game, engine on', () => {
     expect(screen.getByLabelText('Read Quiet Bear')).toBeTruthy();
     if (process.env.SHOW) process.stdout.write(`${n} players: select ${select.total}, open ${open.total}, close ${close.total}\n`);
     // The panel is drawn for real here: 321 and 330 to select a card before its picture could be tapped.
-    expect(select.total).toBeLessThanOrEqual(n === 3 ? 321 : 330);
+    expect(select.total).toBeLessThanOrEqual(n === 3 ? 297 : 306);
     expect([open.of('FieldCard'), close.of('FieldCard')]).toEqual([0, 0]);
     // A swipe is not a tap.
     tapPicture(30);

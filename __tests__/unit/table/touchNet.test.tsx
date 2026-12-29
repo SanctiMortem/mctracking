@@ -17,11 +17,7 @@ jest.mock('react-native-gesture-handler', () => {
     GestureDetector: ({ children }: { children: unknown }) => children,
   };
 });
-jest.mock('react-native-reanimated', () => {
-  const { View } = require('react-native');
-  const { useRef } = require('react');
-  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: () => ({}), useSharedValue: (v: unknown) => useRef({ value: v }).current };
-});
+jest.mock('react-native-reanimated', () => require('../../helpers/thumb').reanimatedMock());
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 
 import { act, render, renderHook } from '@testing-library/react-native';

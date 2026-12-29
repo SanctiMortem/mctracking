@@ -3996,8 +3996,8 @@
         "cleanup": "tu limpieza"
       },
       "in": "en {{step}}",
-      "use": "usa {{names}} mientras dure el ataque, o pasa",
-      "useMore": "usa {{names}} (y {{n}} más) mientras dure el ataque, o pasa",
+      "use": "Usa {{names}}, o pasa para terminar el combate",
+      "useMore": "Usa {{names}} (o {{n}} más), o pasa para terminar el combate",
       "or": " o ",
       "stop": {
         "attackersAtYouShort": "Responde, o pasa para elegir tus bloqueos.",
@@ -4025,6 +4025,7 @@
       "chooses": "{{name}} está eligiendo",
       "choosesAttackers": "{{name}} está eligiendo atacantes",
       "whole": "Mesa completa",
+      "folded": "El combate está plegado · toca «Mesa completa» para traerlo de vuelta",
       "wholeA11y": "Mesa completa: ver los tableros como siempre",
       "landsUp": "{{n}} tierras sin girar",
       "life": "{{n}} vidas",
@@ -4080,6 +4081,7 @@
       "declaredNext": "Sigue: bloqueadores.",
       "blocksNote": "Los bloqueos ya están declarados.",
       "blocksNext": "Sigue: daño de combate.",
+      "dealtNote": "El daño ya está hecho.",
       "watchNote": "No estás en este combate.",
       "divides": "{{name}} está repartiendo el daño",
       "dividesNext": "Después se hace todo a la vez",

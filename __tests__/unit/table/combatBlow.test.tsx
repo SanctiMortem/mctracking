@@ -125,6 +125,10 @@ it('the approved times: the pause, the beat, the hold', () => {
   expect(blowTimes({ late: false, beats: [beat] }).map((x) => x.at)).toEqual([T.blowIn, T.blowIn + T.blow, T.blowIn + T.blow + T.hold]);
   expect(blowTimes({ late: false, beats: [{ ...beat, firstStrike: true }, beat] }).map((x) => x.at)).toEqual([350, 800, 1550, 2045, 3395]);
   expect(blowTimes({ late: true, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);
+  // The lane was folded away: it comes back first. With blockers nobody had seen yet, both at once.
+  expect(blowTimes({ late: false, wait: T.fold.edge, beats: [beat] })[0].at).toBe(T.fold.edge + T.blowIn);
+  expect(blowTimes({ late: true, wait: T.fold.edge, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);
+  expect([T.fold.cards, T.fold.edge, T.unfoldLift.cards, T.unfoldLift.edge]).toEqual([280, 280, 200, 200]);
 });
 
 describe('on the screen', () => {
