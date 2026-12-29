@@ -28,3 +28,18 @@ export const useFolded = (): boolean => useSyncExternalStore(hearing, () => fold
 const NOBODY: ReadonlySet<string> = new Set();
 /** Those still travelling, for your row (`mine`); another player's row has none and is never told. */
 export const useHoming = (mine: boolean): ReadonlySet<string> => useSyncExternalStore(listen, () => (mine ? onTheWay : NOBODY));
+
+/** The cards with the gold edge while the lane is folded, by board, with that board's zoom: told to those cards alone. */
+interface Edged<Z> { on: ReadonlySet<string>; zoom: Z }
+const edged = new Map<number, Edged<unknown>>();
+const tellEdged = new Set<() => void>();
+const listenEdged = (f: () => void) => { tellEdged.add(f); return () => { tellEdged.delete(f); }; };
+export function setEdged<Z>(seat: number, at: Edged<Z> | null): void {
+  if (at ? edged.get(seat) === at : !edged.has(seat)) return;
+  if (at) edged.set(seat, at); else edged.delete(seat);
+  for (const f of [...tellEdged]) f();
+}
+/** This card's: its board's zoom (`true`: it has none to follow); null: no edge. */
+export function useEdged<Z>(iid: string): Z | true | null {
+  return useSyncExternalStore(listenEdged, () => { for (const b of edged.values()) if (b.on.has(iid)) return (b.zoom ?? true) as Z | true; return null; });
+}

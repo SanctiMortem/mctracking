@@ -129,7 +129,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => <View key={c.iid}><Tile def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />{fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x)) ? <View pointerEvents="none" style={[styles.fights, { width: tile, height: Math.round(tile * TILE_RATIO) }]} testID={`fight-edge-${c.iid}`} /> : null}</View>)}
+                {drawn.map((c) => <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} fights={!!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x))} />)}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
@@ -142,7 +142,7 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
 });
 
 /** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
-const Tile = memo(function Tile({ def, on: c, card, width, pt }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null }) {
+const Tile = memo(function Tile({ def, on: c, card, width, pt, fights }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null; /** In the fight, with the lane folded: a gold edge, under its number. */ fights?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const face = faceOf(def, c.faceIndex ?? 0);
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
@@ -150,7 +150,7 @@ const Tile = memo(function Tile({ def, on: c, card, width, pt }: { def: CardDef 
   const w = width * 1.28;
   const words = () => <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
-    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking]}>
+    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking, fights && styles.fights]} testID={fights ? `fight-edge-${card.iid}` : undefined}>
       {c.faceDown ? <CardBack width={width} /> : uri
         ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} words={words} />
         : words()}
@@ -177,8 +177,8 @@ const createStyles = tableStyles((T) => ({
   tiles: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 3, marginTop: 1, flex: 1, alignContent: 'flex-start' as const },
   tile: { borderRadius: 3, overflow: 'hidden' as const, backgroundColor: T.raised },
   tapped: { opacity: 0.5, transform: [{ rotate: '9deg' as const }] },
-  fights: { position: 'absolute' as const, left: 0, top: 0, borderRadius: 3, borderWidth: 1.5, borderColor: T.accent },
   attacking: { borderWidth: 1.5, borderColor: T.danger },
+  fights: { borderWidth: 1.5, borderColor: T.accent },
   tileName: { fontFamily: T.font, color: T.text, fontSize: 6, padding: 1 },
   pt: { position: 'absolute' as const, right: 0, bottom: 0, fontFamily: T.fontNumber, color: T.text, backgroundColor: T.panel, fontSize: 9, lineHeight: 11, paddingHorizontal: 2, borderTopLeftRadius: 3, overflow: 'hidden' as const },
   count: { position: 'absolute' as const, right: 0, top: 0, fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 8, lineHeight: 10, paddingHorizontal: 2, borderBottomLeftRadius: 3, overflow: 'hidden' as const },

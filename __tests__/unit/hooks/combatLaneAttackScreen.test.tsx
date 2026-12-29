@@ -244,6 +244,10 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(deal()).toEqual([true, true]);
   await still(COMBAT_TIMES.fold.cards + 60);
   log.fold += mockDrawn.cards;
+  // The edge lies in the card, over its picture: a pile's number, drawn after it, is over the edge; and it turns with the card.
+  const onLarge = edges().filter((id) => screen.queryByTestId(`slot-${id}`));
+  expect(onLarge.length).toBeGreaterThan(0);
+  for (const id of onLarge) expect(within(screen.getByTestId(`slot-${id}`)).getAllByRole('button').some((b) => within(b).queryByTestId(`fight-edge-${id}`))).toBe(true);
   // The gold edge is the only mark of who fights: no words on any card of theirs. (The board of the one who blocks, large.)
   fireEvent.press(screen.getByTestId('glance-1'));
   expect(screen.getByTestId('their-name')).toHaveTextContent(p.shown.players[1].name);

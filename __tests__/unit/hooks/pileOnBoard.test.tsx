@@ -36,6 +36,7 @@ jest.mock('@/components/table/FocusPanel', () => ({
   },
 }));
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { apply, type CardDef, type TableEvent, type TableState } from '@/game';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
@@ -103,4 +104,11 @@ it('by hand on a phone that runs the engine itself: both at once is refused and 
   act(() => { h.result.current.rules!.doCount({ iid, max: 2, what: 'sacrifice' }, 1); });
   expect(tokens(g.t)).toHaveLength(1);
   expect(g.snap.pending?.seat).not.toBe(0);
+});
+
+it('a pile stands over its neighbours, so the card beside it never covers its number; a single card does not', () => {
+  const g = asked();
+  render(<Phone g={g} />);
+  const over = Object.fromEntries(screen.getAllByTestId(/^slot-/).map((n) => [g.t.defs[g.t.cards[(n.props.testID as string).slice(5)].defId].name, StyleSheet.flatten(n.props.style).zIndex ?? 0]));
+  expect(over).toMatchObject({ Saproling: 1, Bear: 0 });
 });

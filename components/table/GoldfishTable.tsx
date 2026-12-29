@@ -69,7 +69,7 @@ import { useDamageAsk } from './useDamageAsk';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
 import { laneNote, laneWords } from './laneWords';
-import { setFolded, useFolded, useHoming } from './stageClock';
+import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { FOLD_H, leastLine } from './stageLayout';
 import { keyCard, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
@@ -1996,6 +1996,12 @@ function Mat({
   const gone = (id: string) => (out?.size || homing.size || leaving ? (groups.get(id) ?? [id]).filter((x) => out?.has(x) || homing.has(x) || leaving?.has(x)).length : 0);
   /** Nobody is left at this place: it is kept, as a faint dashed outline. */
   const empty = (id: string) => gone(id) >= (groups.get(id)?.length ?? 1);
+  /** The cards that have the gold edge now, told to them alone. */
+  const edged = fighting?.size ? field.order.filter((id) => !empty(id) && (groups.get(id) ?? [id]).some((x) => fighting.has(x))).join(' ') : '';
+  useLayoutEffect(() => {
+    setEdged(mat.seat, edged ? { on: new Set(edged.split(' ')), zoom } : null);
+    return () => setEdged(mat.seat, null);
+  }, [edged, zoom, mat.seat]);
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
@@ -2014,7 +2020,7 @@ function Mat({
         // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
         const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
         return (
-          <View key={id} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased, empty(id) && styles.away, steps(id) && { top: o.y + peekDir * CARD_H * TAP_LIFT, zIndex: 5 }]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
+          <View key={id} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && { top: o.y + peekDir * CARD_H * TAP_LIFT, zIndex: 5 }]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
               <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
                 accessibilityRole="button" testID={`tucked-${id}`}
@@ -2033,7 +2039,6 @@ function Mat({
               );
             })}
             <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : picking && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
-            {fighting?.size && !empty(id) && (groups.get(id) ?? [id]).some((x) => fighting.has(x)) ? <FightEdge zoom={zoom} turned={!!card.tapped} id={id} /> : null}
           </View>
         );
       })}
@@ -2042,11 +2047,11 @@ function Mat({
 }
 
 /** The gold edge of a creature that fights, while the lane is folded: about as thin on the screen whatever the board's zoom. */
-function FightEdge({ zoom, turned, id }: { zoom?: SharedValue<number>; turned: boolean; id: string }) {
+function FightEdge({ zoom, id }: { zoom?: SharedValue<number>; id: string }) {
   const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(() => edgeFor(zoom?.value ?? 1));
   useAnimatedReaction(() => edgeFor(zoom?.value ?? 1), (now, before) => { if (now !== before) runOnJS(setW)(now); }, [zoom]);
-  return <View pointerEvents="none" style={[styles.fightEdge, { borderWidth: w }, turned && styles.tapped]} testID={`fight-edge-${id}`} />;
+  return <View pointerEvents="none" style={[styles.fightEdge, { borderWidth: w }]} testID={`fight-edge-${id}`} />;
 }
 
 /** On-screen card width (points) above which the battlefield loads the large images. */
@@ -2068,8 +2073,10 @@ function cardLabel(card: CardInstance, def: TableState['defs'][string] | undefin
  * from all your creatures to the attackers and back at every tap: each card's frame hears of its own, no card is drawn.
  */
 const Ringed = createTold<ReadonlySet<string>>(new Set());
+/** (And the gold edge of one that fights: both lie on the picture, under a pile's number, and turn with the card.) */
 function Ring({ iid }: { iid: string }) {
-  return Ringed.useTold((on) => on.has(iid)) ? <CardRing width={CARD_W} /> : null;
+  const ring = Ringed.useTold((on) => on.has(iid)), edge = useEdged<SharedValue<number>>(iid);
+  return ring || edge ? <>{edge ? <FightEdge id={iid} zoom={edge === true ? undefined : edge} /> : null}{ring ? <CardRing width={CARD_W} /> : null}</> : null;
 }
 
 const FieldCard = memo(function FieldCard({
@@ -2607,6 +2614,8 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   slot: { position: 'absolute' },
+  // (Its number reaches past the card: over the one beside it. A pile of lands keeps its order, turned ones partly behind.)
+  counted: { zIndex: 1 },
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
   phased: { opacity: 0.3 },
