@@ -5,6 +5,7 @@
  * Waits until the machine is calm (1-minute load under 20; --now skips), parks app/api/_middleware.ts, starts Expo web on a
  * free port, takes the pictures into preview/shots/<tag>/, then stops everything and puts the file back, also on failure.
  */
+import { board, stats } from './stats.mjs';
 import { CLOCK, lane } from './lane.mjs';
 import { mana } from './mana.mjs';
 import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
@@ -297,6 +298,7 @@ for (const spec of sizes) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   }
   // (`--only lane [--scenes 1,2]`: the new combat lane's motion and words, lane.mjs.)
+  if (only.includes('stats')) await stats({ size, width, height, insets, base, ev, send, say, sleep, out, taken });
   if (only.includes('lane')) { const scenes = opt('scenes', '1,2,2c,3,4,5,few,path').split(','); await lane({ size, width, height, open, ev, send, say, press, button, tap, click, out, sleep, taken, profile, want: (n) => scenes.includes(n) }); }
   // (`--only big`: the card read large from the panel's picture, from the stack, and a face-down one of Ana's.)
   if (only.includes('big')) {
@@ -394,6 +396,7 @@ for (const spec of sizes) {
   }
   if (errs.length) say(`page errors at ${size}:\n` + [...new Set(errs)].slice(0, 12).join('\n---\n'));
 }
+if (only.includes('stats')) await board({ ev, send, say, sleep, out, taken });
 ws.close(); clean();
 say('done'); console.log(taken.join('\n'));
 process.exit(0);
