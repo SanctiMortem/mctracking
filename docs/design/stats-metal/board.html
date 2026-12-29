@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stats: metal and facts</title>
-<meta name="claude:search" content="A design board for the statistics page of a phone app that tracks card games among friends. It shows the leaderboard page as it is today and three colour treatments in navy with gold, silver and bronze drawn as metal, plus three ways to place short did-you-know facts on the page. Buttons switch the look, the placement and the colour theme on one live phone-sized page.">
+<meta name="claude:search" content="A design board for the statistics page of a phone app that tracks card games among friends. It shows the leaderboard page as it is today and three colour treatments in navy with gold, silver and bronze drawn as softly glowing metal, with short did-you-know facts placed under the sections they are about. Buttons switch the look and the colour theme on one live phone-sized page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -111,98 +111,92 @@ footer{margin-top:52px;color:var(--dim);font-size:14px;border-top:1px solid var(
 .lk-b .fc,.lk-c .fc,.lk-b .tl,.lk-c .tl,.lk-b .nw b.v,.lk-c .nw b.v{--tc:var(--g)}.lk-b .nw b.v,.lk-c .nw b.v{color:var(--g)}
 .lk-a .pq b.v{color:var(--tx)}
 
-/* A · Medals only: metal on the crown, the frames and the small medals. Everything else goes quiet. */
+/* The app's own feathered gold (components/ui/GoldFinish.tsx), as CSS: on the flat colour, light from the top fading out
+   by 42%, shade from 60% to the foot, a 1px edge from light to dark, and a soft glow outside that fades away. */
+.fth{background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 60%,transparent) 0,transparent 42%,transparent 60%,color-mix(in srgb,var(--md) 55%,transparent) 100%),var(--m);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ml) 90%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--md) 70%,transparent)}
+.lk-a,.lk-b,.lk-c{--soft:0 0 7px color-mix(in srgb,var(--m) 32%,transparent);--faint:0 0 5px color-mix(in srgb,var(--m) 20%,transparent);--glow:0 0 14px color-mix(in srgb,var(--m) 55%,transparent)}
+.lk-a .pa,.lk-b .pa,.lk-c .pa{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m));box-shadow:var(--faint)}
+.lk-a .r1 .pa,.lk-b .r1 .pa,.lk-c .r1 .pa{box-shadow:var(--soft)}
+.lk-a .coin,.lk-b .coin,.lk-c .coin{background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 60%,transparent),transparent 45%,color-mix(in srgb,var(--md) 50%,transparent)),var(--m);box-shadow:var(--faint)}
+.lk-a .md.r0 .coin,.lk-b .md.r0 .coin,.lk-c .md.r0 .coin{background:var(--el);box-shadow:0 0 0 1px var(--bd2)}
+.lk-a .crown,.lk-b .crown,.lk-c .crown{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--g) 45%,transparent))}
+.lk-a .pod,.lk-b .pod,.lk-c .pod{overflow:visible;border-color:color-mix(in srgb,var(--g) 30%,var(--bd2))}
+.lk-a .pb,.lk-b .pb{background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 60%,transparent) 0,transparent 42%,transparent 60%,color-mix(in srgb,var(--md) 55%,transparent) 100%),var(--m);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ml) 90%,transparent),var(--faint)}
+.lk-a .r1 .pb,.lk-b .r1 .pb{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ml) 90%,transparent),var(--glow)}
+.lk-a .pb i,.lk-b .pb i{color:#14161bd9}
+
+/* A · Glow on the podium: the feathered gold, silver and bronze on the podium only; the rest of the page goes quiet. */
 .lk-a .lens .on{background:var(--el);color:var(--g)}.lk-a .lens .on::after{content:"";position:absolute;left:22%;right:22%;bottom:5px;height:2px;border-radius:1px;background:var(--g)}
-.lk-a .pod{border-color:var(--bd)}
-.lk-a .pa,.lk-b .pa,.lk-c .pa{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m))}
-.lk-a .coin,.lk-b .coin,.lk-c .coin{background:linear-gradient(160deg,var(--ml),var(--m) 45%,var(--md));box-shadow:0 0 0 1px var(--md);text-shadow:0 1px 0 color-mix(in srgb,var(--ml) 70%,transparent)}
-.lk-a .md.r0 .coin,.lk-b .md.r0 .coin,.lk-c .md.r0 .coin{background:var(--el);box-shadow:0 0 0 1px var(--bd2);text-shadow:none}
-.lk-a .pb{background:var(--el);border-top:2px solid var(--m)}.lk-a .pb::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--ml);opacity:.7}
-.lk-a .pb b{color:var(--m)}.lk-a .pb i{color:var(--mu)}
 .lk-a .ch .fill{background:var(--t2);opacity:.07}
 .lk-a .rr .br{background:var(--mu);opacity:.75}.lk-a .rr.r1 .br{background:var(--g);opacity:1}.lk-a .rr.r2 .br,.lk-a .rr.r3 .br{background:var(--mu)}
 .lk-a .md>b{color:var(--tx)}.lk-a .md.r1>b{color:var(--g)}
 .lk-a .vb.up{background:color-mix(in srgb,var(--ok) 70%,var(--sf))}.lk-a .vb.down{background:color-mix(in srgb,var(--er) 70%,var(--sf))}
 .lk-a .bt.gd{background:color-mix(in srgb,var(--g) 5%,var(--el));border-color:var(--gc);color:var(--tx)}.lk-a .bt.gd b{color:var(--g)}.lk-a .bt.gd span{color:var(--t2)}.lk-a .bt.gd i{color:var(--g)}
 
-/* B · Forged metal: satin gold, silver and bronze on the blocks, the bars, the switch and the tile. */
-.sat{background:linear-gradient(180deg,var(--ml) 0,var(--m) 24%,var(--ma) 68%,var(--md) 100%)}
-.lk-b .pb,.lk-c .pb{background:linear-gradient(180deg,var(--ml) 0,var(--m) 22%,var(--ma) 66%,var(--md) 100%)}
-.lk-b .pb::before,.lk-c .pb::before,.lk-b .bt.gd::before,.lk-c .bt.gd::before,.lk-b .lens .on::before,.lk-c .lens .on::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:#fff;opacity:.55}
-.lk-b .pb b,.lk-c .pb b,.lk-b .bt.gd b,.lk-c .bt.gd b{text-shadow:0 1px 0 color-mix(in srgb,var(--ml) 65%,transparent)}
-.lk-b .pb i,.lk-c .pb i{color:#14161bd9}
-.lk-b .pod,.lk-c .pod{border-color:color-mix(in srgb,var(--g) 38%,var(--bd2))}
-.lk-b .lens .on,.lk-c .lens .on{--m:var(--g);--ml:var(--gl);--ma:var(--ga);--md:var(--gd);background:linear-gradient(180deg,var(--ml) 0,var(--m) 26%,var(--ma) 74%,var(--md) 100%);overflow:hidden}
+/* B · Feathered through the page: the same finish wherever the page has gold, silver or bronze, each with its glow. */
+.lk-b .lens,.lk-b .tls,.lk-c .lens,.lk-c .tls{overflow:visible}
+.lk-b .lens .on,.lk-b .bt.gd{--m:var(--g);--ml:var(--gl);--md:var(--gd);background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 60%,transparent) 0,transparent 42%,transparent 60%,color-mix(in srgb,var(--md) 55%,transparent) 100%),var(--m);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ml) 90%,transparent),0 0 14px color-mix(in srgb,var(--g) 55%,transparent);border-color:var(--gd)}
 .lk-b .ch .fill,.lk-c .ch .fill{opacity:1;background:color-mix(in srgb,var(--g) 9%,transparent);border-right:1.5px solid color-mix(in srgb,var(--g) 55%,transparent)}
-.lk-b .rr .br,.lk-c .rr .br{background:var(--mu)}.lk-b .rr.r1 .br,.lk-b .rr.r2 .br,.lk-b .rr.r3 .br,.lk-c .rr.r1 .br,.lk-c .rr.r2 .br,.lk-c .rr.r3 .br{background:var(--m)}
-.lk-b .rr .br::before,.lk-c .rr .br::before,.lk-b .vb::before,.lk-c .vb::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:4px 4px 0 0;background:#fff;opacity:.38}
-.lk-b .rr .br::after,.lk-c .rr .br::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:0 0 4px 4px;background:#000;opacity:.28}
+.lk-b .rr .trk,.lk-c .rr .trk{overflow:visible}
+.lk-b .rr .br{background:var(--mu)}.lk-b .rr.r1 .br,.lk-b .rr.r2 .br,.lk-b .rr.r3 .br{background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 60%,transparent),transparent 50%,color-mix(in srgb,var(--md) 50%,transparent)),var(--m);box-shadow:0 0 6px color-mix(in srgb,var(--m) 45%,transparent)}
 .lk-b .rr.r2 b,.lk-c .rr.r2 b{color:#b4bfce}.lk-b .rr.r3 b,.lk-c .rr.r3 b{color:#c98a52}
-.lk-b .md .avw,.lk-c .md .avw{padding:2px;background:var(--bd2)}.lk-b .md.r1 .avw,.lk-b .md.r2 .avw,.lk-b .md.r3 .avw,.lk-c .md.r1 .avw,.lk-c .md.r2 .avw,.lk-c .md.r3 .avw{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m))}
+.lk-b .md .avw,.lk-c .md .avw{padding:2px;background:var(--bd2)}
+.lk-b .md.r1 .avw,.lk-b .md.r2 .avw,.lk-b .md.r3 .avw,.lk-c .md.r1 .avw,.lk-c .md.r2 .avw,.lk-c .md.r3 .avw{background:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m));box-shadow:var(--soft)}
 .lk-b .av,.lk-c .av{background:var(--el);color:var(--t2);width:38px;height:38px;font-size:16px}.lk-b .md.r1 .av,.lk-c .md.r1 .av{color:var(--g)}
 .lk-b .md.r1>b,.lk-b .md.r2>b,.lk-b .md.r3>b,.lk-c .md.r1>b,.lk-c .md.r2>b,.lk-c .md.r3>b{color:var(--m)}
-.lk-b .vb.up,.lk-c .vb.up,.vsm .vb.up{background:linear-gradient(90deg,var(--g),var(--ga))}.lk-b .vb.down,.lk-c .vb.down,.vsm .vb.down{background:var(--mu);opacity:.8}
+.lk-b .vb.up,.lk-c .vb.up,.vsm .vb.up{background:linear-gradient(180deg,color-mix(in srgb,var(--gl) 55%,transparent),transparent 45%),var(--g);box-shadow:0 0 6px color-mix(in srgb,var(--g) 40%,transparent)}.lk-b .vb.down,.lk-c .vb.down,.vsm .vb.down{background:var(--mu);opacity:.8;box-shadow:none}
 .lk-b .vn.up,.lk-c .vn.up,.vsm .vn.up{color:var(--g)}.lk-b .vn.down,.lk-c .vn.down,.vsm .vn.down{color:var(--mu)}
-.vss .vb.up{background:var(--ok)!important}.vss .vb.down{background:var(--er)!important;opacity:1!important}.vss .vn.up{color:var(--ok)!important}.vss .vn.down{color:var(--er)!important}
-.lk-b .bt.gd,.lk-c .bt.gd{--m:var(--g);--ml:var(--gl);--ma:var(--ga);--md:var(--gd);background:linear-gradient(180deg,var(--ml) 0,var(--m) 22%,var(--ma) 70%,var(--md) 100%);border-color:var(--gd)}
-.lk-b .bt:not(.gd),.lk-c .bt:not(.gd){border-color:#8f9bab}
+.vss .vb.up{background:var(--ok)!important;box-shadow:none!important}.vss .vb.down{background:var(--er)!important;opacity:1!important}.vss .vn.up{color:var(--ok)!important}.vss .vn.down{color:var(--er)!important}
 
-/* C · Trophy hall: B, polished: a light from above, a slanted sheen, engraved places, framed plaques. */
-.lk-c .pod{background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--g) 20%,var(--sf)) 0,var(--sf) 62%);border-color:color-mix(in srgb,var(--g) 60%,var(--bd2))}
-.lk-c .pb{background:linear-gradient(118deg,var(--md) 0,var(--ma) 16%,var(--m) 30%,var(--ml) 43%,var(--m) 55%,var(--ma) 78%,var(--md) 100%);border-radius:3px 3px 0 0}
-.lk-c .pb::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(180deg,#fff9,#fff0)}
-.lk-c .pb .eng{position:absolute;right:6px;bottom:-8px;font:700 54px/1 var(--serif);color:#000;opacity:.08}
-.lk-c .hl{border:1px solid color-mix(in srgb,var(--g) 30%,var(--bd2))}.lk-c .hl b{color:var(--g)}
-.lk-c .shd b::before{content:"◆";font-size:8px;color:var(--g);margin-right:8px;vertical-align:3px}
-.lk-c .rr .trk,.lk-c .rr .br{height:10px}
-.lk-c .bt.gd{background:linear-gradient(118deg,var(--md) 0,var(--ma) 14%,var(--m) 30%,var(--ml) 44%,var(--m) 56%,var(--ma) 80%,var(--md) 100%)}
-.lk-c .bt:not(.gd){background:linear-gradient(180deg,color-mix(in srgb,#b4bfce 16%,var(--el)),var(--el))}
-.lk-c .fc,.lk-c .pq,.lk-c .nw{border:1px solid color-mix(in srgb,var(--g) 34%,var(--bd2))}
-.lk-c .cht{border:1px solid var(--bd)}
+/* C · Lit frames: dark blocks; the metal is an outline with light feathering inward (the app's gold frame), and it glows. */
+.lk-c .pb{background:linear-gradient(180deg,color-mix(in srgb,var(--ml) 22%,transparent) 0,transparent 30%),linear-gradient(90deg,color-mix(in srgb,var(--ml) 14%,transparent) 0,transparent 22%,transparent 78%,color-mix(in srgb,var(--m) 10%,transparent) 100%),var(--bg);border:2px solid var(--m);border-bottom:0;border-image:linear-gradient(135deg,var(--ml),var(--m) 35%,var(--md) 70%,var(--m)) 1;border-radius:0;box-shadow:var(--soft)}
+.lk-c .r1 .pb{box-shadow:var(--glow)}
+.lk-c .pb b{color:var(--m);text-shadow:0 0 10px color-mix(in srgb,var(--m) 50%,transparent)}.lk-c .pb i{color:var(--t2)}
+.lk-c .lens .on,.lk-c .bt.gd{--m:var(--g);--ml:var(--gl);--md:var(--gd);background:linear-gradient(180deg,color-mix(in srgb,var(--gl) 20%,transparent) 0,transparent 40%),var(--bg);color:var(--g);border:1.5px solid var(--g);box-shadow:0 0 14px color-mix(in srgb,var(--g) 45%,transparent)}
+.lk-c .bt.gd span{color:var(--t2)}.lk-c .bt.gd i{color:var(--g)}
+.lk-c .rr .br{background:var(--mu)}.lk-c .rr.r1 .br,.lk-c .rr.r2 .br,.lk-c .rr.r3 .br{background:var(--m);box-shadow:0 0 7px color-mix(in srgb,var(--m) 60%,transparent)}
+.lk-c .fc .v,.lk-c .nw b.v{text-shadow:0 0 10px color-mix(in srgb,var(--g) 40%,transparent)}
 
 /* arrival: once, transform and opacity only */
 @media (prefers-reduced-motion:no-preference){
 .go .pb{animation:rise .65s cubic-bezier(.33,1,.68,1) both}.go .r1 .pb{animation-delay:.12s}.go .r3 .pb{animation-delay:.06s}
 .go .br,.go .ch .fill{animation:growx .65s cubic-bezier(.33,1,.68,1) both;transform-origin:left}.go .vb{animation:growy .65s cubic-bezier(.33,1,.68,1) both}
-.go .glint{animation:glint .9s .85s ease-in-out both}
 }
-.glint{position:absolute;top:0;bottom:0;left:0;width:46%;background:linear-gradient(90deg,#fff0,#fffb 50%,#fff0);transform:translateX(-140%) skewX(-20deg);pointer-events:none}
+.glint{}
 @keyframes rise{from{transform:translateY(100%)}to{transform:none}}@keyframes growx{from{transform:scaleX(0)}to{transform:none}}@keyframes growy{from{transform:scaleY(0)}to{transform:none}}
-@keyframes glint{from{transform:translateX(-140%) skewX(-20deg)}to{transform:translateX(330%) skewX(-20deg)}}
 </style></head>
 <body><div class="pg">
-<h1>Stats: metal that shines, facts placed with intent</h1>
-<p class="lead">The page keeps its layout: podium, rankings, graphs, facts. Two things change. The colours stop being flat and bright and become the app’s navy with gold, silver and bronze that read as metal. And the “Did you know” facts get a place instead of one card and a row of leftovers.</p>
-<p class="say"><b>How to answer:</b> a letter and a number, for example “B and 1”. Tap the buttons below: the page under them changes in place, so you can compare at the same spot. Open it on your phone too.</p>
+<h1>Stats, round two: a glow, not a shine</h1>
+<p class="lead">You said: no shining animations; a glow, feathered like the gold on the rest of the app; and the facts as in number 1. So the facts are settled (each fact card sits under what it talks about, swipe for the next), nothing moves that didn’t move before, and the three looks below are all the app’s own feathered finish: light from the top that fades out, shade at the foot, and a soft glow around the metal that fades away. They differ in how far it goes.</p>
+<p class="say"><b>How to answer:</b> a letter. Tap the buttons: the page changes in place. “Today” is the app as it is now.</p>
 
 <div class="bar" id="bar">
   <div class="rw"><span>Look</span><div class="seg" id="s-look"></div></div>
-  <div class="rw"><span>Facts</span><div class="seg" id="s-facts"></div></div>
   <div class="rw"><span>Colours</span><div class="seg" id="s-theme"></div><button class="xb" id="replay" type="button">↻ Arrive</button></div>
 </div>
 <p class="now" id="now"></p>
 <div class="live"><div class="zm" id="live"></div></div>
 
 <section id="looks"><h2>The three looks</h2>
-<p class="lead">All three use only the theme’s own colours: its gold, with the light and dark ends the theme already defines for “gold shine”, and one fixed silver and one fixed bronze. Nothing moves that didn’t move before, except one optional glint in C.</p>
+<p class="lead">The recipe is the one already in the app for the gold buttons with “Gold shine: feathered” (<code>components/ui/GoldFinish.tsx</code>): the same gradient, the same edge, the same glow sizes. Silver and bronze get the same treatment in their own colour. Nothing sweeps, pulses or loops.</p>
 
-<article class="opt"><header><span class="tag">A</span><div><h3>Medals only</h3>
-<p>Metal only where a place is shown: the crown, the frames round the three pictures, the small numbered medals. The big coloured blocks become navy with a metal edge and a metal number. Bars go grey with only the leader in gold; the gold switch and the gold tile become outlined. The calmest of the three.</p>
-<p class="facts"><b>Adds to the drawing:</b> 7 small gradient pictures (crown, 3 frames, 3 medals), drawn once. Removes 3 filled blocks’ worth of colour, no new views.</p>
-<p class="facts"><b>Weak spot:</b> you asked for gold that shines; here it glints in small places and the page may feel too shy.</p></div></header></article>
+<article class="opt"><header><span class="tag">A</span><div><h3>Glow on the podium</h3>
+<p>The feathered finish on the three podium blocks, the frames round the pictures, the crown and the small medals. First place glows the most, second and third faintly. Everything else is quiet: grey bars with the leader in gold, the switch and the Leaderboards tile outlined, not filled.</p>
+<p class="facts"><b>Adds to the drawing:</b> 3 gradient pictures for the blocks, 7 small ones (crown, frames, medals) and a soft shadow on each: drawn once.</p>
+<p class="facts"><b>Weak spot:</b> below the podium the page has almost no gold left; it may read as two pages.</p></div></header></article>
 
-<article class="opt"><header><span class="tag">B</span><div><h3>Forged metal <em class="pick">My recommendation</em></h3>
-<p>The podium blocks are bars of satin gold, silver and bronze: light at the top edge, deep at the foot, numbers set into them. The same metal carries into the race bars (a light line on top, a shadow below), the rings round the top three players, the Decks / Players switch and the Leaderboards tile. “Wins vs expected” becomes gold above the line and steel below, so green and red leave the page.</p>
-<p class="facts"><b>Adds to the drawing:</b> about 16 gradient pictures drawn once (3 blocks, crown, 3 frames, 3 medals, 3 rings, switch, tile, and one shared for the bars) and 2 thin plain views on each bar for the light line and the shadow. Still pictures: nothing per frame.</p>
-<p class="facts"><b>Weak spot:</b> the theme’s gold is a lemon yellow; satin tames it but a large gold tile is still a lot of yellow. If that bothers you, B with A’s outlined tile is a small change.</p></div></header></article>
+<article class="opt"><header><span class="tag">B</span><div><h3>Feathered through the page <em class="pick">My recommendation</em></h3>
+<p>The same finish wherever the page has gold, silver or bronze: the podium as in A, and also the Decks / Players switch and the Leaderboards tile (exactly like the app’s gold buttons, glow included), the top three race bars, the rings round the top three players. “Wins vs expected” is gold above the line, with a faint glow, and steel below.</p>
+<p class="facts"><b>Adds to the drawing:</b> about 16 gradient pictures and their soft shadows, drawn once. The switch and the tile reuse the gold button’s own parts.</p>
+<p class="facts"><b>Weak spot:</b> the Leaderboards tile is a large piece of glowing gold at the bottom. If it is too much, B with A’s outlined tile is a small change.</p></div></header></article>
 
-<article class="opt"><header><span class="tag">C</span><div><h3>Trophy hall</h3>
-<p>B, polished. A light falls on the podium from above, the blocks have a slanted sheen like a trophy, the place is engraved large in each block, the numbers band and the fact cards get a thin gold frame, section titles get a small gold mark. One glint crosses the gold block once when the page arrives (press “Arrive”).</p>
-<p class="facts"><b>Adds to the drawing:</b> B plus a spotlight picture, 3 engraved numbers, frames on 6 to 10 cards (a border, no extra view) and one moving view for the glint: 0.9 s, once, moved by position only on the phone’s own drawing thread, nothing after it.</p>
-<p class="facts"><b>Weak spot:</b> the nearest to “too much”. Polished gold in lemon yellow can tip back toward toy-like, which is what you want out.</p></div></header></article>
+<article class="opt"><header><span class="tag">C</span><div><h3>Lit frames</h3>
+<p>Darker. The podium blocks are dark, and the metal is their outline, with light feathering inward from the edges and a glow outside (the app’s feathered gold frame, the one round the active player). The numbers are in the metal’s colour and glow softly. The switch and the tile are glowing outlines too; the bars are plain metal with a glow.</p>
+<p class="facts"><b>Adds to the drawing:</b> about the same as B: outlines in place of fills.</p>
+<p class="facts"><b>Weak spot:</b> the least “gold like gold”: it is light on navy more than metal. Glowing numbers are the part most likely to feel like an effect.</p></div></header></article>
 
 <h3 style="margin-top:30px">Each look in both colour sets</h3>
-<p class="lead">Justice of the Light beside Dragonfire Hoard, the top of the page. Gold follows the theme; silver and bronze are the same in both. Scroll sideways.</p>
+<p class="lead">Justice of the Light beside Dragonfire Hoard, the top of the page. Scroll sideways.</p>
 <div class="rowp" tabindex="0" role="group" aria-label="Six crops, scroll sideways" id="crops"></div>
 
 <h3 style="margin-top:22px">Today and the three looks, whole page</h3>
@@ -210,49 +204,20 @@ footer{margin-top:52px;color:var(--dim);font-size:14px;border-top:1px solid var(
 <div class="rowp" tabindex="0" role="group" aria-label="Four whole pages, scroll sideways" id="fulls"></div>
 </section>
 
-<section id="facts"><h2>Where the facts go</h2>
-<p class="lead">Today the page has about 22 facts: one card under the podium, then 21 small tiles in one row you swipe. Each option below is in the page above (the “Facts” buttons). In all three the red, green and grey edges go: a fact is a number and a sentence.</p>
-<div class="map">
-  <div><div class="wf"><i class="t"></i><i class="f"></i><i></i><i></i><i class="s"></i><i class="c"></i><i></i><i class="c"></i><i></i></div><small><b>Today</b><br>one card, then a row of tiles</small></div>
-  <div><div class="wf"><i class="t"></i><i class="f"></i><i></i><i></i><i class="c"></i><i></i><i class="f"></i><i class="c"></i><i class="f"></i><i></i></div><small><b>1</b> · beside what they talk about</small></div>
-  <div><div class="wf"><i class="t"></i><i></i><i></i><i class="f2"></i><i class="c"></i><i></i><i class="c"></i><i></i></div><small><b>2</b> · one plaque</small></div>
-  <div><div class="wf"><i class="t"></i><i class="l"></i><i></i><i></i><i class="c"></i><i class="l"></i><i></i><i class="c"></i><i class="l"></i><i class="g"></i><i class="g"></i><i></i></div><small><b>3</b> · captions and a wall of numbers</small></div>
-</div>
-
-<article class="opt"><header><span class="tag">1</span><div><h3>Beside what they talk about <em class="pick">My recommendation</em></h3>
-<p>Three fact cards, each full width, each sitting under the thing it is about: deck facts under the podium, player facts between the players and their graph, facts about the games before the last tiles. Each card holds its group (5, 11 and 6 facts): swipe it sideways for the next, dots or “2 / 11” say where you are. Nothing turns by itself.</p>
-<p class="facts"><b>Adds to the drawing:</b> less than today. 3 cards on screen and the next one of each waiting, about 6 cards drawn instead of 22.</p>
-<p class="facts"><b>Weak spot:</b> most facts are behind a swipe. If nobody swipes, they see three.</p></div></header></article>
-
-<article class="opt"><header><span class="tag">2</span><div><h3>One plaque</h3>
-<p>All the facts in one designed place, between the chase and the race: a framed plaque with one fact at a time, the number large, the sentence in full, the next one peeking in from the right. Three buttons under it jump to Decks, Players or The games. The rest of the page has no fact cards.</p>
-<p class="facts"><b>Adds to the drawing:</b> the least. 2 or 3 cards drawn at a time.</p>
-<p class="facts"><b>Weak spot:</b> it is one stop on the page: scroll past it and the page has no facts at all. It is also nearest to the old carousel you moved away from.</p></div></header></article>
-
-<article class="opt"><header><span class="tag">3</span><div><h3>Captions and a wall of numbers</h3>
-<p>No swiping. The facts about something on the page become one line under it (under the podium, the race, the players, the graph). The facts about the games stand together near the end as a wall of eight numbers, two across, with “All 22 facts” opening the rest in place.</p>
-<p class="facts"><b>Adds to the drawing:</b> 4 lines and 8 tiles, about 12 small things instead of 22; the rest only when opened.</p>
-<p class="facts"><b>Weak spot:</b> the captions are quiet; the page loses the big number card under the podium. The wall is the longest addition to the page (about 340 points tall).</p></div></header></article>
-
-<h3 style="margin-top:22px">The three placements, whole page</h3>
-<p class="lead">Drawn in look B. Side by side for a big screen.</p>
-<div class="rowp" tabindex="0" role="group" aria-label="Three whole pages, scroll sideways" id="places"></div>
-
-<p class="say" style="margin-top:18px"><b>A change of words comes with any of the three.</b> Fourteen of today’s facts are labels, not sentences (“Dani Most Active Player”, “34 matches Total Pod Matches · across 9 players”). In the new placements I wrote them as sentences (“Dani has played the most matches”). “Today” above shows the current wording. This is new text in English and Spanish; say if you would rather keep the labels.</p>
+<section id="facts"><h2>The facts: settled</h2>
+<p class="say"><b>Number 1, as you picked.</b> Three fact cards, full width: deck facts under the podium, player facts between the players and their graph, facts about the games before the last tiles. Each holds its group (5, 11 and 6 facts): swipe sideways for the next; dots or “2 / 11” say where you are. Nothing turns by itself. The red, green and grey edges are gone: a fact is a number and a sentence. The fourteen older facts become sentences (“Dani has played the most matches”), in English and Spanish.</p>
 </section>
 
 <section id="pick"><h2>What I would build</h2>
-<p class="say"><b>B and 1.</b> B is the one that does what you asked: gold and silver that look like metal, carried through the page, without adding anything that moves. 1 is what you first asked for (facts between the stats) and it fixes the row of leftovers by giving every fact the full width. C’s spotlight and glint are there if B is not enough; A is there if B is too much.</p>
+<p class="say"><b>B.</b> It is the finish the app already has on its gold buttons, carried to everything on this page that is gold, silver or bronze, so Stats looks like the rest and nothing new has to be invented. A if you want the podium alone to carry it; C if you want it darker.</p>
 
 <h3 style="margin-top:26px">Small doubts: point at one of each</h3>
 <div class="dbt">
   <div><h3>D1 · Wins vs expected</h3><p>B and C draw it gold above, steel below. Green and red say “good, bad” faster but are the two brightest colours left on the page.</p>
     <div class="pair"><div><small>D1a · gold and steel (in B, C)</small><div class="crop" id="d1a"></div></div><div><small>D1b · green and red</small><div class="crop" id="d1b"></div></div></div></div>
-  <div><h3>D2 · One glint on arrival</h3><p>A band of light crosses the gold block once as the page opens. In C; could be added to B. Cost: one view, 0.9 s, once. With “reduce motion” on it does not play.</p>
-    <div class="pair"><div><small>D2a · B, still</small><div class="crop" id="d2a"></div></div><div><small>D2b · B with the glint</small><div class="crop" id="d2b"></div><button class="xb" id="d2play" type="button" style="margin-top:8px;width:100%">▶ Play</button></div></div></div>
   <div><h3>D3 · Bronze beside Dragonfire’s gold</h3><p>Dragonfire’s gold is orange, so third place sits close to first in colour. They still differ in how light they are and in the number. D3b makes bronze darker and redder in that theme only.</p>
     <div class="pair"><div><small>D3a · the same bronze</small><div class="crop" id="d3a"></div></div><div><small>D3b · a darker copper</small><div class="crop" id="d3b"></div></div></div></div>
-  <div><h3>D4 · Labs “Gold shine”</h3><p>The app has a Labs choice for how gold catches light on buttons (off, feathered, moving band). <b>D4a:</b> Stats is always metal, whatever that choice says (my pick: it is the look of the page, not an effect). <b>D4b:</b> Stats goes flat when the choice is “off”.</p></div>
+  <div><h3>D4 · People with “Gold shine” off</h3><p>The feathered gold on buttons is a choice in Labs, and it starts <b>off</b>: a new player has flat gold buttons. <b>D4a:</b> Stats is feathered for everybody, whatever that choice says (my pick: this is the look of the page). <b>D4b:</b> Stats follows the choice, so with it off the page is flat, as today.</p></div>
 </div>
 </section>
 
@@ -261,30 +226,29 @@ footer{margin-top:52px;color:var(--dim);font-size:14px;border-top:1px solid var(
 <div class="tw"><table>
 <tr><th></th><th>Drawn once as the page opens</th><th>On switching the list</th><th>Moves</th><th>Asked of the server</th></tr>
 <tr><td>Today</td><td>1 fact card and 21 tiles</td><td>169</td><td>bars and blocks grow once, 0.65 s</td><td>as now</td></tr>
-<tr><td>Look A</td><td>+7 gradient pictures</td><td>169 (the metal parts are kept, not redrawn)</td><td>the same</td><td>nothing new</td></tr>
-<tr><td>Look B</td><td>+ about 16 gradient pictures, + 2 thin views per bar (16 to 22)</td><td>169, same reason</td><td>the same</td><td>nothing new</td></tr>
-<tr><td>Look C</td><td>B + a spotlight, 3 engraved numbers</td><td>169</td><td>+ one glint, 0.9 s, once</td><td>nothing new</td></tr>
-<tr><td>Facts 1</td><td>about 6 cards instead of 22</td><td>0 (kept)</td><td>only your finger</td><td>nothing new</td></tr>
-<tr><td>Facts 2</td><td>2 to 3 cards instead of 22</td><td>0</td><td>only your finger</td><td>nothing new</td></tr>
-<tr><td>Facts 3</td><td>4 lines and 8 tiles instead of 22</td><td>0</td><td>none</td><td>nothing new</td></tr>
+<tr><td>Look A</td><td>+10 gradient pictures, each with a soft shadow</td><td>169 (the metal parts are kept, not redrawn)</td><td>the same</td><td>nothing new</td></tr>
+<tr><td>Look B</td><td>+ about 16</td><td>169, same reason</td><td>the same</td><td>nothing new</td></tr>
+<tr><td>Look C</td><td>+ about 16 (outlines)</td><td>169</td><td>the same</td><td>nothing new</td></tr>
+<tr><td>Facts (number 1)</td><td>about 6 cards instead of 22</td><td>0 (kept)</td><td>only your finger</td><td>nothing new</td></tr>
 </table></div>
 <ul class="pl">
-<li><b>How the metal is drawn:</b> with <code>react-native-svg</code> gradients, already in the app (the gold buttons use it in <code>components/ui/GoldFinish.tsx</code>). No gradient library is added, so no store build. Thin things (bars) use two plain views instead of a picture.</li>
-<li><b>Not used:</b> gradient-filled text, glows that only iPhones draw, anything that loops.</li>
-<li><b>Android:</b> the same drawings; nothing here depends on iOS shadows.</li>
+<li><b>How it is drawn:</b> with <code>react-native-svg</code> gradients, already in the app. No library is added, so no store build.</li>
+<li><b>The glow</b> is a plain shadow in the metal’s colour, as on the gold buttons: a still thing, nothing per frame. iPhones draw it as shown. <b>On Android a glow is weaker</b>: the system draws shadows its own way (the gold buttons there already look like that).</li>
+<li><b>A glow is the dearest still thing a phone draws.</b> About 16 soft shadows on one page is fine when nothing moves; the podium blocks do move for 0.65 s as the page opens, so their glow comes on after they land (a fade, opacity only). I will measure the opening on the build and say if it shows.</li>
+<li><b>Not used:</b> anything that sweeps, pulses or loops; gradient-filled text.</li>
 </ul>
 </section>
 
 <section id="seen"><h2>What I looked at, and what I could not</h2>
 <ul class="pl">
-<li><b>Read:</b> the page and its parts in the code (<code>app/(tabs)/stats.tsx</code>, <code>components/stats/LeaderboardParts.tsx</code>, <code>didYouKnow.ts</code>), both themes, and the capture the earlier session made of the built parts.</li>
-<li><b>“Today” here is redrawn</b> from the code’s sizes and colours, with an invented pod of nine and 37 decks. It is not a capture from a phone, and I did not run the app: the laptop was too busy (load 23) to start it.</li>
-<li><b>Pictures of commanders</b> are stand-ins. Real art is busier and darker, which helps metal frames read; worth one look on a phone before shipping.</li>
-<li><b>Colours on a phone screen</b> will be a little more vivid than on a laptop.</li>
+<li><b>Read:</b> the page and its parts in the code, both themes, and the app’s feathered gold (<code>GoldFinish.tsx</code>): the looks here use its gradient stops and glow sizes.</li>
+<li><b>“Today” here is redrawn</b> from the code’s sizes and colours, with an invented pod of nine and 37 decks. It is not a capture from a phone, and I did not run the app.</li>
+<li><b>A glow on a web page and on a phone are close but not the same</b>; the real one is judged on the build, side by side with this board, before it ships.</li>
+<li><b>Pictures of commanders</b> are stand-ins.</li>
 </ul>
 </section>
 
-<footer><p>Names and numbers are invented, in the shapes the app has. Nothing on this page is in the app.</p></footer>
+<footer><p>Names and numbers are invented, in the shapes the app has. Nothing on this page is in the app. Round one (satin, polished, a glint) is in the file’s history.</p></footer>
 </div>
 
 <script>
@@ -319,7 +283,7 @@ const FACTS = [
   { g: 'games', tone: 'plain', v: '2 m 48 s', t: 'Avg Turn Time · wall-time per completed turn', st: 'is the average turn.' },
   { g: 'players', tone: 'plain', v: '6 losses', n: 'Bruno', t: 'Current Loss Streak', sv: '6', st: 'has lost the last 6 games in a row.' },
 ];
-const LOOKS = { today: ['Today', 'as the app is now'], a: ['A', 'Medals only'], b: ['B', 'Forged metal'], c: ['C', 'Trophy hall'] };
+const LOOKS = { today: ['Today', 'as the app is now'], a: ['A', 'Glow on the podium'], b: ['B', 'Feathered through the page'], c: ['C', 'Lit frames'] };
 const PLACES = { today: ['Today', 'one card, then a row of tiles'], 1: ['1', 'Beside what they talk about'], 2: ['2', 'One plaque'], 3: ['3', 'Captions and a wall of numbers'] };
 const THEMES = { j: 'Justice of the Light', d: 'Dragonfire Hoard' };
 
@@ -341,7 +305,7 @@ const wall = () => { const xs = [['31', '<b>Iker</b> dealt the biggest hit'], ['
   return `<div class="shd"><b>The pod in numbers</b><a>All 22 facts</a></div><div class="wall">${xs.map(([v, t]) => `<div class="nw"><b class="v">${v}</b><span>${t}</span></div>`).join('')}</div>`; };
 
 const podium = (look, glint) => `<div class="pod">${[1, 0, 2].map((i) => { const d = DECKS[i], r = i + 1, s = [96, 76, 68][i], h = [96, 74, 60][i];
-  return `<div class="pc r${r}">${r === 1 ? crown(look) : '<span class="crown"></span>'}<div class="pa">${art(d[5], s - 4, Math.round(s * 0.84) - 4)}<b class="coin">${r}</b></div><div class="pn">${d[0]}</div><div class="ps">${d[1]}</div><div class="pb" style="height:${h}px">${look === 'c' ? `<span class="eng">${r}</span>` : ''}<b>${d[4]}%</b><i>${d[3]} of ${d[2]} won</i>${glint && r === 1 ? '<span class="glint"></span>' : ''}</div></div>`; }).join('')}</div>`;
+  return `<div class="pc r${r}">${r === 1 ? crown(look) : '<span class="crown"></span>'}<div class="pa">${art(d[5], s - 4, Math.round(s * 0.84) - 4)}<b class="coin">${r}</b></div><div class="pn">${d[0]}</div><div class="ps">${d[1]}</div><div class="pb" style="height:${h}px"><b>${d[4]}%</b><i>${d[3]} of ${d[2]} won</i>${glint && r === 1 ? '<span class="glint"></span>' : ''}</div></div>`; }).join('')}</div>`;
 const chase = () => `<div><div class="shd" style="margin-bottom:-4px"><b>The chase</b><a>All 37</a></div>${[3, 4].map((i) => { const d = DECKS[i]; return `<div class="ch"><span class="fill" style="width:${d[4]}%"></span><span class="rk">${i + 1}</span>${art(d[5], 46, 38)}<div class="wd"><b>${d[0]}</b><span>${d[1]}</span></div><div class="nm"><b>${d[4]}%</b><span>${d[3]} of ${d[2]} won</span></div></div>`; }).join('')}</div>`;
 const race = (foot = '') => `<div class="cht"><div class="chh"><b>The race</b><span>decks’ win rate</span></div>${DECKS.map((d, i) => `<div class="rr ${i < 3 ? `r${i + 1}` : ''}"><span>${d[0]}</span><div class="trk"><div class="br" style="width:${d[4] * 2}%"></div></div><b>${d[4]}%</b></div>`).join('')}${foot}</div>`;
 const players = () => `<div><div class="shd" style="margin-bottom:2px"><b>Players</b><a>All 9</a></div><div class="mds">${PLAYERS.slice(0, 5).map((p, i) => `<div class="md r${i < 3 ? i + 1 : 0}"><div class="avw"><div class="av">${p[0][0]}</div><b class="coin">${i + 1}</b></div><span>${p[0]}</span><b>${p[1]}%</b></div>`).join('')}</div></div>`;
@@ -353,7 +317,7 @@ const topPart = () => `<div class="ttl">Stats</div><div class="chips"><span>All 
 <div class="lens"><span class="on">Decks</span><span>Players</span><span>Commanders</span></div>`;
 
 /** The whole page. look: today|a|b|c; place: today|1|2|3; theme: j|d. */
-function page({ look, place, theme, go = false, glint = look === 'c' }) {
+function page({ look, theme, go = false, place = look === 'today' ? 'today' : '1', glint = false }) {
   const body = place === 'today' ? [podium(look, glint), factCard(FACTS[0], true), chase(), `<div><div class="shd" style="margin-bottom:2px"><b>Did you know</b></div><div class="strip">${FACTS.slice(1).map(tile).join('')}</div></div>`, race(), players(), vs(look), tiles()]
     : place === '1' ? [podium(look, glint), pager('decks'), chase(), race(), players(), pager('players'), vs(look), pager('games'), tiles()]
     : place === '2' ? [podium(look, glint), chase(), plaque(), race(), players(), vs(look), tiles()]
@@ -362,44 +326,38 @@ function page({ look, place, theme, go = false, glint = look === 'c' }) {
 }
 
 // ── The live page and its buttons ──
-const state = { look: 'today', place: 'today', theme: 'j' };
-// A link can name a combination: #b-1 or #c-2-d (look, facts, d for Dragonfire).
-const fromHash = () => { const [l, p, t] = location.hash.slice(1).split('-'); if (l in LOOKS && p in PLACES) { state.look = l; state.place = p; state.theme = t === 'd' ? 'd' : 'j'; return true; } return false; };
+const state = { look: 'today', theme: 'j' };
+// A link can name a look: #b or #c-d (d for Dragonfire).
+const fromHash = () => { const [l, t] = location.hash.slice(1).split('-'); if (l in LOOKS) { state.look = l; state.theme = t === 'd' ? 'd' : 'j'; return true; } return false; };
 fromHash();
 const $ = (id) => document.getElementById(id);
 function wire(root) {
   for (const sc of root.querySelectorAll('.fps')) {
-    const host = sc.closest('.fp,.plq'), cnt = host.querySelector('.cnt'), pips = host.querySelectorAll('.pips i'), jumps = [...host.querySelectorAll('.plc a')], n = sc.children.length;
+    const host = sc.closest('.fp,.plq'), cnt = host.querySelector('.cnt'), pips = host.querySelectorAll('.pips i'), n = sc.children.length;
     const step = () => sc.children[1] ? sc.children[1].offsetLeft - sc.children[0].offsetLeft : sc.clientWidth;
     sc.addEventListener('scroll', () => { const i = Math.max(0, Math.min(n - 1, Math.round(sc.scrollLeft / step())));
-      if (cnt) cnt.textContent = `${i + 1} / ${n}`; pips.forEach((p, k) => p.classList.toggle('on', k === i));
-      if (jumps.length) { let on = 0; jumps.forEach((a, k) => { if (i >= +a.dataset.go) on = k; }); jumps.forEach((a, k) => a.classList.toggle('on', k === on)); } }, { passive: true });
-    jumps.forEach((a) => a.addEventListener('click', () => sc.scrollTo({ left: +a.dataset.go * step(), behavior: 'smooth' })));
+      if (cnt) cnt.textContent = `${i + 1} / ${n}`; pips.forEach((p, k) => p.classList.toggle('on', k === i)); }, { passive: true });
   }
 }
 function fit(el, max = 375) { const w = Math.min(max, document.documentElement.clientWidth - 16); el.style.zoom = String(w / 375); }
 function draw(go = true) {
   const live = $('live'); live.innerHTML = page({ ...state, go }); wire(live); fit(live);
-  $('now').innerHTML = `<b style="color:var(--ink)">Look ${LOOKS[state.look][0]}</b> · ${LOOKS[state.look][1]}<br><b style="color:var(--ink)">Facts ${PLACES[state.place][0]}</b> · ${PLACES[state.place][1]}`;
-  for (const [id, key] of [['s-look', 'look'], ['s-facts', 'place'], ['s-theme', 'theme']]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === state[key]));
+  $('now').innerHTML = `<b style="color:var(--ink)">Look ${LOOKS[state.look][0]}</b> · ${LOOKS[state.look][1]}${state.look === 'today' ? '' : '<br>facts as you picked (number 1)'}`;
+  for (const [id, key] of [['s-look', 'look'], ['s-theme', 'theme']]) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === state[key]));
   for (const m of document.querySelectorAll('.rowp .mk, .dbt .mk')) if (!m.dataset.fixed) m.classList.toggle('th2', state.theme === 'd');
 }
 const seg = (id, key, opts, order) => { $(id).innerHTML = order.map((v) => [v, opts[v]]).map(([v, label]) => `<button type="button" data-v="${v}" aria-pressed="false">${Array.isArray(label) ? label[0] : label}</button>`).join('');
   $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[key] = b.dataset.v; draw(key !== 'theme'); }); };
-seg('s-look', 'look', LOOKS, ['today', 'a', 'b', 'c']); seg('s-facts', 'place', PLACES, ['today', '1', '2', '3']); seg('s-theme', 'theme', THEMES, ['j', 'd']);
+seg('s-look', 'look', LOOKS, ['today', 'a', 'b', 'c']); seg('s-theme', 'theme', THEMES, ['j', 'd']);
 $('replay').addEventListener('click', () => draw(true));
 
 // ── The still rows ──
 const fig = (title, sub, html, w, h) => `<figure style="width:${w}px"><figcaption>${title}<span>${sub}</span></figcaption><div class="crop" style="width:${w}px;${h ? `height:${h}px` : ''}"><div style="zoom:${w / 375}">${html}</div></div></figure>`;
-$('crops').innerHTML = ['a', 'b', 'c'].flatMap((l) => ['j', 'd'].map((t) => fig(`${LOOKS[l][0]} · ${LOOKS[l][1]}`, THEMES[t], page({ look: l, place: 'today', theme: t, glint: false }).replace('class="mk', 'data-fixed="1" class="mk'), 280, 400))).join('');
-$('fulls').innerHTML = ['today', 'a', 'b', 'c'].map((l) => fig(l === 'today' ? 'Today' : `${LOOKS[l][0]} · ${LOOKS[l][1]}`, l === 'today' ? 'as the app is now' : 'facts as today', page({ look: l, place: 'today', theme: 'j', glint: false }), 290)).join('');
-$('places').innerHTML = ['1', '2', '3'].map((p) => fig(`${p} · ${PLACES[p][1]}`, 'in look B', page({ look: 'b', place: p, theme: 'j', glint: false }), 290)).join('');
-for (const id of ['fulls', 'places']) wire($(id));
-const mini = (inner, look, extra = '') => `<div style="zoom:.62"><div class="mk lk-${look} ${extra}" style="padding:10px;gap:8px">${inner}</div></div>`;
+$('crops').innerHTML = ['a', 'b', 'c'].flatMap((l) => ['j', 'd'].map((t) => fig(`${LOOKS[l][0]} · ${LOOKS[l][1]}`, THEMES[t], page({ look: l, theme: t }).replace('class="mk', 'data-fixed="1" class="mk'), 280, 400))).join('');
+$('fulls').innerHTML = ['today', 'a', 'b', 'c'].map((l) => fig(l === 'today' ? 'Today' : `${LOOKS[l][0]} · ${LOOKS[l][1]}`, l === 'today' ? 'as the app is now' : 'facts: number 1', page({ look: l, theme: 'j' }), 290)).join('');
+wire($('fulls'));
+const mini = (inner, look, extra = '') => `<div style="zoom:.62"><div class="mk lk-${look} ${extra}" style="padding:14px 10px;gap:8px">${inner}</div></div>`;
 $('d1a').innerHTML = mini(vs('b', 'metal'), 'b'); $('d1b').innerHTML = mini(vs('b', 'status'), 'b');
-$('d2a').innerHTML = mini(podium('b', false), 'b');
-const d2 = () => { $('d2b').innerHTML = mini(podium('b', true), 'b', 'go'); if (state.theme === 'd') $('d2b').querySelector('.mk').classList.add('th2'); };
-d2(); $('d2play').addEventListener('click', d2);
 $('d3a').innerHTML = mini(podium('b', false), 'b', 'th2').replace('class="mk', 'data-fixed="1" class="mk');
 $('d3b').innerHTML = mini(podium('b', false), 'b', 'th2').replace('class="mk', 'data-fixed="1" class="mk').replace('class="pc r3"', 'class="pc r3" style="--m:#9a4f2a;--ml:#dba078;--ma:#7a3a1c;--md:#4c200c"');
 addEventListener('resize', () => fit($('live')));
