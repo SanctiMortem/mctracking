@@ -490,12 +490,12 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     }
   }
   // cd8f03d3: the stop's line. Zero = the lane lets go of the blow (its marks leave), or the press at the second stop.
-  if (['t1', 't2'].some(want)) {
+  if (['t1', 't2', 'o1', 'o2', 'o3'].some(want)) {
     const M = [0, 200, 300, 320, 340, 400, 500, 600, 840];
     const LINE = `(()=>{const n=(x)=>Math.round(x*10)/10,b=(e)=>{if(!e)return null;const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.width),n(r.height)]},e=document.querySelector('[data-testid="event-line"]'),o=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return n(v)};
       const texts=e?[...e.querySelectorAll('[dir="auto"]')].filter((t)=>!t.parentElement.closest('[dir="auto"]')).map((t)=>{const g=document.createRange();g.selectNodeContents(t);const r=t.getBoundingClientRect(),rows=[...new Set([...g.getClientRects()].map((c)=>Math.round(c.y)))].length;return{t:t.innerText.replace(/\\s+/g,' '),box:[n(r.width),n(r.height)],rows,cut:t.scrollHeight-t.clientHeight>1||t.scrollWidth-t.clientWidth>1}}):null;
       const img=e?.querySelector('img');const strip=document.querySelector('[data-testid="lane-says"]');
-      return{event:b(e),o:e?o(e):null,texts,img:img?img.src.split('/').slice(-1)[0].slice(0,40):null,strip:strip?.innerText.replace(/\\n/g,' / ')??null,line:__look().line,...(()=>{const T=document.querySelector('[data-testid="step-track"]'),R=(e)=>{const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.right),n(r.bottom)]};if(!T)return{};const t=R(T);
+      return{at:__tp.game.t.step+' priority '+__tp.game.snap.stack.priority,open:__look().open,event:b(e),o:e?o(e):null,texts,img:img?img.src.split('/').slice(-1)[0].slice(0,40):null,strip:strip?.innerText.replace(/\\n/g,' / ')??null,line:__look().line,...(()=>{const T=document.querySelector('[data-testid="step-track"]'),R=(e)=>{const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.right),n(r.bottom)]};if(!T)return{};const t=R(T);
         const over=[...document.querySelectorAll('[dir="auto"],img')].filter((e)=>!T.contains(e)&&o(e)>.3).map((e)=>[(e.innerText||e.closest('[data-testid]')?.dataset.testid||'picture').replace(/\\s+/g,' '),R(e)]).filter(([,b])=>b[0]<t[2]-1&&t[0]<b[2]-1&&b[1]<t[3]-1&&t[1]<b[3]-1);
         const small=[...document.querySelectorAll('[role="button"]')].filter((e)=>/^(Next step|Avanzar|Pass|Pasar)(\\s|$)/.test(e.innerText.trim())&&e.getBoundingClientRect().width).map((e)=>({btn:R(e),lines:[...e.querySelectorAll('[dir="auto"]')].map((d)=>{const g=document.createRange();g.selectNodeContents(d);return{t:d.innerText,box:R(d),text:n(g.getBoundingClientRect().width),cut:d.scrollWidth-d.clientWidth>1||d.scrollHeight-d.clientHeight>1}})}));
         const cross=[...document.querySelectorAll('[role="button"]')].filter((e)=>{const r=e.getBoundingClientRect();return r.width>36&&r.width<60&&Math.abs(r.width-r.height)<2&&r.x>innerWidth-70&&r.y>innerHeight*.4&&r.y<innerHeight-110}).map((e)=>[e.getAttribute('aria-label'),R(e)]);
@@ -509,7 +509,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       const rows = [], frames = []; let was = '';
       for (const ms of [...new Set([...M, ...Array.from({ length: 90 }, (_, i) => Math.round(((i + 1) * 1000) / 60))])].sort((a, b) => a - b)) {
         if (ms) await ev(`__clock.to(${zero + ms},__others)`); const x = await ev(LINE); rows.push([ms, { ...x, c: await ev(C) }]);
-        const key = JSON.stringify([x.texts, x.img, x.strip, x.words, x.small?.map((b) => b.lines.map((l) => l.t))]); if (key !== was) { console.log(`    @${ms}: ${JSON.stringify(x)}`); keep(`${name}-changed-${String(ms).padStart(4, '0')}`, await grab()); } was = key;
+        const key = JSON.stringify([x.at, x.open, x.texts, x.img, x.strip, x.words, x.small?.map((b) => b.lines.map((l) => l.t))]); if (key !== was) { console.log(`    @${ms}: ${JSON.stringify(x)}`); keep(`${name}-changed-${String(ms).padStart(4, '0')}`, await grab()); } was = key;
         if (M.includes(ms)) { const d = await grab(); frames.push([String(ms), d]); keep(`${name}-${String(ms).padStart(4, '0')}`, d); }
       }
       await ev(`__clock.to(${zero + 4000},__others)`); rows.push([4000, { ...(await ev(LINE)), c: await ev(C) }]); const d = await grab(); frames.push(['settled', d]); keep(`${name}-settled`, d); say('  settled', JSON.stringify(await ev(LINE)), await ev('__tp.where()'));
@@ -517,9 +517,14 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
     };
     const pass = async () => (/@es/.test(real) ? (await button('Avanzar')) || (await button('Pasar')) : (await button('Next step')) || (await button('Pass')));
     if (want('t1')) { await start('rc'); await sleep(900); await stop('t1-after-damage', pass, true); await stop('t1-end-of-combat', pass, false); await stop('t1-out', pass, false); }
-    if (want('t2')) {
+    // a30700a5: one pass after the damage ends the combat (o1); held at every chance to answer, he gets the second stop (o2); Maze of Ith, at 812 (o3).
+    const quick = async (ms = 6500) => { await ev('__clock.stop()'); const t = await ev('__clock.now()'); await pass(); await ev('window.__still=false'); await ev(`__clock.to(${t + ms},__others)`); await ev('window.__still=true'); await ev('__clock.go()'); await sleep(300); };
+    if (want('o1')) { await start('rc'); await sleep(900); await stop('o1-after-damage', pass, true); await stop('o1-one-pass', pass, false); }
+    if (want('o2')) { await start('rc'); await sleep(900); say('  hand raised:', await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'could'})`) ?? 'yes'); await quick(); await stop('o2-last-chance', pass, false); await stop('o2-out', pass, false); }
+    if (want('o3') && height === 812) want.maze = true;
+    if (want('t2') || want.maze) {
       await start('rm'); await sleep(1000); await pull('Grizzly Bears', 'Hill Giant', 't2-block'); await button(/@es/.test(real) ? 'Bloquear con' : 'Block with'); await sleep(1200); for (let i = 0; i < 12 && !((await ev('__tp.game.snap.stack.priority')) === 0 && !(await ev('__tp.game.snap.pending'))); i++) { await ev('window.__still=false,__others(),window.__still=true'); await sleep(300); }
-      await stop('t2-maze', pass, true); await stop('t2-maze-end', pass, false);
+      await stop(want.maze ? 'o3-maze' : 't2-maze', pass, true); await stop(want.maze ? 'o3-maze-one-pass' : 't2-maze-end', pass, false);
     }
   }
   // 9f62bbe8: the stop after combat damage. s1: he controls Reconnaissance. s2: he is attacked, Maze of Ith his. s3: Ana's Maze.
