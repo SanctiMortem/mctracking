@@ -23,7 +23,8 @@ import { wayOn } from './wayOn';
 import { readable } from './words';
 import { commanderHome, zones } from './zones';
 
-export const CHECKS: Check[] = [goesOn, wayOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange];
+// (A new check goes last: in the games each deep one looks at its own steps, by its place in this list, and one put in between moves all after it.)
+export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange, wayOn];
 export type { Check, Violation } from './types';
 
 export class Watch {
