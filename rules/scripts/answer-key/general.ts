@@ -22,7 +22,7 @@ export const GENERAL = {
   notes: 'no note says something of the table that the table does not show when the play is over',
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
   window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked; whoever passed after the damage with something to use is not stopped at end of combat for the same again when nothing has happened since',
-  blocks: 'as the declare blockers step begins, an attacked player with an untapped creature that nothing keeps from blocking has been asked for their blocks, whatever was done with priority before',
+  blocks: 'as the declare blockers step begins, an attacked player with an untapped creature that nothing keeps from blocking has been asked for their blocks, whatever was done with priority before, and whichever later step was jumped to',
   way: 'no table is reached in which every answer to what is asked, or the pass of the player with priority, is refused: nor when, at each kind of question, a card is moved by hand that sets something off',
   lasting: 'a note about what a card leaves behind for a while (a delayed trigger, something given to a permanent or a player, a prevention) says until when, if it has an end',
 } as const;
@@ -124,7 +124,7 @@ const EVADES = /flying|menace|shadow|fear|intimidate|skulk|horsemanship|walk|pro
 export function blocksWrong(s: PlayedStep, asked: boolean): string[] {
   const a = s.action, sn = snapshotOf(s.before), at = s.events.findIndex((e) => e.type === 'step' && e.step === 'declare_blockers');
   const combat = sn?.overlay.combat;
-  if (at < 0 || asked || !sn || !combat || byHand(a) || (a.kind === 'advance' && (a.blockers || a.attackers))) return [];
+  if (at < 0 || asked || !sn || !combat || byHand(a) || (a.kind === 'advance' && a.blockers)) return [];
   const t = s.events.slice(0, at).reduce(apply, s.before), chars = charsFor({ table: t, overlay: sn.overlay }, s.stage.behaviourOf);
   const all = t.players.flatMap((p) => p.zones.battlefield);
   if (sn.overlay.effects?.length || sn.overlay.playerEffects?.length || all.some((x) => /block/i.test(JSON.stringify(s.stage.behaviourOf(t.cards[x].copyOf ?? t.cards[x].defId)?.faces ?? '')))) return [];

@@ -19,7 +19,7 @@ const CARDS: Record<string, CardSpec> = {
   Zap: ['Instant', 'Zap deals 3 damage to any target.', undefined, 0, '{0}'], Split: ['Sorcery', 'Split deals 4 damage divided as you choose among one, two, or three targets.', undefined, 0, '{0}'],
   Bolster: ['Sorcery', 'Destroy target creature. You may draw a card.', undefined, 0, '{0}'],
 };
-const MORE: Record<string, CardSpec> = { Rite: ['Sorcery', 'Sacrifice a creature. Scry 2. Draw a card, then discard a card.', undefined, 0, '{0}'] };
+const MORE: Record<string, CardSpec> = { Rite: ['Sorcery', 'Sacrifice a creature. Scry 2. Draw a card, then discard a card.', undefined, 0, '{0}'], Rote: ['Sorcery', 'Sacrifice a creature. Draw a card, then discard a card. Scry 2.', undefined, 0, '{0}'] };
 const BEHAVIOURS = { Split: { name: 'Split', faces: [{ name: 'Split', abilities: [{ kind: 'spell', effects: [{ kind: 'damage', to: { quantifier: 'any_number_target', types: ['creature'] }, amount: 4, divided: true }] }] }] } } as unknown as Record<string, CardBehaviour>;
 const pass = (g: LiveTable) => g.act({ kind: 'pass', seat: g.snap.stack.priority! });
 const cast = (name: string) => (g: LiveTable) => {
@@ -94,6 +94,25 @@ it('a creature put onto the battlefield by hand makes an earlier choice a real o
   expect(g.t.players[0].zones.graveyard).toContain(bear);
   expect(g.t.players[0].zones.battlefield).toContain(elk);
   expect(g.snap.stack.items).toHaveLength(0);
+});
+
+it('nor the answer to a question of the same shape: the card discarded is not the creature sacrificed', () => {
+  const g = new LiveTable({ ...CARDS, ...MORE }, [['Bear', 'Rote', ...Array(12).fill('Elk')], ['Bear']], BEHAVIOURS).put(0, 'Bear').act({ kind: 'start' });
+  cast('Rote')(g);
+  expect(g.question?.text).toMatch(/discard/i);
+  const [gone, elk] = (g.question as { among: string[] }).among, bear = g.field('Bear')[0];
+  g.act({ kind: 'answer', seat: 0, answer: [gone] });
+  expect(g.question?.text).toMatch(/scry|top/i);
+  g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [elk], to: 'battlefield' }] });
+  const seen: string[] = [];
+  for (let i = 0; i < 8 && g.snap.pending; i++) {
+    const q = g.question!;
+    seen.push(q.text);
+    g.act({ kind: 'answer', seat: 0, answer: q.kind === 'choose_objects' ? [q.among.includes(bear) ? bear : gone] : { top: [], away: (q as { cards: string[] }).cards } });
+  }
+  expect(seen.some((x) => /sacrifice/i.test(x))).toBe(true);
+  expect(g.t.players[0].zones.graveyard).toEqual(expect.arrayContaining([bear, gone]));
+  expect(g.t.players[0].zones.battlefield).toContain(elk);
 });
 
 it('moving on to the second main phase from the attack still asks the attacked player for their blocks', () => {

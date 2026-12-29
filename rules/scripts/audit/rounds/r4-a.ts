@@ -103,7 +103,7 @@ play({
     s.rules = s.rules.filter((r) => !/draw/i.test(String(r.when)));
     s.will(/draw/i, () => { s.note(`draw offered to ${s.t.players[s.snap!.pending!.seat].name}; turn ${s.t.turn}, hands You ${s.t.players[0].zones.hand.length} Opp ${s.t.players[1].zones.hand.length}`); return true; }, undefined, true);
     s.will(/Opp: attack .*which creatures/i, pick(s, 'Lab Dragon'), 1); s.will(/You: attack .*which creatures/i, () => [], 0, true);
-    goTurn(s, 4); s.note(`hand You ${s.t.players[0].zones.hand.length}, Opp ${s.t.players[1].zones.hand.length}`); s.show('Opp turn'); s.attack(['Lab Dragon'], 0); s.show('Dragon attacks'); s.settle(); main2(s); s.show('end'); lives(s); s.note(`turn ${s.t.turn}, hand You ${s.t.players[0].zones.hand.length}`);
+    goTurn(s, 4); s.note(`hand You ${s.t.players[0].zones.hand.length}, Opp ${s.t.players[1].zones.hand.length}`); s.show('Opp turn'); s.attack(['Lab Dragon'], 0); s.show('Dragon attacks'); s.settle(); main2(s); /* Twice: the play counted on a fault mended 28 December 2026: "advance to main 2" declared no blocks without asking the defender (509.1). You are asked, say no blocks, and the attacker has priority in that step, 117.3a. */ main2(s); s.show('end'); lives(s); s.note(`turn ${s.t.turn}, hand You ${s.t.players[0].zones.hand.length}`);
   },
   'R4-007': () => {
     const s = new Stage('R4-007', [{ command: ['Kolodin, Triumph Caster'], battlefield: ['Cid, Freeflier Pilot', 'Parhelion II', ...n(3, 'Plains')], hand: ['Interface Ace', "Smuggler's Copter"] }, {}]);
