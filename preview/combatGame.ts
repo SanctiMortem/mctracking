@@ -217,10 +217,11 @@ const gap = (first: [string, number], blocks: [string, string][], more?: [string
 };
 /** The numbers: Shock (2) on the 3/3, the 5/5 and the 3/2 that cannot be destroyed, +3/-3 on the 6/6; his own, or Beto's (him casting). */
 const marked = (whose: SeatId) => { const g = new CombatGame(0, false, 'numbers'); for (const n of ['Centaur Courser', 'Serra Angel', 'Boggart Brute']) g.casts(0, 'Shock', ['Mountain'], [whose, n]); return g.casts(0, 'Nameless Inversion', ['Swamp', 'Swamp'], [whose, 'Colossal Dreadmaw']); };
-const five = (dread: string, nth = 0) => {
-  const g = new CombatGame(0, false, 'thirteen');
+const five = (dread: string, nth = 0, empty = false) => {
+  const g = new CombatGame(0, empty ? 'empty' : false, 'thirteen');
   g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Serra Angel', 'Giant Spider', 'Hill Giant', 'Grizzly Bears'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
   g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects');
+  if (empty) return g;
   g.anaBlocks([['Goblin', 'Centaur Courser', 0], ['Wind Drake', 'Serra Angel', 0], ['Boggart Brute', 'Giant Spider', 0], [dread, 'Hill Giant', nth], ['Craw Wurm', 'Grizzly Bears', 0]].map(([b, x, k]) => [g.field(1, b as string)[k as number], g.field(0, x as string)[0]] as [string, string]));
   return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
 };
@@ -242,7 +243,7 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   /** nb: his main phase, his creatures hurt, shrunk, grown; nt: Beto's; na: he chooses attackers with them. nw, nf: four of his are hurt and live, one dies; nf: a first striker hurts the big one first. */
   nb: () => marked(0), nt: () => marked(2),
   na: () => { const g = marked(0); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
-  nw: () => five('Goblin', 1), nf: () => five('Youthful Knight'),
+  nw: () => five('Goblin', 1), nf: () => five('Youthful Knight'), nfe: () => five('Youthful Knight', 0, true),
   /** Gabo chooses attackers, a pile of twelve Goblins among his; gl: Ana's name a long one. */
   gob: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   /** Ana's main phase, her hand full of things that kill, bounce and fight. shk: his Courser attacks Ana, blocked by her Craw Wurm; damage next. */
