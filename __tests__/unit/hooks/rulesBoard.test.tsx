@@ -56,7 +56,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   // No Stack button any more: the stack list is in More (and on the line above the buttons while several things are on it).
   expect(screen.queryByTestId('event-stack')).toBeNull();
   fireEvent.press(screen.getByLabelText('More'));
-  fireEvent.press(screen.getByText('Stack and history'));
+  fireEvent.press(screen.getByText('The stack'));
   expect(screen.getByText('Nothing on the stack')).toBeTruthy();
   // Open a card in hand, cast it, resolve it, answer the scry.
   fireEvent.press(screen.getByLabelText('Zoom into your hand'));
