@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' | 'numbers' | 'hl' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -55,6 +55,10 @@ export class CombatGame {
     if (big === 'thirteen') SPECS[0] = { ...SPECS[0], field: ['Hill Giant', 'Wind Drake', 'Vampire Nighthawk', 'Alaborn Grenadier', ...SPECS[0].field] };
     if (big === 'show') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Unsummon', 'Prey Upon', 'Diabolic Edict', 'Murder', 'Lightning Strike'] };
     if (big === 'numbers') for (const i of [0, 2]) SPECS[i] = { ...SPECS[i], tokens: i ? [] : SPECS[i].tokens, field: ['Centaur Courser', 'Hill Giant', 'Grizzly Bears', 'Giant Spider', 'Serra Angel', 'Boggart Brute', 'Colossal Dreadmaw', 'Mountain', 'Mountain', 'Mountain', 'Swamp', 'Swamp'], hand: ['Shock', 'Shock', 'Shock', 'Nameless Inversion'] };
+    if (big === 'hl') {
+      SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Grizzly Bears', 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Murder', 'Unsummon', 'Prey Upon', 'Shock', 'Lightning Strike', 'Grizzly Bears', 'Mountain'] };
+      SPECS[0] = { ...SPECS[0], field: [...SPECS[0].field, 'Mountain'], hand: ['Craw Wurm', 'Forest', 'Shock'] };
+    }
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -239,6 +243,14 @@ export const MOMENTS: Record<string, () => CombatGame> = {
     const both = [g.field(1, 'Hill Giant')[0], g.field(1, 'Goblin')[0]];
     g.act(1, { kind: 'answer', seat: 1, answer: both } as RulesAction);
     return g;
+  },
+  /** The live show. hl: Ana's main phase, her hand full. hm: his own. hk: his Courser, Bears and Angel at Ana, her Giant and Bears block the first two; his to pass, damage next. */
+  hl: () => new CombatGame(1, false, 'hl'), hm: () => new CombatGame(0, false, 'hl'),
+  hk: () => {
+    const g = new CombatGame(0, false, 'hl');
+    g.act(0, { kind: 'advance', seat: 0, until: 'declare_blockers', attackers: ['Centaur Courser', 'Grizzly Bears', 'Serra Angel'].map((n) => ({ iid: g.field(0, n)[0], defender: 1 })) } as RulesAction);
+    g.until(() => g.t.turn === 5 && g.asked(1) && g.question?.kind === 'choose_objects'); g.anaBlocksBy([['Hill Giant', 'Centaur Courser'], ['Grizzly Bears', 'Grizzly Bears']]);
+    return g.until(() => g.t.step === 'declare_blockers' && !g.snap.pending && g.snap.stack.priority === 0);
   },
   /** nb: his main phase, his creatures hurt, shrunk, grown; nt: Beto's; na: he chooses attackers with them. nw, nf: four of his are hurt and live, one dies; nf: a first striker hurts the big one first. */
   nb: () => marked(0), nt: () => marked(2),
