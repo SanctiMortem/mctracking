@@ -79,7 +79,7 @@ const wait = (ms = 50) => act(async () => { await jest.advanceTimersByTimeAsync(
 const setting = () => screen.getByTestId('pass-setting-name').props.children;
 const pick = async (label: string) => { fireEvent.press(screen.getByTestId('pass-setting')); fireEvent.press(screen.getByLabelText(label)); await wait(); };
 const ALL = 'Hold every priority';
-const COULD = 'Hold when I could answer';
+const COULD = 'Hold in any step if I could answer';
 const NEXT = 'Hold next priority (once)';
 /** What the app's screens hear when the phone goes to the background or comes back. */
 let appTo: (s: 'active' | 'background') => void;
@@ -186,7 +186,7 @@ it('against the computer: a game saved and resumed has the setting he left', asy
   const v = render(<Solo />);
   fireEvent.press(screen.getByLabelText('keep'));
   await wait();
-  expect(setting()).toBe('Ask me');
+  expect(setting()).toBe('If I can respond');
   await pick(ALL);
   expect(setting()).toBe('Hold all');
   const saved = JSON.parse(JSON.stringify({ v: 1, deckId: 'd', savedAt: '', state, log: [] })) as SavedSolo;
