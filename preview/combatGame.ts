@@ -43,7 +43,7 @@ export class CombatGame {
   catalog: TableCatalog;
   heard = new Set<() => void>();
 
-  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' = false) {
+  constructor(active: SeatId, quiet: false | 'cards' | 'empty' = false, big: boolean | 'wurm' | 'few' | 'ten' | 'eight' | 'crowd' | 'goblins' | 'grown' | 'late' | 'recon' | 'maze0' | 'maze1' | 'lone' | 'mana' | 'thirteen' | 'show' = false) {
     const SPECS = quiet ? SEATS.map((s, i) => ({ ...s, hand: quiet === 'empty' ? [] : QUIET[i] })) : [...SEATS];
     if (big === 'few') SPECS.forEach((x, i) => { const at = x.field.indexOf('Sol Ring'); SPECS[i] = { ...x, field: [...x.field.slice(0, 5), ...x.field.slice(at)] }; });
     if (big === 'ten' || big === 'eight') SPECS[3] = { ...SPECS[3], tokens: [], field: [...(big === 'ten' ? ['Centaur Courser', 'Giant Spider'] : []), ...SPECS[3].field] };
@@ -53,6 +53,7 @@ export class CombatGame {
     if (big === 'late') SPECS[0] = { ...SPECS[0], field: ['Wall of Wood', ...SPECS[0].field] };
     if (big === 'mana') SPECS[0] = { ...SPECS[0], field: ['Selesnya Signet', "Seer's Lantern", ...SPECS[0].field, 'Swamp'] };
     if (big === 'thirteen') SPECS[0] = { ...SPECS[0], field: ['Hill Giant', 'Wind Drake', 'Vampire Nighthawk', 'Alaborn Grenadier', ...SPECS[0].field] };
+    if (big === 'show') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Forest', 'Island', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'], hand: ['Murder', 'Unsummon', 'Prey Upon', 'Diabolic Edict', 'Murder', 'Lightning Strike'] };
     if (big === 'lone') SPECS[0] = { ...SPECS[0], tokens: [['Soldier', 1]] };
     if (big === 'goblins') SPECS[0] = { ...SPECS[0], tokens: [['Goblin', 12]] };
     if (big === 'wurm') SPECS[1] = { ...SPECS[1], field: [...SPECS[1].field, 'Sandwurm Convergence'] };
@@ -135,6 +136,18 @@ export class CombatGame {
     this.act(0, { kind: 'cast', seat: 0, iid, modes: [2, 3], pay: { sources: [...this.field(0, 'Plains'), ...this.field(0, 'Forest')].map((l) => ({ iid: l, index: 0 })) } } as RulesAction);
     return this;
   }
+  /** Ana casts it, her lands paying; what it is aimed at by name, [seat, card] (or a seat alone), in the order she is asked. What she was asked, for the log. */
+  anaCasts(name: string, lands: string[], at: ([SeatId, string] | SeatId)[]) {
+    const iid = this.t.players[1].zones.hand.find((i) => this.t.defs[this.t.cards[i].defId].name === name)!, used = new Set<string>(), said: string[] = [];
+    this.act(1, { kind: 'cast', seat: 1, iid, pay: { sources: lands.map((l) => { const x = this.field(1, l).find((i) => !this.t.cards[i].tapped && !used.has(i))!; used.add(x); return { iid: x, index: 0 }; }) } } as RulesAction);
+    for (let i = 0; i < 6 && this.snap.pending?.seat === 1; i++) {
+      const q = this.question as unknown as { kind: string; text: string; options?: string[]; among?: string[] }, a = at.shift()!;
+      said.push(`${q.kind} "${q.text}" ${JSON.stringify(q.options ?? q.among ?? Object.keys(q)).slice(0, 160)}`);
+      const id = typeof a === 'number' ? `p${a}` : this.field(a[0], a[1])[0];
+      this.act(1, { kind: 'answer', seat: 1, answer: q.kind === 'choose_option' ? q.options!.findIndex((o) => o.startsWith(typeof a === 'number' ? NAMES[a] : a[1])) : [id] } as RulesAction);
+    }
+    return said;
+  }
   /** By name, for the script: [blocker, attacker]. */
   anaBlocksBy(names: [string, string][]) { return this.anaBlocks(names.map(([b, a]) => [this.field(1, b)[0], this.field(0, a)[0]])); }
   /** Ana's attack, answered as her phone would while she is asked: [creature, whom]; the nth of that name each time. */
@@ -208,6 +221,8 @@ export const MOMENTS: Record<string, () => CombatGame> = {
   },
   /** Gabo chooses attackers, a pile of twelve Goblins among his; gl: Ana's name a long one. */
   gob: () => { const g = new CombatGame(0, false, 'goblins'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
+  /** Ana's main phase, her hand full of things that kill, bounce and fight. shk: his Courser attacks Ana, blocked by her Craw Wurm; damage next. */
+  sh: () => new CombatGame(1, false, 'show'),
   /** Gabo chooses attackers, thirteen different ones and a pile of four. wal, wall: Ana's name a long one, a very long one. */
   wa: () => { const g = new CombatGame(0, false, 'thirteen'); g.act(0, { kind: 'advance', seat: 0, until: 'declare_attackers' }); return g.until(() => g.asked(0)); },
   wal: () => { NAMES[1] = 'Maximiliano'; return MOMENTS.wa(); },

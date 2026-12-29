@@ -392,5 +392,70 @@
   "small": "https://cards.scryfall.io/small/front/0/9/09bcfd12-6b50-4fdf-9bda-6d52bba2f897.jpg?1783928748",
   "normal": "https://cards.scryfall.io/normal/front/0/9/09bcfd12-6b50-4fdf-9bda-6d52bba2f897.jpg?1783928748",
   "oracleId": "4b3dd7e5-e0b5-4773-bb16-37b757ae74d8"
+ },
+ "Murder": {
+  "typeLine": "Instant",
+  "manaCost": "{1}{B}{B}",
+  "power": null,
+  "toughness": null,
+  "text": "Destroy target creature.",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/1/f/1f29d9e4-3100-43cb-9723-7d5c23f89b12.jpg?1783908723",
+  "normal": "https://cards.scryfall.io/normal/front/1/f/1f29d9e4-3100-43cb-9723-7d5c23f89b12.jpg?1783908723",
+  "oracleId": "938b4e2c-88d9-4637-bc00-e228920c9a78"
+ },
+ "Unsummon": {
+  "typeLine": "Instant",
+  "manaCost": "{U}",
+  "power": null,
+  "toughness": null,
+  "text": "Return target creature to its owner's hand.",
+  "colors": [
+   "U"
+  ],
+  "small": "https://cards.scryfall.io/small/front/d/d/ddad9f16-52d5-49de-82b0-b1a5294a9c44.jpg?1789556722",
+  "normal": "https://cards.scryfall.io/normal/front/d/d/ddad9f16-52d5-49de-82b0-b1a5294a9c44.jpg?1789556722",
+  "oracleId": "837182db-1bf3-4a2c-bd01-1af9d9873561"
+ },
+ "Prey Upon": {
+  "typeLine": "Sorcery",
+  "manaCost": "{G}",
+  "power": null,
+  "toughness": null,
+  "text": "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+  "colors": [
+   "G"
+  ],
+  "small": "https://cards.scryfall.io/small/front/0/e/0eb1b036-0856-4cfb-ace5-2731f13696bd.jpg?1783933788",
+  "normal": "https://cards.scryfall.io/normal/front/0/e/0eb1b036-0856-4cfb-ace5-2731f13696bd.jpg?1783933788",
+  "oracleId": "b3c12848-528d-4005-878f-4f950a07240a"
+ },
+ "Diabolic Edict": {
+  "typeLine": "Instant",
+  "manaCost": "{1}{B}",
+  "power": null,
+  "toughness": null,
+  "text": "Target player sacrifices a creature of their choice.",
+  "colors": [
+   "B"
+  ],
+  "small": "https://cards.scryfall.io/small/front/4/e/4eabbed2-1399-4cf1-9eba-b53c56caced4.jpg?1783933130",
+  "normal": "https://cards.scryfall.io/normal/front/4/e/4eabbed2-1399-4cf1-9eba-b53c56caced4.jpg?1783933130",
+  "oracleId": "058917c1-21ab-488a-9f9c-591c55f3c596"
+ },
+ "Lightning Strike": {
+  "typeLine": "Instant",
+  "manaCost": "{1}{R}",
+  "power": null,
+  "toughness": null,
+  "text": "Lightning Strike deals 3 damage to any target.",
+  "colors": [
+   "R"
+  ],
+  "small": "https://cards.scryfall.io/small/front/8/8/88b13bc0-da54-4c3b-917c-7c8345a329f5.jpg?1783902927",
+  "normal": "https://cards.scryfall.io/normal/front/8/8/88b13bc0-da54-4c3b-917c-7c8345a329f5.jpg?1783902927",
+  "oracleId": "f34b9bc4-7bfe-47fd-ba23-4eeeb46026eb"
  }
 }

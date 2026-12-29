@@ -297,7 +297,7 @@ for (const spec of sizes) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
   }
   // (`--only lane [--scenes 1,2]`: the new combat lane's motion and words, lane.mjs.)
-  if (only.includes('lane')) { const scenes = opt('scenes', '1,2,2c,3,4,5,few,path').split(','); await lane({ size, width, height, open, ev, send, say, press, button, tap, out, sleep, taken, profile, want: (n) => scenes.includes(n) }); }
+  if (only.includes('lane')) { const scenes = opt('scenes', '1,2,2c,3,4,5,few,path').split(','); await lane({ size, width, height, open, ev, send, say, press, button, tap, click, out, sleep, taken, profile, want: (n) => scenes.includes(n) }); }
   // (`--only big`: the card read large from the panel's picture, from the stack, and a face-down one of Ana's.)
   if (only.includes('big')) {
     const png = async (name, clip) => { const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) })).data, 'base64')); taken.push(f); };

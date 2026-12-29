@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path';
 import { wide } from './wide.mjs';
+import { show } from './show.mjs';
 
 export const CLOCK = `(()=>{const P=performance,pn=P.now.bind(P),nR=window.requestAnimationFrame.bind(window),nI=window.setInterval.bind(window),cT=window.clearTimeout.bind(window),cI=window.clearInterval.bind(window),epoch=Date.now()-pn();
 let skew=0,froze=null,id=1e6;const v=()=>froze??pn()-skew,q=new Map();P.now=v;Date.now=()=>Math.round(epoch+v());
@@ -28,8 +29,8 @@ window.__look=()=>{const lane=id('combat-lane'),h=id('lane-hairline'),light=h&&l
 window.__words=()=>({step:(document.body.innerText.match(/(?:Your|Ana's|Beto's) turn[^\\n]*/)??[''])[0],strip:T(id('lane-says'))||T(id('combat-pick'))||T(id('event-line')),track:id('step-track')?T(id('step-track'))+' | '+id('step-track').getAttribute('aria-label'):null,bar:[...(id('bottom-bar')?.querySelectorAll('[role="button"]')??[])].filter((e)=>box(e).width).map((e)=>T(e)+(e.getAttribute('aria-disabled')==='true'?' (off)':'')).filter(Boolean),note:T(id('lane-note')),lane:T(id('combat-lane'))||'none',
   cut:[...document.querySelectorAll('[data-testid="combat-lane"] [dir="auto"],[data-testid="lane-says"] [dir="auto"],[data-testid="combat-pick"] [dir="auto"],[data-testid="bottom-bar"] [dir="auto"]')].filter((e)=>e.innerText&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+2)).map(T)});})()`;
 
-export async function lane({ size, width, height, open, ev, send, say, press, button, tap, out, sleep, taken, profile, want: asks }) {
-  const IPAD = ['c1', '6', '7', 'band', '1', '4', '2c', 'path', 'pathlate', 'wide1', 'wide7', 'wide2', 'wide3', 'wide4', 'wide5', 'wide6', 'wide7d', 'wide7n', 'wide8', 'wide9', 'ways'], want = (x) => asks(x) && (width < 700 || IPAD.includes(x)) && (height !== 812 || !asks('rest') || ['lock', 'sheet'].includes(x));
+export async function lane({ size, width, height, open, ev, send, say, press, button, tap, click, out, sleep, taken, profile, want: asks }) {
+  const IPAD = ['c1', '6', '7', 'band', '1', '4', '2c', 'path', 'pathlate', 'wide1', 'wide7', 'wide2', 'wide3', 'wide4', 'wide5', 'wide6', 'wide7d', 'wide7n', 'wide8', 'wide9', 'ways'], want = (x) => asks(x) && (width < 700 || height < 500 || IPAD.includes(x)) && (height !== 812 || !asks('rest') || ['lock', 'sheet'].includes(x));
   const real = size.split('x')[1], strips = [], grids = [];
   const grab = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
   const keep = (name, data) => { const f = path.join(out, `real-${real}-${name}.png`); fs.writeFileSync(f, Buffer.from(data, 'base64')); taken.push(f); };
@@ -681,6 +682,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
       await burst('blow', () => button('Next step'));
     }
   }
+  if (want('show')) await show({ width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click });
   await wide({ width, height, real, ev, send, say, press, button, sleep, grab, keep, start, words, grids, mouse, goOn, want, fs, path, out });
   if (want('bar') || want('steps') || want('pile')) {
     const BAR = `(()=>{const n=(x)=>Math.round(x*10)/10,B=document.querySelector('[data-testid="bottom-bar"]'),b=B.getBoundingClientRect(),W=innerWidth,pile=document.querySelector('[data-testid="pile-bar"]');
