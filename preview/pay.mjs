@@ -37,8 +37,9 @@ export async function paying(k) {
     await open('payfree', 'Shivan Dragon'); await look('1-free-opens');
     await hit(PAID); await look('1-paid-picked');
     await hit(t('pay.otherWay')); await there('after a tap on the off button');
+    await hit(lang === 'en' ? 'Use 2' : 'Usar 2'); await look('1-paid-lands-used'); await hit(t('pay.orOtherWay')); await there('after a tap on the button then');
     await hit(FREE); await look('1-back-to-free'); await hit(PAID); await hit('✕'); await there('after ✕'); await still('1-closed');
-    if (lang === 'en') { await open('payfree', 'Shivan Dragon'); await hit(t('pay.freeCast')); await after(); }
+    if (lang === 'en') { await open('payfree', 'Shivan Dragon'); await hit(t('pay.freeCast')); await after(); await open('payfree', 'Shivan Dragon'); await hit(PAID); await hit(t('pay.byHand')); await after(); console.log('    lands tapped:', await ev(`__tp.game.field(0,'Mountain').filter((i)=>__tp.game.t.cards[i].tapped).length`)); await still('1-paid-myself'); }
   }
   if (want('n2')) { await open('payfree6', 'Shivan Dragon'); await look('2-exact-opens'); await hit(t('pay.used').replace('{{n}}', '6').split(' ').slice(0, 2).join(' ')); await look('2-one-less'); }
   if (want('n3')) { await open('pay4', 'Snuff Out'); await look('3-snuff-opens'); }
