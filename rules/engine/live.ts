@@ -33,6 +33,7 @@ import {
   orPlayerCovers, resolveItem, spellAsCast, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type DamageDivision, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName, type CastFor, givesUp,
+  answerFits, eachRow, isPayAnswer,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts, eachItsOwn } from './payable';
@@ -570,26 +571,6 @@ class AskNeeded extends Error {
 /** In place of an answer: the player asked has left the game (800.4f–h); what was being done goes on with the answers so far. Never sent by a phone. */
 const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 
-/** Does this answer fit that question? (A replay after the table changed could misalign them.) */
-function fits(q: Question, a: Answer): boolean {
-  switch (q.kind) {
-    case 'may': return typeof a === 'boolean';
-    case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
-    case 'choose_option': return typeof a === 'number' || ((!!q.names || !!q.spend) && Array.isArray(a));
-    case 'number': case 'roll': return typeof a === 'number';
-    case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
-    case 'divide': return Array.isArray(a) && (eachRow(q, a) || (a.length === q.parts.length && a.every((n) => typeof n === 'number')));
-    case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
-  }
-}
-
-/** A row of numbers for every creature whose combat damage is divided. */
-const eachRow = (q: Extract<Question, { kind: 'divide' }>, a: unknown): a is number[][] =>
-  !!q.all && Array.isArray(a) && a.length === q.all.length && a.every((row, k) => Array.isArray(row) && row.length === q.all![k].parts.length && row.every((n) => typeof n === 'number'));
-
-/** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
-const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
-
 type PaySources = { iid: string; index: number }[];
 /** A cost to attack the active player agreed to; with `sources`, what is tapped for it (else it is paid by hand). */
 interface AttackPayment { mana: string | null; what: string; sources?: PaySources }
@@ -623,7 +604,7 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
  * there is to choose, so a question can always be answered. `asked`: what kind of moment the question belongs to.
  */
 export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string | null {
-  if (!fits(q, a)) return "That doesn't answer the question being asked";
+  if (!answerFits(q, a)) return "That doesn't answer the question being asked";
   const count = (min: number, max: number) => (min === max ? `${min}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`);
   const whole = (n: unknown, from: number, to: number) => typeof n === 'number' && Number.isInteger(n) && n >= from && n <= to;
   switch (q.kind) {
@@ -803,7 +784,7 @@ class Live {
       // 700.2: a list of modes is checked wherever it is asked; the answer just given is refused with the reason.
       const wrong = q.kind === 'choose_modes' && Array.isArray(a) ? badModes(q, a) : null;
       if (wrong && !this.replay.length) throw new Error(wrong);
-      if (fits(q, a) && !wrong) return a;
+      if (answerFits(q, a) && !wrong) return a;
       this.note(`${q.text}: the table changed since you were asked; the engine took the plain choice, fix it by hand if needed`);
       return defaultAnswer(q, this.rng);
     }
@@ -4762,7 +4743,7 @@ class Live {
     delete this.snap.pending;
     if (!this.unchecked.length) this.unchecked = [...(p.unchecked ?? [])];
     this.rolls = p.rolls ?? [];
-    this.resolveTop(p.answers, held ?? p.held, p.itemId, 'ask_again');
+    this.resolveTop([...p.answers], held ?? p.held, p.itemId, 'ask_again');
   }
 
   /** Can this player pay this mana cost now (118.3)? For the resolution's own questions. */
@@ -5765,7 +5746,7 @@ class Live {
     if (this.combatQueue.length) {
       const a = this.combatQueue.shift()!;
       this.combatUsed.push(a);
-      return fits(q, a) ? a : defaultAnswer(q, this.rng);
+      return answerFits(q, a) ? a : defaultAnswer(q, this.rng);
     }
     throw new CombatAsk(q);
   }
@@ -6131,9 +6112,9 @@ class Live {
         }
       }
       const next = this.table.step;
-      // Walking past combat ("Next turn") attacks with nobody unless attackers were given.
+      // Walking past combat ("Next turn") attacks with nobody unless attackers were given. (Blocks are the defenders' to declare: always asked, 509.1.)
       const skip = until === 'next_turn' || STEP_INDEX[until] <= STEP_INDEX.beginning_of_combat || until === 'main2' || STEP_INDEX[until] > STEP_INDEX.end_of_combat;
-      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers ?? (skip ? [] : undefined) } : {});
+      this.nextStep([], next === 'beginning_of_combat' ? { attackers: combat.attackers ?? (skip ? [] : undefined) } : next === 'declare_attackers' ? { blockers: combat.blockers } : {});
       const now = this.table.step;
       if (until === 'next_turn' ? this.table.turn > startTurn && now === 'main1' : now === until) return;
       // The step asked for came and went by itself (a combat nobody could block or answer, damage nobody divides): stop here, never in a later turn.
