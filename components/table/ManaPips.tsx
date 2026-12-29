@@ -48,7 +48,7 @@ export function CostPips({ cost, size = 22 }: { cost: string; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap', alignItems: 'center' }} accessibilityLabel={tw('pips.cost', { cost })}>
       {syms.map((s, i) => (s.includes('/')
-        ? <View key={i} style={{ flexDirection: 'row' }}>{s.split('/').map((h, j) => <Pip key={j} k={h === 'P' ? 'C' : h} size={size * 0.7} />)}</View>
+        ? <View key={i} style={{ flexDirection: 'row' }}>{s.split('/').map((h, j) => <Pip key={j} k={h} size={size * 0.7} />)}</View>
         : <Pip key={i} k={s} size={size} />))}
     </View>
   );
