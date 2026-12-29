@@ -123,7 +123,7 @@ describe('pay-01: "you may pay. If you do" (Leaf-Crowned Visionary)', () => {
     expect(answer(s, { self: true })).toBe(true);
     drain(s);
     expect([handSize(s), tapped(s, s.find('Forest', 0, 'battlefield'))]).toEqual([1, false]);
-    expect(notes(s)).toMatch(/You say you paid \{G\} yourself for Leaf-Crowned Visionary; the engine took no mana/);
+    expect(notes(s)).toMatch(/says they paid \{G\} themselves for Leaf-Crowned Visionary; the engine took no mana/);
   });
   it('pay-01: another player\'s land, or another player answering, is refused', () => {
     const s = scene([{ hand: ['Lab Elf'], battlefield: ['Leaf-Crowned Visionary', 'Forest'], library: lib }, { battlefield: ['Forest'], library: lib }]);

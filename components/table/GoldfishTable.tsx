@@ -870,6 +870,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The event line comes up over the foot of the table: the hand, the round buttons and a card's details go up with it.
   const [lineH, setLineH] = useState(0);
   const lift = useLift(lineH);
+  /** The lane's own words stand over the foot; and whether they did in the drawing before. */
+  const strip = blowOn || (laneOpen && (pick.active || dmg.active || !!says)), stripWas = useRef(false);
+  useEffect(() => { stripWas.current = strip; }, [strip]);
   // The combat's rows: open by themselves only where there is room for them, and never after the lane, which has shown it
   // all (they would come up over the boards as it closes); the line opens them anywhere. (null: not said yet.)
   const [combatSaid, setCombatOpen] = useState<boolean | null>(null);
@@ -1354,9 +1357,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </View>
         {/* The one line of what is happening, over the table's foot while it has something to say; choosing attackers or blocks, that bar says it. */}
         {onBoard || mulligan || says || blowOn ? null : (
-          <EventLine onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
+          <EventLine after={stripWas.current} onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} onFlag={REPORT_ENABLED ? flagNow : undefined} />
         )}
-        {blowOn ? <LaneStrip onHeight={setLineH}><BlowSays said={blow.said!} /></LaneStrip> : laneOpen && (pick.active || dmg.active || says) ? <LaneStrip onHeight={setLineH}>{folded ? <LaneSays title={tw('stage.whole')} does={tw('stage.folded')} /> : says ? <LaneSays title={says.title} does={says.does} onPress={inCombat ? openThisCombat : undefined} onFlag={REPORT_ENABLED ? flagNow : undefined} /> : dmg.active ? <DamageAskBar dmg={dmg} reader={board.reader} /> : <LanePickLines pick={pick} sums={laneSums} reader={board.reader} />}{pileOpen && wide ? <PileBar pick={pick} state={state} /> : null}</LaneStrip> : null}
+        {blowOn ? <LaneStrip onHeight={setLineH}><BlowSays said={blow.said!} /></LaneStrip> : strip ? <LaneStrip onHeight={setLineH}>{folded ? <LaneSays title={tw('stage.whole')} does={tw('stage.folded')} /> : says ? <LaneSays title={says.title} does={says.does} onPress={inCombat ? openThisCombat : undefined} onFlag={REPORT_ENABLED ? flagNow : undefined} /> : dmg.active ? <DamageAskBar dmg={dmg} reader={board.reader} /> : <LanePickLines pick={pick} sums={laneSums} reader={board.reader} />}{pileOpen && wide ? <PileBar pick={pick} state={state} /> : null}</LaneStrip> : null}
         </View>
         {laneOpen ? null : <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />}
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}

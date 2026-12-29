@@ -87,45 +87,22 @@ const waitsFor = (p: Played) => {
   return r?.pending ? { asked: r.pending.seat, key: r.pending.ask?.key ?? r.pending.kind, what: `${r.pending.ask?.key ?? r.pending.kind}: ${(r.pending.text ?? '').slice(0, 160)}` } : { asked: null, key: undefined, what: `priority ${r?.stack?.priority ?? 'nobody'}` };
 };
 /** The step with what is being done played to its end: a question in the middle comes before the table shows what was revealed, discarded or exiled for it. */
-export function playedOut(p: Played, b: BehaviourOf, /** Not into a step that leaves the table like this. */ until?: (t: TableState) => boolean): Played {
+function playedOut(p: Played, b: BehaviourOf): Played {
   const tables = [...p.tables], events = [...p.events];
   for (let k = 0; k < 12; k++) {
     const t = tables[tables.length - 1], s = snapshotOf(t), q = s?.pending ? s.private[String(s.pending.seat)]?.question : undefined;
     if (!q || !s?.pending) break;
     const r = rulesStep(t, { kind: 'answer', seat: s.pending.seat, answer: defaultAnswer(q, rngOf(5)) }, b, rngOf(SEED));
-    if (r.error || !r.events.length || until?.(r.events.reduce(apply, t))) break;
+    if (r.error || !r.events.length) break;
     for (const e of r.events) { events.push(e); tables.push(apply(tables[tables.length - 1], e)); }
   }
   return { before: p.before, events, tables };
 }
 /**
- * What a step kept of the secret and tells only once what is asked now is answered. The step alone can't show it, and the next step can't
- * either: there the secret is changed again, but what was kept of it stays. So both plays go on from one and the same table, each with what
- * the engine itself remembers (`rules`), and are given the same answers. Null: nothing is asked, or both remember the same.
- * (The question's own cards are its player's to see: they are the first play's in both.) `swap`: the ids the second play had exchanged.
- */
-export function onward(one: Played, two: Played, b: BehaviourOf, swap?: Map<string, string>): [Played, Played] | null {
-  const a = one.tables[one.tables.length - 1], z = two.tables[two.tables.length - 1], s = snapshotOf(a), r = snapshotOf(z);
-  if (!s?.pending || !r?.pending || s.pending.seat !== r.pending.seat || s.pending.ask?.key !== r.pending.ask?.key) return null;
-  const words = JSON.stringify({ ...r, private: s.private }), kept = JSON.parse(swap ? words.replace(/"(c\d+)"/g, (m, c) => (swap.has(c) ? `"${swap.get(c)}"` : m)) : words) as typeof s;
-  if (!apart(JSON.parse(JSON.stringify(s)), kept).length) return null;
-  const other = { ...a, rules: kept as unknown as TableState['rules'] }, x: Played = { before: a, events: [], tables: [a] }, y: Played = { before: other, events: [], tables: [other] };
-  for (let k = 0; k < 12; k++) {
-    const t = x.tables[x.tables.length - 1], now = snapshotOf(t), q = now?.pending ? now.private[String(now.pending.seat)]?.question : undefined;
-    if (!q || !now?.pending) break;
-    const answer: RulesAction = { kind: 'answer', seat: now.pending.seat, answer: defaultAnswer(q, rngOf(5)) };
-    const did = [x, y].map((p) => rulesStep(p.tables[p.tables.length - 1], answer, b, rngOf(SEED)));
-    if (did.some((d) => d.error || !d.events.length)) break;
-    did.forEach((d, i) => { const p = [x, y][i]; for (const e of d.events) { p.events.push(e); p.tables.push(apply(p.tables[p.tables.length - 1], e)); } });
-  }
-  return x.events.length ? [x, y] : null;
-}
-const LATER = ' (told once all is answered)';
-/**
  * What is left for the owner (docs/ENGINE_SECRETS.md): a card that may begin the game on the battlefield is asked about only when it is
- * held, and a miracle, in neutral words (`deciding`), only when it was drawn. Every other question skipped is a leak, unless its player chose "Skip what I can't do" (rules/engine/asks.ts).
+ * held. Every other question skipped is a leak, unless its player chose "Skip what I can't do" (rules/engine/asks.ts).
  */
-export const KNOWN_SKIPS = /^asked or not: (openingExile|deciding)$/;
+export const KNOWN_SKIPS = /^asked or not: openingExile$/;
 function compare(one: Played, two: Played, v: Viewer, sort: string, say: Report, how: string, /** The cards in question, and what plays them: shown to `v` before this is over, they were no secret. */ of?: { ids: Set<string>; b: BehaviourOf; b2?: BehaviourOf }): boolean {
   const x = noIds(one, v, sent(one, v)), y = noIds(two, v, sent(two, v)), who = called(one.before, v), a = waitsFor(one), b = waitsFor(two);
   // (Asked with these cards, not asked with those: the wait tells something, whatever the words are.)
@@ -190,14 +167,7 @@ export const choiceSecret: Check = {
         if (secret && !(still?.pending && (still.private[String(still.pending.seat)]?.question as { secret?: boolean } | undefined)?.secret)) continue;
         const two = play(t, { ...a, answer: o.answer }, s.behaviourOf), changed = new Set(o.changed);
         if (one.error || two.error || shownTo(one, v, changed) || shownTo(two, v, changed)) continue;
-        const said = (x: Played, y: Played, when: string) => compare(x, y, v, `${q.kind} ${(q.ask as { key?: string } | undefined)?.key ?? ''}${when}`.trim(), say, `with ${o.changed.map((x) => nameIn(t, x)).join(' and ') || 'the other number'} the other way`, { ids: changed, b: s.behaviourOf });
-        if (!said(one, two, '')) return;
-        // (What is told only once the questions after this one are answered: all of them answered alike on both sides.)
-        if (waitsFor(one).asked === null || waitsFor(two).asked === null) continue;
-        // (Numbers chosen in secret are revealed together once the last one is chosen: until then nobody is told any of them.)
-        const until = secret ? (t2: TableState) => { const r = snapshotOf(t2); return !(r?.pending && (r.private[String(r.pending.seat)]?.question as { secret?: boolean } | undefined)?.secret); } : undefined;
-        const [x, y] = [playedOut(one, s.behaviourOf, until), playedOut(two, s.behaviourOf, until)];
-        if (!shownTo(x, v, changed) && !shownTo(y, v, changed) && !said(x, y, ' (told once all is answered)')) return;
+        if (!compare(one, two, v, `${q.kind} ${(q.ask as { key?: string } | undefined)?.key ?? ''}`.trim(), say, `with ${o.changed.map((x) => nameIn(t, x)).join(' and ') || 'the other number'} the other way`, { ids: changed, b: s.behaviourOf })) return;
       }
     }
   },
@@ -223,14 +193,13 @@ export const placeSecret: Check = {
     const used = JSON.stringify([a, s.was?.pending ?? null, s.was?.pending ? s.was.private : null, s.was?.stack.items ?? []]), one = play(t, a, s.behaviourOf);
     if (one.error) return;
     const id = 'decoy:blank', behaviourOf: BehaviourOf = (d) => (d === id ? null : s.behaviourOf(d)) as ReturnType<BehaviourOf>;
-    const knew = new Set((JSON.stringify(t.rules ?? null).match(/"c\d+"/g) ?? []).map((x) => x.slice(1, -1)));
     for (const p of t.players) {
       if (p.lost) continue;
       const lib = hiddenIn(t, p.seat, 'library').filter((x) => !used.includes(`"${x}"`)), hand = hiddenIn(t, p.seat, 'hand').filter((x) => !used.includes(`"${x}"`));
-      const tries: [string, TableState, string[], Map<string, string>?][] = [];
+      const tries: [string, TableState, string[]][] = [];
       const order = (list: string[], turn: string[]) => { const at = new Set(turn), to = [...turn].reverse(); let k = 0; return list.map((x) => (at.has(x) ? to[k++] : x)); };
       if (lib.length > 1) {
-        tries.push(['the library in another order', withZone(t, p.seat, { library: order(p.zones.library, lib) }), lib, new Map([...lib].reverse().map((x, k) => [x, lib[k]]))]);
+        tries.push(['the library in another order', withZone(t, p.seat, { library: order(p.zones.library, lib) }), lib]);
         // (An answer that is a place in a list: creature types are listed with those of the player's own deck first, so the same place is another word.)
         const byPlace = a.kind === 'answer' && [a.answer, ...((s.was?.pending as { answers?: unknown[] } | null)?.answers ?? [])].some((x) => typeof x === 'number');
         if (!byPlace) tries.push(['a library of other cards', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(lib.map((x) => [x, { ...t.cards[x], defId: id }])) } }, lib]);
@@ -242,16 +211,13 @@ export const placeSecret: Check = {
       // 406.3, 708.4: what lies face down in exile, or is cast face down, is another card.
       const down = t.cards ? Object.values(t.cards).filter((c) => c.owner === p.seat && c.faceDown && !p.zones.battlefield.includes(c.iid) && !used.includes(`"${c.iid}"`) && !p.zones.library.includes(c.iid) && !p.zones.hand.includes(c.iid)).map((c) => c.iid) : [];
       if (down.length) tries.push(['another card face down', { ...t, defs: { ...t.defs, [id]: { ...BLANK, id } }, cards: { ...t.cards, ...Object.fromEntries(down.map((x) => [x, { ...t.cards[x], defId: id }])) } }, down]);
-      for (const [what, table, ids, swap] of tries) {
+      for (const [what, table, ids] of tries) {
         const two = play(table, a, behaviourOf), set = new Set(ids);
         if (two.error) continue;
         for (const v of viewers(t)) if (v !== p.seat) {
           if (shownTo(one, v, set) || shownTo(two, v, set)) continue;
           if (!compare(one, two, v, what, say, `with ${p.name}'s ${what.replace(/^(the|a|another) /, '')} changed`, { ids: set, b: s.behaviourOf, b2: behaviourOf })) return;
         }
-        // (An id the engine knew before the step belongs to the card itself: named in public once, it lies in the library now.)
-        const then = onward(one, two, s.behaviourOf, swap && new Map([...swap].filter(([x, y]) => !knew.has(x) && !knew.has(y))));
-        if (then) for (const v of viewers(t)) if (v !== p.seat && !shownTo(one, v, set) && !shownTo(then[0], v, set) && !compare(then[0], then[1], v, what + LATER, say, `with ${p.name}'s ${what.replace(/^(the|a|another) /, '')} changed`)) return;
       }
     }
   },
@@ -269,13 +235,8 @@ export const chanceSecret: Check = {
     const lies = (p: Played) => JSON.stringify(p.events.filter((e) => e.type !== 'rules').map((e) => ('order' in e ? { ...e, order: [] } : e.type === 'move' && e.random ? { ...e, iids: [...e.iids].sort() } : e)));
     if (JSON.stringify(one.events) === JSON.stringify(two.events) || lies(one) !== lies(two)) return;
     // (A library played with its top card revealed, 401.5: another shuffle turns another card up, and that is seen.)
-    // (What a player draws in the middle of an effect is in the question they are asked before it is in their hand: S-ND2-02.)
-    const own = (p: Played, v: Viewer) => { const now = p.tables[p.tables.length - 1], view = viewFor(now, v); return JSON.stringify([v === null ? [] : [...now.players[v].zones.hand, ...((snapshotOf(now)?.private[String(v)]?.question as { drawn?: string[] } | undefined)?.drawn ?? [])], now.players.map((q) => q.zones.library.map((x, k) => (view.cards[x] ? `${k} ${x}` : '')).filter(Boolean))]); };
+    const own = (p: Played, v: Viewer) => { const now = p.tables[p.tables.length - 1], view = viewFor(now, v); return JSON.stringify([v === null ? [] : now.players[v].zones.hand, now.players.map((q) => q.zones.library.map((x, k) => (view.cards[x] ? `${k} ${x}` : '')).filter(Boolean))]); };
     for (const v of viewers(t)) if (own(one, v) === own(two, v) && !compare(one, two, v, 'chance', say, 'with other random numbers')) return;
-    const then = onward(one, two, s.behaviourOf);
-    // (What the shuffle put on top and is turned over for all afterwards, or drawn by its player, is seen by right.)
-    const lay = new Set(then ? then[0].before.players.flatMap((p) => p.zones.library) : []);
-    if (then) for (const v of viewers(t)) if (own(one, v) === own(two, v) && own(then[0], v) === own(then[1], v) && !shownTo(then[0], v, lay) && !shownTo(then[1], v, lay) && !compare(then[0], then[1], v, 'chance' + LATER, say, 'with other random numbers')) return;
   },
 };
 

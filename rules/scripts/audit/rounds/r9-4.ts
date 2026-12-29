@@ -25,7 +25,7 @@ class S extends Stage {
   constructor(id, seats, opts = {}) { super(id, seats, { ...opts, extra: LAB }); this.note(`runner: turn ${this.t.turn}, ${this.t.players[this.t.activeSeat].name}'s ${this.t.step}`); }
   say_(l) {
     const no = l.match(/^# SCRIPT: "(.*)" is not offered$/); if (no) l = `# runner: ${this.t.cards[no[1]] ? this.name(no[1]) : no[1]} is not among what is offered`;
-    if (/^> .*: (raises a hand|lowers the hand)$/.test(l) || /^  note: .*(holds? every priority|lowers? (?:their|your) hand|asks? to hold (?:their|your) next priority)$/.test(l)) return;
+    if (/^> .*: (raises a hand|lowers the hand)$/.test(l) || /^  note: .*(holds every priority|lowers their hand|asks to hold their next priority)$/.test(l)) return;
     const p = l.match(/^> (.*): pass$/);
     if (p) { (this.passes ??= []).push(p[1]); return; }
     if (/^> .*: (attacks with|blocks:)/.test(l)) l = l.replace(/→(\d)\b/g, (_, k) => `→${this.t.players[Number(k)]?.name}`).replace(/\bc\d+\b/g, (i) => (this.t.cards[i] ? this.name(i) : i));

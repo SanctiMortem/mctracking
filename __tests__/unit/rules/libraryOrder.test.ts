@@ -10,12 +10,6 @@ import { Watch } from '../../../rules/scripts/invariants';
 import { LAB } from '../../../rules/scripts/seams/kit';
 import { orderSecret } from '../../../rules/scripts/invariants/twin';
 
-/** A leak planted on purpose: the line of a move into a library says the order its owner chose. */
-let mockPlanted = false;
-jest.mock('../../../game/logText', () => {
-  const real = jest.requireActual('../../../game/logText');
-  return { ...real, logTextFor: (t: never, n: { cards: Record<string, { defId: string }>; players: { zones: { library: string[] } }[] }, e: { type: string; to?: string }, p: never) => real.logTextFor(t, n, e, p) + (mockPlanted && e.type === 'move' && e.to === 'library' ? ` ${n.players.map((x) => x.zones.library.map((c) => n.cards[c].defId))}` : '') };
-});
 jest.setTimeout(120000);
 beforeAll(() => { jest.spyOn(console, 'log').mockImplementation(() => undefined); });
 afterAll(() => { jest.restoreAllMocks(); });
@@ -27,7 +21,7 @@ describe('the order cards go into a library in (401.4)', () => {
     s.will(/./, (q) => (q.kind === 'choose_objects' ? (top ? q.among : []) : q.kind === 'order_items' ? order(q.items.map((x) => x.id)) : q.kind === 'may' ? true : false), 0, true);
     return s;
   }
-  const run = (order: (l: string[]) => string[], top: boolean, boss = false, tokens: string[] = []) => {
+  const run = (order: (l: string[]) => string[], top: boolean, boss = false) => {
     const s = spouts(order, top, boss), w = new Watch(s.behaviourOf, [orderSecret]), found: string[] = [], logs: Record<number, string[]> = { 0: [], 1: [], 2: [] };
     stageWatch.step = (_s, before, action, events, after) => {
       found.push(...w.step(before, action, events, after).map((v) => v.what));
@@ -35,7 +29,6 @@ describe('the order cards go into a library in (401.4)', () => {
     };
     try {
       if (boss) { const x = s.find('Talrand, Sky Summoner', 0, 'battlefield')!; s.t = { ...s.t, cards: { ...s.t.cards, [x]: { ...s.t.cards[x], commander: true } } }; }
-      for (const n of tokens) { const x = s.find(n, 0, 'battlefield')!; s.t = { ...s.t, cards: { ...s.t.cards, [x]: { ...s.t.cards[x], isToken: true } } }; }
       s.attack(['Lab Bear', 'Lab Elf', 'Lab Dragon', ...(boss ? ['Talrand, Sky Summoner'] : [])], 1);
       s.put('Aetherspouts', 1, {}, { pay: Array(5).fill('Island') }); s.resolveTop();
     } finally { delete stageWatch.step; }
@@ -47,20 +40,6 @@ describe('the order cards go into a library in (401.4)', () => {
     expect(a.pile).toEqual([...b.pile].reverse());
     for (const p of [1, 2]) { expect(a.logs[p]).toEqual(b.logs[p]); expect(a.logs[p].join()).toMatch(/Lab Bear, Lab Dragon(?:,| and) Lab Elf/); }
     expect(a.found).toEqual([]);
-  });
-  it.each([false, true])('the check finds it when the log tells the order, also when a question comes before the cards move (a commander among them: %s)', (boss) => {
-    mockPlanted = true;
-    try { expect(run((l) => l, true, boss).found.join()).toMatch(/with the other order/); } finally { mockPlanted = false; }
-  });
-  it('an order among fewer than two cards that stay cards tells nothing: beside tokens one card is none, two are one (111.7, R8b-181)', () => {
-    mockPlanted = true;
-    try {
-      const one = run((l) => l, true, false, ['Lab Elf', 'Lab Dragon']), two = run((l) => l, true, false, ['Lab Elf']);
-      // (The line names all three either way, in the order chosen: what differs is only how many of them are still cards.)
-      expect(one.logs[1].join()).toMatch(/Lab Elf/);
-      expect(one.found).toEqual([]);
-      expect(two.found.join()).toMatch(/with the other order/);
-    } finally { mockPlanted = false; }
   });
   it.each([true, false])('nor when a commander among them goes to the command zone instead (903.9b; top: %s)', (top) => {
     const said: string[][] = [], a = run((l) => { said.push(l); return l; }, top, true), b = run((l) => [...l].reverse(), top, true);

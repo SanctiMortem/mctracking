@@ -40,6 +40,12 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { rngOf } from '@/rules/ai/types';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
+/** The test's own clock: a wait is exactly as long as it says however busy the machine is; and the drawing itself has time. */
+jest.setTimeout(60_000);
+beforeEach(() => { jest.useFakeTimers(); });
+afterEach(() => { jest.useRealTimers(); });
+const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
 const ME = 1;
 const NAMES = Array.from({ length: 14 }, (_, k) => `Beast ${k}`);
 const CARDS = Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']]));
@@ -149,13 +155,13 @@ it('attacked: the lane shows what comes at you, a block picked stands in front o
   }
   // The damage: the lane holds for the blow first (its two attackers at you, no blocks), then lets go.
   expect(screen.getByTestId('step-track')).toBeTruthy();
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40)); });
+  await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
   expect(screen.getByTestId('lane-says')).toHaveTextContent(/You 40 → 36.*Nothing dies/);
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.hold + 40)); });
+  await pass(COMBAT_TIMES.hold + 40);
   // It closes with its motion: still seen while its edge travels, no question asked in it, then gone.
   expect(screen.getByTestId('lane-hairline')).toBeTruthy();
   expect(screen.queryByTestId('step-track')).toBeNull();
-  await act(async () => { await new Promise((r) => setTimeout(r, COMBAT_TIMES.close.edge + 100)); });
+  await pass(COMBAT_TIMES.close.edge + 100);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   // Nobody died, so no row has a gap: nothing glides, and no clock runs.
   expect(mockGlides.n).toBe(0);

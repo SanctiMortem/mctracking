@@ -7,7 +7,6 @@
 import type { Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
 import type { Continuous, Delayed, OverlayEvent, PlayerEffect } from '../state/overlay';
 import { lastsNamed } from '../stack/durations';
-import { toYou } from '../stack/secondPerson';
 import { effectsWords, effectWords, exceptionWords, grantAbout, ruleAbout, specWords, third } from '../stack/words';
 
 export interface SaidWith {
@@ -55,7 +54,7 @@ export function overlayLines(events: readonly OverlayEvent[], w: SaidWith): stri
     if (ev.type === 'extra_combat' || ev.type === 'extra_turn' || ev.type === 'skip') times.set(line, (times.get(line) ?? 0) + 1);
     if (!out.includes(line)) out.push(line);
   }
-  return out.map((l) => toYou((times.get(l) ?? 1) > 1 ? severalOf(l, times.get(l)!) : l));
+  return out.map((l) => ((times.get(l) ?? 1) > 1 ? severalOf(l, times.get(l)!) : l));
 }
 
 const lasts = (e: { until: string; by?: number }, w: SaidWith) => lastsNamed(e.until, w.player(e.by ?? w.controller), w.source);
@@ -157,7 +156,7 @@ function delayedLine(d: Delayed, w: SaidWith): string | null {
   const names = d.objects.map(w.name);
   // "Exile … until this leaves the battlefield" (610.3): the card is said to be away for that long.
   if (d.atOnce) return `${names.length ? list(names) : 'it'} comes back when ${d.source ? w.name(d.source) : d.sourceName} leaves the battlefield`;
-  const words = toldToAll(effectWords({ kind: 'delayed', event: d.event, effects: d.effects, ...(d.repeats ? { repeatsUntil: d.until ?? 'end_of_turn' } : d.until ? { expires: d.until } : {}) } as unknown as Effect), who);
+  const words = toldToAll(effectWords({ kind: 'delayed', event: d.event, effects: d.effects, ...(d.repeats ? { repeatsUntil: d.until ?? 'end_of_turn' } : {}) } as unknown as Effect), who);
   if (names.length === 1 && /\bit\b/.test(words)) return words.replace(/\bit\b/, () => names[0]);
   return `${words}${names.length ? ` (${counted(names)})` : ''}`;
 }

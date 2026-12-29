@@ -18,7 +18,7 @@ import { goesOn, handIsAnswer, questionTruth, takenBack } from './questions';
 import { faceDownNamed, lastingIsSaid, lineForChange, saysWhatFollows } from './sentences';
 import { chanceSecret, choiceSecret, maskedValues, placeSecret } from './secret';
 import { TWINS } from './twin';
-import { byHand, freshMemory, type Check, type Memory, type Step, type Violation } from './types';
+import { byHand, freshMemory, type Check, type Memory, type Violation } from './types';
 import { readable } from './words';
 import { commanderHome, zones } from './zones';
 
@@ -27,21 +27,9 @@ export type { Check, Violation } from './types';
 
 export class Watch {
   private memory: Memory = freshMemory();
-  private last: Step | null = null;
   constructor(readonly behaviourOf: BehaviourOf, readonly checks: Check[] = CHECKS, /** Of the deep checks, only one step in this many (each its own steps): for a quick look. */ readonly every = 1) {}
   /** The table was set by hand (a scene goes on from another one): what was remembered of it no longer counts. */
-  jump(): Violation[] { const out = this.end(); this.reset(); return out; }
-  /** The scene or game is over: what a check was still waiting for is judged now. A run that leaves this out lets the last steps of every scene go unread. */
-  end(): Violation[] {
-    const s = this.last, out: Violation[] = [];
-    this.last = null;
-    if (s) for (const c of this.checks) if (c.end) {
-      try { c.end(s, (sort, what) => out.push({ check: c.name, sort, what }), this.memory); }
-      catch (err) { out.push({ check: c.name, sort: 'the check itself fell over', what: (err as Error).stack?.split('\n').slice(0, 4).join(' | ') ?? String(err) }); }
-    }
-    return out;
-  }
-  private reset(): void { this.memory = { ...freshMemory(), byHand: this.memory.byHand }; }
+  jump(): void { this.memory = { ...freshMemory(), byHand: this.memory.byHand }; }
   step(before: TableState, action: RulesAction | null, events: TableEvent[], after?: TableState): Violation[] {
     const tables = [before];
     for (const e of events) tables.push(apply(tables[tables.length - 1], e));
@@ -54,7 +42,7 @@ export class Watch {
       try { c.run(s, (sort, what) => out.push({ check: c.name, sort, what }), this.memory); }
       catch (err) { out.push({ check: c.name, sort: 'the check itself fell over', what: (err as Error).stack?.split('\n').slice(0, 4).join(' | ') ?? String(err) }); }
     }
-    this.memory.steps++; this.last = s;
+    this.memory.steps++;
     return out;
   }
 }

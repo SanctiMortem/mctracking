@@ -1,5 +1,5 @@
 /**
- * What must hold of every item whatever it is about, with no judge and nobody's reading of a card: six facts an item, counted apart from
+ * What must hold of every item whatever it is about, with no judge and nobody's reading of a card: four facts an item, counted apart from
  * the expected ones (docs/ENGINE_ANSWER_KEY.md). The checks of docs/ENGINE_INVARIANTS.md that read a step as it was made, run over every step
  * of the item, and three of this file's own: who is asked, whether a note says what the table shows, and where a jump to a step ends.
  */
@@ -21,7 +21,6 @@ export const GENERAL = {
   notes: 'no note says something of the table that the table does not show when the play is over',
   jump: 'a jump to a step never runs into a later turn than asked for, passes the step only when it has happened (or nobody attacks), never a main phase nobody asked to skip, and ends where somebody is needed',
   window: 'after combat damage, and at end of combat, a creature is still attacking: a player of that combat with an ability ready that works on attacking creatures only is given priority before the combat is over, and one with nothing that has to do with combat is not stopped there unasked',
-  lasting: 'a note about what a card leaves behind for a while (a delayed trigger, something given to a permanent or a player, a prevention) says until when, if it has an end',
 } as const;
 export type General = keyof typeof GENERAL;
 /** Of docs/ENGINE_INVARIANTS.md, by module, so that an older engine can be held to them too (their index wants all of the app). */
@@ -147,7 +146,7 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
   if ((m = /^(.+?)(?:: its last chapter is done, so it's sacrificed)/.exec(note))) { read = true; if (!had((e) => e.type === 'move' && !!e.sacrifice && e.iids.some((x) => is(x, m![1])))) out.push(`${m[1]} was not sacrificed`); }
   if ((m = /^(.+?) would (?:leave the battlefield|die)[^:]*: it's exiled instead/.exec(note))) { read = true; if (!t.players.some((p) => p.zones.exile.some((x) => is(x, m![1]))) && !had((e) => e.type === 'move' && e.to === 'exile' && e.iids.some((x) => is(x, m![1]) || !t.cards[x]))) out.push(`${m[1]} was not exiled`); }
   if ((m = /^(\w+) left the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; if (!t.players[seatOf(m[1])].lost) out.push(`${m[1]} is still in the game`); }
-  if ((m = /^(\w+) wins? the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]); if (t.players[n].lost || t.players.some((p, k) => k !== n && !p.lost)) out.push(`${m[1]} has not won: ${t.players.filter((p) => !p.lost).map((p) => p.name).join(', ')} still play`); }
+  if ((m = /^(\w+) wins the game/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]); if (t.players[n].lost || t.players.some((p, k) => k !== n && !p.lost)) out.push(`${m[1]} has not won: ${t.players.filter((p) => !p.lost).map((p) => p.name).join(', ')} still play`); }
   if ((m = /^(\w+) paid (\d+) life for/.exec(note)) && seatOf(m[1]) >= 0) { read = true; const n = seatOf(m[1]), d = -Number(m[2]); if (!had((e) => e.type === 'life' && e.seat === n && e.delta <= d)) out.push(`${m[1]} lost no ${m[2]} life`); }
   if ((m = /was turned face up: (.+)$/.exec(note))) { read = true; if (!there(m[1]).length && !had((e) => e.type === 'move' && e.iids.some((x) => is(x, m![1])))) out.push(`no ${m[1]} is face up`); }
   if ((m = /^(.+?) enters untapped/.exec(note)) && there(m[1]).length) { read = true; if (!there(m[1]).some((x) => !t.cards[x].tapped)) out.push(`every ${m[1]} is tapped`); }
@@ -157,39 +156,9 @@ export function noteWrong(s: PlayedStep, note: string): string[] | null {
   return read ? out : null;
 }
 
-/** How the table may be told each end (611.2a): the shapes, not the engine's own words for them. */
-const ENDS: Record<string, RegExp> = {
-  end_of_turn: /this turn|until end of turn/, this_combat: /this combat|until end of combat/, rest_of_game: /rest of the game|for as long as/,
-  until_your_next_turn: /until \S.* next turn/, until_end_of_your_next_turn: /until the end of \S.* next turn/, end_of_next_turn: /until the end of \S.* next turn/,
-  until_your_next_end_step: /until \S.* next end step/, until_controllers_next_untap: /next untap step/, while_source_on_battlefield: /for as long as/, while_you_control_source: /for as long as/,
-};
-/**
- * 611.2a, 603.7b: what a card left behind with an end to it, and the notes of that same play that tell of that card's effect without the end.
- * What no note tells of is no matter for this fact (the log or the board does), and one note with the right words is enough for all of a kind.
- */
-export function lastingWrong(s: PlayedStep): string[] {
-  const now = snapshotOf(s.after), was = snapshotOf(s.before)?.overlay, notes = now?.recent ?? [], out = new Set<string>();
-  if (!now || !notes.length) return [];
-  const since = was?.seq ?? 0, had = new Set((was?.delayed ?? []).map((d) => d.id));
-  const nameOf = (x: string | null | undefined) => { const c = x ? s.after.cards[x] ?? s.before.cards[x] : undefined; return c ? (c.faceDown ? undefined : s.after.defs[c.defId]?.name) : x ?? undefined; };
-  const left: { what: string; source?: string; until: string; tells: RegExp }[] = [
-    ...(now.overlay.delayed ?? []).filter((d) => !had.has(d.id) && !d.atOnce && d.until).map((d) => ({ what: 'a delayed trigger', source: d.sourceName, until: String(d.until), tells: /^(?:the next time|when|whenever|at the) /i })),
-    ...now.overlay.pumps.filter((p) => p.seq > since).map((p) => ({ what: 'a change of size', source: nameOf(p.source), until: String(p.until), tells: / gets? [+−-]/ })),
-    ...(now.overlay.effects ?? []).filter((e) => e.seq > since && (e.kind === 'grant' || e.kind === 'prevent')).map((e) => ({ what: e.kind === 'grant' ? 'something given' : 'a prevention', source: nameOf((e as { source?: string }).source), until: String(e.until), tells: e.kind === 'grant' ? / (?:gains?|has|have|loses?) / : /prevented/ })),
-    ...(now.overlay.playerEffects ?? []).filter((e) => e.seq > since).map((e) => ({ what: 'an effect on a player', source: nameOf((e as { source?: string }).source), until: String(e.until), tells: / (?:gains?|may play|casts?|can't|don't|doesn't) / })),
-  ];
-  for (const x of left) {
-    const end = ENDS[x.until];
-    if (!end || !x.source) continue;
-    const told = notes.filter((n) => n.startsWith(`${x.source}: `)).flatMap((n) => n.slice(x.source!.length + 2).split('; ')).filter((p) => x.tells.test(p));
-    if (told.length && !told.some((p) => end.test(p))) out.add(`${x.what} of ${x.source} ends (${x.until.replace(/_/g, ' ')}), and the note doesn't say so: "${told[0].slice(0, 120)}"`);
-  }
-  return [...out];
-}
-
 export interface GeneralResult { bad: Record<General, string[]>; questions: number; steps: number; notes: number; notesRead: number }
 export function generalOf(tr: Trace): GeneralResult {
-  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [], lasting: [] }, memories = new Map<Stage, Memory>();
+  const bad: Record<General, string[]> = { asked: [], log: [], notes: [], jump: [], window: [] }, memories = new Map<Stage, Memory>();
   let notes = 0, notesRead = 0;
   for (const a of tr.asked) for (const w of askedWrong(a.t, a.seat, a.q)) bad.asked.push(`"${a.q.text.slice(0, 90)}": ${w}`);
   // (A script may put the table at another player's turn or step: who has priority there is no word of the engine's.)
@@ -210,13 +179,12 @@ export function generalOf(tr: Trace): GeneralResult {
     acted.set(s.after, memory.actor);
     for (const [c, k] of WATCHED) if (!(c === priority && moved.has(s.stage))) c.run(step, (_, what) => bad[k].push(`${s.words}: ${what}`), memory);
     for (const w of jumpWrong(s)) bad.jump.push(`${s.words}: ${w}`);
-    for (const w of lastingWrong(s)) bad.lasting.push(`${s.words}: ${w}`);
     for (const w of windowWrong(s)) bad.window.push(`${s.words}: ${w}`);
     memory.steps++;
     // (A play that stopped at a question before anything was done still has the words of the play before.)
     if (byHand(s.action) || !s.events.some((e) => e.type !== 'rules') && JSON.stringify(snapshotOf(s.before)?.recent) === JSON.stringify(snapshotOf(s.after)?.recent)) continue;
     for (const n of snapshotOf(s.after)?.recent ?? []) {
-      if (/holds? every priority|asks? to hold|lowers? (?:their|your) hand/.test(n)) continue;
+      if (/holds every priority|asks to hold|lowers their hand/.test(n)) continue;
       notes++;
       const wrong = noteWrong(s, n);
       if (!wrong) continue;

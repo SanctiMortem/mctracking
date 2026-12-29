@@ -4,7 +4,6 @@
  * older table, a game saved before) is read back out of its sentence where this phone recognises it (`askOf`). A
  * question with no words here is shown in the engine's English.
  */
-import { toYou } from '../../rules/stack/secondPerson';
 import type { Ask, AskParam, EffectsParam } from '@/rules/stack/ask';
 import { conditionEs, costsEs, effectsEs, specEs } from './askSpanish';
 import { groupSymbols } from './manaAmount';
@@ -68,8 +67,7 @@ export const doingWords = (v: Omit<EffectsParam, 'en' | 'actor'> & { actor?: str
 /** The question as the title of its sheet: its first letter a capital. */
 export const askTitle = (ask: Ask): string | null => { const s = renderAsk(ask); return s && upper(s); };
 /** "(603.3b)", "508.1h": rule numbers are for us, not for the player. */
-function withoutRules(said: string): string {
-  const s = toYou(said);
+function withoutRules(s: string): string {
   const N = '\\d{3}(?:\\.\\d+[a-z]*)?';
   return s.replace(new RegExp(`\\s*\\((?:${N})(?:,\\s*${N})*\\)`, 'g'), '').replace(new RegExp(`,\\s*${N}(?=[,)])`, 'g'), '').trim();
 }

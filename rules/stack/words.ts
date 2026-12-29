@@ -768,7 +768,7 @@ function say(raw: Effect, st: WordsState): string {
     case 'for_each': return `for each ${typeof raw.of === 'object' ? (raw.of.quantifier === 'that' || raw.of.quantifier === 'chosen_this_way' ? 'of them' : specWords({ ...raw.of, quantifier: 'a', count: undefined }).replace(/^an? /, '')) : whoWords(raw.of).replace(/^each /, '')}: ${all(raw.effects, { ...blind, ...(typeof raw.of === 'string' && raw.of !== 'you' ? { each: true } : {}) })}`;
     // (It is about the card this very resolution exiled, not everything exiled with this.)
     // ("When you next cast …": once, not every time.)
-    case 'delayed': { const w = all(raw.effects, blind); return `${raw.event.on === 'cast' && !raw.repeatsUntil ? whenWords(raw.event as Record<string, unknown>, false).replace(/^when (\S+(?: \S+)*?) casts? /, (m) => m.replace(/^when /, 'the next time ')) : whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}${lastsWords(raw.repeatsUntil ?? raw.expires)}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
+    case 'delayed': { const w = all(raw.effects, blind); return `${raw.event.on === 'cast' && !raw.repeatsUntil ? whenWords(raw.event as Record<string, unknown>, false).replace(/^when (\S+(?: \S+)*?) casts? /, (m) => m.replace(/^when /, 'the next time ')) : whenWords(raw.event as Record<string, unknown>, !!raw.repeatsUntil)}${(raw.repeatsUntil ?? raw.expires) === 'end_of_turn' ? ' this turn' : ''}, ${raw.holdsExiled ? w.replace(/each card(?: you own)?(?: in exile)? exiled with this/, 'the exiled card') : w}`; }
     // ("That many" in it is the number its own words give: "the number of nonland cards discarded this way".)
     case 'reflexive': { const w = all(raw.effects, blind); const { amount: n, each: one } = raw as { amount?: Amount; each?: ObjectSpec }; return `${one ? `when you create ${specWords({ ...one, quantifier: 'a' })} this way` : 'when you do'}, ${n === undefined ? w : w.replace(/, where X is that (?:much|number)\b/, whereIs('X', n))}`; }
     case 'repeat': return `do this ${raw.times === 'X' || typeof raw.times === 'number' ? `${raw.times} times` : `X times, where X is ${amountWords(raw.times)}`}: ${all(raw.effects, blind)}`;
@@ -924,7 +924,7 @@ function say(raw: Effect, st: WordsState): string {
         const top = e.what?.position === 'top' || (!e.what && /^(manifest|cloak)$/.test(name));
         const obj = e.what?.zone === 'hand' && /^(manifest|cloak)$/.test(name) ? ` ${amount ? `${amount.trim()} cards` : 'a card'} from ${possessive(e.who)} hand` : top ? ` the top ${amount ? `${amount.trim()} cards` : 'card'} of ${possessive(e.who)} library` : what ? `${(e.param || amount) && name !== 'discover' ? ' on' : ''} ${what}` : '';
         const act = e.who && e.who !== 'you' ? by(e.who, name) : name;
-        return `${act}${e.param ? ` ${String(e.param)}` : ''}${top || e.what?.zone === 'hand' ? '' : amount}${obj}${where}${name === 'goad' && e.duration === 'until_your_next_turn' ? '' /* what goading always lasts, 701.15a */ : lastsWords(e.duration)}`;
+        return `${act}${e.param ? ` ${String(e.param)}` : ''}${top || e.what?.zone === 'hand' ? '' : amount}${obj}${where}`;
       }
       case 'attach': return `attach ${what} to ${e.player ? whoWords(e.player) : specWords(e.to) === what ? 'the one chosen before' : specWords(e.to)}`;
       case 'fight': return `${specWords(e.a)} fights ${specWords(e.b)}`;

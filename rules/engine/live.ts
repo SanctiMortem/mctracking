@@ -48,7 +48,6 @@ import { conditionWords, effectsWords, effectWords, specWords, whoWords } from '
 import { boughtWith } from '../stack/costGives';
 import { lastsNamed, lastsTheir } from '../stack/durations';
 import { overlayLines, toldToAll, type SaidWith } from './overlayWords';
-import { toYou } from '../stack/secondPerson';
 import { toldOnce } from './toldOnce';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
 import { sameShown, shownGroups, type ShownGroup } from './shown';
@@ -78,7 +77,7 @@ import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, matchUnits, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, leftoverWays, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
-import { leftovers, spendAsk, wayOf } from './manaLeft';
+import { leftovers } from './manaLeft';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
@@ -569,7 +568,7 @@ function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
     case 'may': return typeof a === 'boolean';
     case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
-    case 'choose_option': return typeof a === 'number' || ((!!q.names || !!q.spend) && Array.isArray(a));
+    case 'choose_option': return typeof a === 'number' || (!!q.names && Array.isArray(a));
     case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
     case 'divide': return Array.isArray(a) && (eachRow(q, a) || (a.length === q.parts.length && a.every((n) => typeof n === 'number')));
@@ -632,7 +631,6 @@ export function answerProblem(q: Question, a: Answer, asked: Pending['kind']): s
     }
     case 'choose_option':
       if (q.names && Array.isArray(a)) return a.length === 1 && typeof a[0] === 'string' && !!a[0].trim() && a[0].length <= 150 ? null : 'Type the name of a card';
-      if (q.spend && Array.isArray(a)) return wayOf(q.spend, a) >= 0 ? null : 'That mana doesn\'t pay this cost exactly (118.3a)';
       return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
     case 'number': return !whole(a, 0, Number.MAX_SAFE_INTEGER) ? 'Choose a whole number, 0 or more (107.1)' : q.max !== undefined && Number(a) > q.max ? `Choose a number no greater than ${q.max}` : q.min !== undefined && Number(a) < q.min ? `Choose a number no less than ${q.min}` : null;
     case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
@@ -1820,7 +1818,7 @@ class Live {
         out.push({
           kind: 'triggered', controller: c.controller, source: { iid, oracleId: null, name }, ability: null,
           effects: [{ kind: 'unless_pays', who: 'that_player', costs, effects: [{ kind: 'counter_spell', what: { quantifier: 'that' } }] } as Effect],
-          targets: {}, text: toYou(`${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`), origin: 'engine',
+          targets: {}, text: `${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`, origin: 'engine',
           context: { player: item.controller, stackId: item.id },
         });
       }
@@ -2387,24 +2385,17 @@ class Live {
   private payFloating(seat: SeatId, pool: SnowPool | undefined, cost: CostParts, what: string, before: SnowPool | undefined): SnowPool | null {
     let can = leftovers(pool, cost, before);
     if (!can || can.length === 1) return can && can[0];
-    // (The words and the options say what is kept, as they always have: a phone from before 28 December 2026 shows and answers those. `spend` says
-    // the same as what is spent: a phone that knows it has its player tap that, and answers with it, whole, however many ways there are.)
-    let spent: SnowPool | null = null;
     const pick = (options: string[]): number => {
-      const spend = spendAsk(pool!, can!), a = this.choose({ kind: 'choose_option', seat, options, text: `${this.table.players[seat]?.name}: ${what} — keep which mana floating?`, ask: askKey('keepMana', { card: what }), spend });
-      if (Array.isArray(a)) { spent = can![Math.max(0, wayOf(spend, a))]; return 0; }
-      const k = Number(a);
+      const k = Number(this.choose({ kind: 'choose_option', seat, options, text: `${this.table.players[seat]?.name}: ${what} — keep which mana floating?`, ask: askKey('keepMana', { card: what }) }));
       return Number.isInteger(k) && k >= 0 && k < options.length ? k : 0;
     };
     // (Many ways: one type of mana at a time.)
     for (const k of MANA_KEYS) {
       if (can.length <= 8) break;
       const counts: number[] = [...new Set(can.map((p) => p[k] ?? 0))];
-      if (counts.length > 1) { const n = counts[pick(counts.map((c) => `${c} {${k}}`))]; if (spent) return spent; can = can.filter((p) => (p[k] ?? 0) === n); }
+      if (counts.length > 1) { const n = counts[pick(counts.map((c) => `${c} {${k}}`))]; can = can.filter((p) => (p[k] ?? 0) === n); }
     }
-    if (can.length === 1) return can[0];
-    const kept = can[pick(can.map(poolSymbols))];
-    return spent ?? kept;
+    return can.length === 1 ? can[0] : can[pick(can.map(poolSymbols))];
   }
 
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
@@ -6612,8 +6603,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
     const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't (know (this card|part of this card)|run (this ability|these abilities) yet|track day and night)|when that mana is spent/.test(n);
-    // (Every note goes out through here, and a player called "You" is spoken to as one: rules/stack/secondPerson.ts.)
-    const fresh = [...new Set(live.snap.notes.map(toYou))].filter((n) => !(warning(n) && said.has(n)));
+    const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
     // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.
     const st = live.snap.stack;

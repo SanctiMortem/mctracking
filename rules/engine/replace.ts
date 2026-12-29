@@ -16,7 +16,6 @@
  * the order that's best for that player and says so in `notes`.
  * Anything it can't do exactly is left as a note for the players.
  */
-import { lastsListed } from '../stack/durations';
 import { isBattle, protectorsFor } from './battles';
 import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
@@ -1376,7 +1375,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (unsureCopy) ctx.notes.push(`${nameOf(table, iid)}: the engine doesn't know the number its text limits the copy by — choose only what it may copy`);
         // Nothing it may copy: there is no choice to make (608.2d); it enters as itself.
         if (!among.length) { ctx.notes.push(`${nameOf(table, iid)}: there is nothing it could copy, so it enters as itself`); continue; }
-        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of which permanent${lastsListed(e.duration ?? '') ? `, ${lastsListed(e.duration!)}` : ''}?${e.optional ? ` (choose none: it enters as ${nameOf(table, iid)})` : ''}`, ask: askKey(e.optional ? (e.duration === 'end_of_turn' ? 'entersCopyMayTurn' : 'entersCopyMay') : 'entersCopy', { card: nameOf(table, iid) }) });
+        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of which permanent?${e.optional ? ` (choose none: it enters as ${nameOf(table, iid)})` : ''}`, ask: askKey(e.optional ? 'entersCopyMay' : 'entersCopy', { card: nameOf(table, iid) }) });
         if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;

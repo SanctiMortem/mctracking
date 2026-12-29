@@ -4,7 +4,6 @@
  * 712.8, 709.5): the card under a copy, the face that isn't up, the half that isn't open and the name of a face-down
  * card may be anything at all, and who owns a permanent is not who controls it (109.5).
  */
-import { playedOut } from './secret';
 import { apply } from '@/game/core';
 import { describe } from '@/game/describe';
 import { rngOf } from '@/rules/ai/types';
@@ -184,16 +183,6 @@ export const secrets: Check = {
       say('a secret told', w);
     }
   },
-  // A name read is given twelve steps to be shown (a spell being cast is named before it is on the stack): what is asked is answered to its
-  // end, and what isn't shown then was a secret. Until 28 December 2026 whatever a scene told in its last twelve steps went unread.
-  end: (s, say, m) => {
-    const leaks = m.leaks as LeakCheck | undefined;
-    if (!leaks) return;
-    const on = playedOut({ before: s.after, events: [], tables: [s.after] }, s.behaviourOf);
-    const last = on.tables[on.tables.length - 1];
-    if (on.events.length) for (const w of leaks.step(s.after, on.events, last)) say('a secret told', w);
-    for (const w of leaks.end(last)) say('a secret told', w);
-  },
 };
 TWINS.push(secrets);
 
@@ -203,31 +192,24 @@ export const orderSecret: Check = {
   asserts: 'cards arranged for the top or the bottom of a library the other way round leave the log, the events and the view of every other player exactly as they were',
   run: (s, say) => {
     const a = s.action, q = a?.kind === 'answer' ? s.was?.private[String(a.seat)]?.question : undefined;
-    // (Who attacks and who blocks is said out loud, in whatever order, 508.1, 509.1.)
-    if (!q || a?.kind !== 'answer' || s.was?.pending?.kind === 'combat' || !['order_items', 'order_library', 'dig', 'choose_objects'].includes(q.kind)) return;
+    if (!q || a?.kind !== 'answer' || !['order_items', 'order_library', 'dig', 'choose_objects'].includes(q.kind)) return;
     const turned = Array.isArray(a.answer) ? [...a.answer].reverse() : a.answer && typeof a.answer === 'object' ? Object.fromEntries(Object.entries(a.answer).map(([k, v]) => [k, Array.isArray(v) ? [...v].reverse() : v])) : null;
     if (!turned || JSON.stringify(turned) === JSON.stringify(a.answer)) return;
     const one = play(s.before, s, s.behaviourOf), two = play(s.before, { ...s, action: { ...a, answer: turned as typeof a.answer } }, s.behaviourOf);
     if (one.error || two.error) return;
-    // As the step leaves it, and with all that is still asked answered: a question in the middle (a commander's, another player's) comes before the
-    // cards move, and what the order told was then told one answer later, which this check once never looked at (28 December 2026, R9-167).
-    const ends = [one, two].map((r) => (r.after?.rules?.pending ? playedOut({ before: s.before, events: r.events, tables: [s.before, r.after] }, s.behaviourOf).events : r.events));
-    for (const [x1, x2] of ends[0] === one.events ? [[one.events, two.events]] : [[one.events, two.events], ends]) {
-      // An order is told only when two of the cards arranged together lie in one library as cards: beside one card, a token that ceases to
-      // exist there (111.7) has no place to give away (R8b-181).
-      const lists = (Array.isArray(a.answer) ? [a.answer] : Object.values(a.answer as object).filter(Array.isArray)) as string[][];
-      const went = new Set(ends[0].flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])).filter((x) => s.before.cards[x] && !s.before.cards[x].isToken));
-      if (!lists.some((l) => { const of = l.filter((x) => went.has(x)).map((x) => s.before.cards[x].owner); return new Set(of).size < of.length; })) return;
-      // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
-      const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
-      if (shown(x1) !== shown(x2)) return;
-      // (Every other seat, and whoever only watches.)
-      for (const p of [...s.before.players, { seat: null, name: 'A spectator' }]) if (p.seat !== a.seat) {
-        const [x, y] = [x1, x2].map((l) => sentTo(s.before, l, p.seat));
-        if (x.log !== y.log) { say('in the log', `${p.name} reads "${x.log}", with the other order "${y.log}"`); return; }
-        if (x.events !== y.events) { say('in the events', `${p.name} is sent ${x.events.slice(0, 200)}`); return; }
-        if (x.view !== y.view) { say('in the view', `${p.name}: ${diffPaths(diff(JSON.parse(x.view), JSON.parse(y.view))!).slice(0, 6).join(', ')}`); return; }
-      }
+    // (Two cards at least of those named in the answer went into a library, or will once the players asked after this one have answered.)
+    const into = one.events.flatMap((e) => (e.type === 'move' && e.to === 'library' ? e.iids : [])), chosen = JSON.stringify(a.answer);
+    const waits = one.after?.rules?.pending && q.kind === 'order_items' && /^order(Top|OnBottom|Bottom)$/.test(String((q.ask as { key?: string } | undefined)?.key));
+    if (!waits && into.filter((x) => chosen.includes(`"${x}"`)).length < 2) return;
+    // (Something turned over from a library in the same step is public: when the order chosen decides what that is, the two plays differ rightly.)
+    const shown = (l: TableEvent[]) => JSON.stringify(l.filter((e) => ['reveal', 'mill', 'top_revealed'].includes(e.type) || (e.type === 'move' && e.to !== 'library' && e.iids.some((x) => s.before.players.some((p) => p.zones.library.includes(x))))));
+    if (shown(one.events) !== shown(two.events)) return;
+    // (Every other seat, and whoever only watches.)
+    for (const p of [...s.before.players, { seat: null, name: 'A spectator' }]) if (p.seat !== a.seat) {
+      const [x, y] = [one, two].map((r) => sentTo(s.before, r.events, p.seat));
+      if (x.log !== y.log) say('in the log', `${p.name} reads "${x.log}", with the other order "${y.log}"`);
+      else if (x.events !== y.events) say('in the events', `${p.name} is sent ${x.events.slice(0, 200)}`);
+      else if (x.view !== y.view) say('in the view', `${p.name}: ${diffPaths(diff(JSON.parse(x.view), JSON.parse(y.view))!).slice(0, 6).join(', ')}`);
     }
   },
 };

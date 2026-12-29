@@ -40,6 +40,12 @@ import { snapshotOf, swapSnapshotSeats, type RulesAction, type RulesSnapshot } f
 import { rngOf } from '@/rules/ai/types';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
 
+/** The test's own clock: a wait is exactly as long as it says however busy the machine is; and the drawing itself has time. */
+jest.setTimeout(60_000);
+beforeEach(() => { jest.useFakeTimers(); });
+afterEach(() => { jest.useRealTimers(); });
+const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
 const ME = 0;
 const NAMES = [...Array.from({ length: 5 }, (_, k) => `Beast ${k}`), 'Reconnaissance', 'Net'];
 const CARDS: Record<string, Spec> = { ...Object.fromEntries(NAMES.map((n): [string, Spec] => [n, ['Creature — Beast', '{1}{G}', ['2', '2'], '']])), Net: ['Enchantment', '{W}', undefined, '{0}: Tap target attacking creature.'], Reconnaissance: ['Enchantment', '{W}', undefined, '{0}: Remove target attacking creature you control from combat and untap it.'] };
@@ -86,9 +92,6 @@ function phone(has: Record<number, string>) {
     tap(iid: string) { mockDrawn.cards = 0; act(() => mockTaps[iid](iid)); return mockDrawn.cards; },
   };
 }
-
-
-const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 /** The attack: two at the second player, who blocks the first; on to the damage. */
 async function dealt() {
   const p = phone({ [ME]: 'Reconnaissance' });
@@ -106,13 +109,13 @@ async function dealt() {
   for (let i = 0; i < 20 && p.t.t.step !== 'combat_damage'; i++) step();
   expect([p.t.t.step, snap().stack.priority, snap().overlay.combat?.attackers.length]).toEqual(['combat_damage', ME, 1]);
   // The blow is shown first, as ever, and the lane does not close after it: its player is being asked.
-  await wait(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
+  await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
   expect(screen.getByTestId('lane-says')).toHaveTextContent(/→ 38.*You lose Beast 0/);
-  await wait(COMBAT_TIMES.hold + 60);
+  await pass(COMBAT_TIMES.hold + 60);
   // As soon as the lane is at rest its player is told what for; those that fell fade out where they stood meanwhile.
-  await wait(COMBAT_TIMES.settle.edge);
-  expect(screen.getByText(/^Use Reconnaissance, or pass to end combat · 2 to Ana/)).toBeTruthy();
-  await wait(COMBAT_TIMES.close.edge + 120);
+  await pass(COMBAT_TIMES.settle.edge);
+  expect(screen.getByText(/^Use Reconnaissance, or pass to the end of combat step · 2 to Ana/)).toBeTruthy();
+  await pass(COMBAT_TIMES.close.edge + 120);
   const left = p.shown.players[0].zones.battlefield.find((x) => p.shown.defs[p.shown.cards[x].defId]?.name === 'Beast 1')!;
   return { p, snap, step, left };
 }
@@ -128,18 +131,19 @@ function asked(left: string, what: RegExp) {
 
 it('after the damage and at end of combat the lane waits with its player, says what the stop is for, and closes when they pass', async () => {
   const { p, step, left } = await dealt();
-  asked(left, /^Use Reconnaissance, or pass to end combat · /);
-  expect(screen.getByText('end combat')).toBeTruthy();
+  asked(left, /^Use Reconnaissance, or pass to the end of combat step · /);
+  expect(screen.getByText('to end of combat')).toBeTruthy();
   // A creature dragged then: the damage is dealt, not "next: combat damage".
   act(() => { (mockDrag.carry as { not: (i: string) => boolean }).not(`lane:${left}`); });
   expect(screen.getByTestId('lane-note')).toHaveTextContent('The damage is dealt.');
   step();
   expect(p.t.t.step).toBe('end_of_combat');
-  await wait(COMBAT_TIMES.close.edge + 120);
-  asked(left, /^Use Reconnaissance, or pass to end combat · /);
+  await pass(COMBAT_TIMES.close.edge + 120);
+  asked(left, /^Last chance to use Reconnaissance, or pass to main phase 2 · /);
+  expect(screen.getByTestId('step-track')).toHaveTextContent(/End of combat$/);
   step();
   expect(p.t.t.step).toBe('main2');
-  await wait(COMBAT_TIMES.close.edge + 120);
+  await pass(COMBAT_TIMES.close.edge + 120);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
   expect(p.shown.cards[left].tapped).toBe(true);
 });
@@ -157,9 +161,9 @@ async function hit(has: Record<number, string>, from: number, at: string) {
     return p.send(q.seat, { kind: 'answer', seat: q.seat, answer: o ? Math.max(0, o.findIndex((x) => x.includes(at))) : /attack with/.test(q.text) && q.seat === from ? field(from).slice(0, 2) : [] } as RulesAction);
   };
   for (let i = 0; i < 60 && p.t.t.step !== 'combat_damage'; i++) step();
-  await wait(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
-  await wait(COMBAT_TIMES.hold + 60);
-  await wait(COMBAT_TIMES.close.edge + 120);
+  await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.blow + 40);
+  await pass(COMBAT_TIMES.hold + 60);
+  await pass(COMBAT_TIMES.close.edge + 120);
   return { p, snap, step };
 }
 
@@ -167,10 +171,10 @@ it('attacked, with something of yours to use on their attackers: the same for yo
   const { p, snap, step } = await hit({ [ME]: 'Net' }, 1, 'Gabo');
   expect([p.t.t.activeSeat, p.t.t.step, snap().stack.priority]).toEqual([1, 'combat_damage', ME]);
   const left = p.shown.players[1].zones.battlefield.find((x) => p.shown.defs[p.shown.cards[x].defId]?.name === 'Beast 0')!;
-  asked(left, /^Use Net, or pass to end combat · /);
+  asked(left, /^Use Net, or pass to the end of combat step · /);
   step(); step();
   expect(p.t.t.step).not.toMatch(/combat/);
-  await wait(COMBAT_TIMES.close.edge + 120);
+  await pass(COMBAT_TIMES.close.edge + 120);
   expect(screen.queryByTestId('combat-lane')).toBeNull();
 });
 
@@ -179,6 +183,6 @@ it('somebody else is asked: the lane waits there too, names them, and says nothi
   expect([p.t.t.step, snap().stack.priority]).toEqual(['combat_damage', 1]);
   expect(screen.getByTestId('step-track')).toBeTruthy();
   expect(screen.queryAllByTestId(/^lane-(through|total|fell|fading)-/)).toHaveLength(0);
-  expect(screen.queryByText(/blocked|Gets through|or pass to end combat/)).toBeNull();
+  expect(screen.queryByText(/blocked|Gets through|, or pass to/)).toBeNull();
   expect(screen.getAllByText(/Waiting for Ana/).length).toBeGreaterThan(0);
 });

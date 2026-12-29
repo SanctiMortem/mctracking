@@ -152,7 +152,7 @@ describe('all of what it says, in the order the affected player picks', () => {
     const lose = instead('gains_life', { who: 'you' }, [{ kind: 'lose_life', who: 'that_player', amount: { ref: 'that_much' } }]);
     const s = cast(table([{ hand: ['Lab Heal'] }, {}], [lose, { kind: 'multiply', what: 'life_loss', factor: 2, who: 'you' }]), 'Lab Heal');
     expect(s.life(0)).toBe(34);
-    expect(notes(s)).toMatch(/Lab Rule: You lose 3 life instead/);
+    expect(notes(s)).toMatch(/Lab Rule: You loses 3 life instead/);
   });
   it('nobody does the rest of a prevention that is limited to some damage without the limit (615.7)', () => {
     const s = cast(table([{ hand: ['Lab Zap'] }, {}], [{ kind: 'prevent', damageTo: 'you', amount: 1, then: [ZOMBIE] }]), 'Lab Zap', 'You');

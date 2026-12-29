@@ -20,7 +20,7 @@ const SCENES: Record<string, Record<string, [string, Seen]>> = {
     b06_a_hunter: ['one of two things: only the one that can be done (608.2d)', { has: [/Discarded Lab Bear/, /Drew a card/], not: [/0: sacrifice an artifact/] }],
     b06_b_hunter: ['one of two things: only the one that can be done (608.2d)', { has: [/Lab Relic was sacrificed/, /Drew a card/], not: [/choose one \{/] }],
     b07_g_dancing: ["X is the spell's mana value, not the target's", { has: [/\+6 \+1\/\+1 on Lab Bear/] }],
-    b07_e_palm2: ['a source can be a spell on the stack (609.7a)', { has: [/choose a source: .*\[Lab Bolt, /, /1 damage to you is prevented/, /Life −1 \(Opp\)/] }],
+    b07_e_palm2: ['a source can be a spell on the stack (609.7a)', { has: [/choose a source: .*\[Lab Bolt, /, /1 damage to You is prevented/, /Life −1 \(Opp\)/] }],
   },
   b: {
     b09_b_electrodom: ['X said as the number chosen', { has: [/deal 3 damage to any target/] }],

@@ -8,7 +8,6 @@
  * activating, countering, untapping, sacrificing, targeting, searching, drawing) call in with one line.
  * A refusal always says why, in plain words, and names the card responsible.
  */
-import { whoseName } from '../stack/secondPerson';
 import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
@@ -133,7 +132,7 @@ function spellWords(what: ObjectSpec | undefined): string {
 
 const whenWords = (view: EngineView, s: CantStatic): string => {
   const d = s.effect.during;
-  if (d === 'your_turn') return ` during ${whoseName(view.table.players[s.controller]?.name ?? 'that player')} turn`;
+  if (d === 'your_turn') return ` during ${view.table.players[s.controller]?.name ?? 'that player'}'s turn`;
   if (d === 'opponents_turns') return " during other players' turns";
   if (d === 'combat') return ' during combat';
   return '';

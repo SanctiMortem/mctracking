@@ -15,7 +15,7 @@ const SCENES: Record<string, [string, Seen]> = {
   vision: ['a mode not chosen this turn', { has: [/\(off: already chosen this turn\)/] }],
   beam: ['beam me up: another creature goes back, the spell is exiled (702.196)', { has: [/Lab Bear: battlefield → hand/, /# You exile: Lab Shock/, /Opp 38/] }],
   beamOnly: ['not itself', { has: [/REFUSED: Lab Shock: nothing to return/, /Opp 40/] }],
-  dare: ['damage to you from your own source, twice over', { has: [/# life: You 39, Opp 39, Cara 40/, /You may play Lab Bear until the end of your next turn/] }],
+  dare: ['damage to you from your own source, twice over', { has: [/# life: You 39, Opp 39, Cara 40/, /You may play Lab Bear until the end of their next turn/] }],
   dareOpp: ["damage from an opponent's source: nothing", { has: [/# life: You 39, Opp 40/], not: [/Daredevil, Fearless Fighter \(trigger\)/] }],
   dareAtk: ['damage equal to the exiled card\'s mana value', { has: [/log: Life −6 \(You\)/, /log: Life −6 \(Opp\)/] }],
   dareChar: ['the half of a burn spell dealt to you counts', { has: [/# life: You 38, Opp 34/] }],

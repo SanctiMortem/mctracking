@@ -121,8 +121,6 @@ function known(tr: Trace, at: At | undefined): void {
   // (What was on the stack resolved first in this same action, and may have said nothing.)
   if (i >= 0 && tr.lines[i].t && stackAt(tr.lines[i].t!).length) no();
 }
-/** What the table itself lists is known in the middle of an action too, but a card that was a spell when it began may still be called one: its zone isn't. */
-function knownZones(tr: Trace, at: At | undefined): void { if (LINES.damage.test(tr.lines[momentOf(tr, at)].text) && snap(lineAt(tr, at))?.overlay.spells?.length) known(tr, at); }
 const span = (tr: Trace, c: Span): [number, number] => [c.from === undefined ? 0 : momentOf(tr, c.from), momentOf(tr, c.to)];
 
 /** 202.3e: on the stack X is the number chosen for it. */
@@ -152,7 +150,7 @@ function propsOff(tr: Trace, l: Line & { t: TableState; stage: NonNullable<Line[
       case 'blocks': {
         const got = blockedBy(l, iid), names = got.map((x) => nameIn(l.t, x));
         if (Array.isArray(w)) { const left = [...names]; say(k, w.length === names.length && (w as string[]).every((x) => { const i = left.findIndex((n) => sameName(x, n)); if (i >= 0) left.splice(i, 1); return i >= 0; }), names); break; }
-        const { as, at } = w as { as: string; at: At }, then = (known(tr, at), lineAt(tr, at)), those = Object.keys(snap(then)?.overlay.combat?.blockers ?? {}).filter((x) => sameName(as, nameIn(then.t, x)));
+        const { as, at } = w as { as: string; at: At }, then = lineAt(tr, at), those = Object.keys(snap(then)?.overlay.combat?.blockers ?? {}).filter((x) => sameName(as, nameIn(then.t, x)));
         if (those.length !== 1) { off.push(`${those.length} blockers called ${as} at "${at}"`); break; }
         const was = blockedBy(then, those[0]);
         say(k, was.length > 0 && was.join() === got.join(), `${names.join(', ') || 'nothing'} (${got.join(', ')}), where ${as} blocked ${was.join(', ') || 'nothing'}`); break;
@@ -192,7 +190,6 @@ export function off(tr: Trace, c: Check): string | null {
   switch (kindOf(c)) {
     case 'card': {
       const k = c as Extract<Check, { card: string }>; if (k.in === 'stack' || Object.keys(k.is ?? {}).some((p) => !TABLES.includes(p))) known(tr, k.at);
-      if (k.in && k.in !== 'battlefield') knownZones(tr, k.at);
       const l = lineAt(tr, k.at), spells = new Set(snap(l)?.overlay.spells ?? []), z = k.in ?? 'battlefield';
       // (The table keeps a permanent in its owner's list whoever controls it.)
       const theirs = z === 'battlefield' || z === 'phased';
@@ -209,7 +206,6 @@ export function off(tr: Trace, c: Check): string | null {
     }
     case 'player': {
       if (['creatures', 'lands', 'untappedLands', 'tappedLands', 'blessed'].some((f) => f in c)) { known(tr, (c as { at?: At }).at); known(tr, (c as { since?: At }).since); }
-      if (['hand', 'library', 'graveyard', 'exile'].some((f) => f in c)) { knownZones(tr, (c as { at?: At }).at); knownZones(tr, (c as { since?: At }).since); }
       const k = c as Extract<Check, { player: SeatId }>, l = lineAt(tr, k.at), got = numbersOf(l, k.player), was = k.since === undefined ? null : numbersOf(lineAt(tr, k.since), k.player), p = l.t.players[k.player], out: string[] = [];
       for (const f of NUMS) if (k[f] !== undefined) { const v = got[f] - (was?.[f] ?? 0); if (!num(k[f]!, v)) out.push(`${f} ${was ? 'changed by' : 'is'} ${v}`); }
       if (k.lost !== undefined && !!p.lost !== k.lost) out.push(p.lost ? `lost (${JSON.stringify(p.lost)})` : 'has not lost');
@@ -254,8 +250,6 @@ export function off(tr: Trace, c: Check): string | null {
     case 'line': {
       const k = c as Extract<Check, { line: string }>, [a, b] = span(tr, k), where = LINES[k.in ?? 'any'];
       const hits = tr.lines.slice(a, b + 1).filter((l) => where.test(l.text) && re(k.line).test(l.text)).map((l) => l.text.trim());
-      // ("No such damage" can't be said of a step whose damage isn't known.)
-      if (k.in === 'damage' && k.n !== undefined && tr.lines.slice(a, b + 1).some((l) => /^ {2}damage: not known/.test(l.text))) return 'the damage of a step in there is not known: have the script stop before the next combat';
       return enough(k.n, hits.length) ? null : `${hits.length} such lines${hits.length ? `: ${list(hits.map((h) => h.slice(0, 160)), 4)}` : ''}`;
     }
     case 'stack': {

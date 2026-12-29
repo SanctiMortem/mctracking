@@ -42,8 +42,6 @@ export interface Check {
   /** The stability gate's games run it too, in every step it is about (they leave the other `whole` checks to games.ts and the library). */
   always?: boolean;
   run: (s: Step, say: Report, memory: Memory) => void;
-  /** The scene or game is over, at this step: what the check was still waiting to see. */
-  end?: (s: Step, say: Report, memory: Memory) => void;
 }
 
 /** What the checks remember from one step of a game to the next. */

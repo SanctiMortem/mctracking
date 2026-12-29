@@ -121,18 +121,17 @@ describe('a counterspell and its price (118.12a)', () => {
 
 describe('everything that lasts is said, and for how long (611.2)', () => {
   const said: [string, string, (s: Seam) => void, SeamScene['seats'], RegExp][] = [
-    ['until a named player\'s next turn', 'Reflector Mage', (s) => s.casts('Reflector Mage'), [{ hand: ['Reflector Mage'] }, { battlefield: ['Lab Ox'] }, {}], /Opp can't cast spells named Lab Ox until your next turn/],
-    ['a rule about others\' creatures', 'Kardur', (s) => s.casts('Kardur, Doomscourge'), [{ hand: ['Kardur, Doomscourge'] }, { battlefield: ['Lab Ox'] }, {}], /attack each combat if able.*until your next turn/],
+    ['until a named player\'s next turn', 'Reflector Mage', (s) => s.casts('Reflector Mage'), [{ hand: ['Reflector Mage'] }, { battlefield: ['Lab Ox'] }, {}], /Opp can't cast spells named Lab Ox until You's next turn/],
+    ['a rule about others\' creatures', 'Kardur', (s) => s.casts('Kardur, Doomscourge'), [{ hand: ['Kardur, Doomscourge'] }, { battlefield: ['Lab Ox'] }, {}], /attack each combat if able.*until You's next turn/],
     ['a land that becomes a creature', 'Destiny Spinner', (s) => s.activate('Destiny Spinner', 0, 0, { at: 'Forest' }), [{ battlefield: ['Destiny Spinner', 'Forest'] }, {}, {}], /Forest becomes a 1\/1 Elemental creature with trample, haste.*until end of turn/],
     ['an extra combat', 'Aggravated Assault', (s) => s.activate('Aggravated Assault'), [{ battlefield: ['Aggravated Assault', 'Lab Bear'] }, {}, {}], /additional combat phase followed by an additional main phase/],
-    ['an extra turn', 'Final Fortune', (s) => s.casts('Final Fortune'), [{ hand: ['Final Fortune'] }, {}, {}], /takes? an extra turn after this one; at the beginning of that turn's end step/],
+    ['an extra turn', 'Final Fortune', (s) => s.casts('Final Fortune'), [{ hand: ['Final Fortune'] }, {}, {}], /takes an extra turn after this one; at the beginning of that turn's end step/],
     ['damage prevented', 'Spore Frog', (s) => s.activate('Spore Frog'), [{ battlefield: ['Spore Frog'] }, {}, {}], /all combat damage that would be dealt until end of turn is prevented/],
     ['regeneration', 'Asceticism', (s) => s.activate('Asceticism', 0, 0, { at: 'Lab Bear' }), [{ battlefield: ['Asceticism', 'Lab Bear'] }, {}, {}], /the next time Lab Bear would be destroyed this turn, it regenerates/],
     ['a delayed trigger', 'Whip of Erebos', (s) => s.activate('Whip of Erebos', 0, 0, { at: 'Lab Ox' }), [{ battlefield: ['Whip of Erebos'], graveyard: ['Lab Ox'] }, {}, {}], /at the beginning of the next end step, exile Lab Ox; Lab Ox is exiled if it would leave/],
     ['a land more', 'Enter the Unknown', (s) => s.casts('Enter the Unknown'), [{ hand: ['Enter the Unknown'], battlefield: ['Lab Bear'], library: L(5) }, {}, {}], /may play an additional land until end of turn/],
   ];
-  for (const [what, , play, seats, re] of said) it(what, () => { const s = table(seats); play(s); s.all_(); expect(notes(s)).toMatch(re); });
-  // ("Your" is only ever the player called "You", alone at the table; with names, the player is named: noteEnds.test.ts.)
+  for (const [what, , play, seats, re] of said) it(what, () => { const s = table(seats); play(s); s.all_(); expect(notes(s)).toMatch(re); expect(notes(s)).not.toMatch(/until your next turn/); });
   it('a combat phase somebody will skip, a hand with no limit', () => {
     const s = table([{ battlefield: ['Blinding Angel'] }, { battlefield: ['Lab Ox'] }, {}]);
     s.attacks(['Blinding Angel']); s.blocks(); s.damage();

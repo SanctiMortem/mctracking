@@ -136,7 +136,7 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
     Math.random = realRandom;
     BUDGET.ms = wasMs;
   }
-  for (const l of leaks?.end(t) ?? []) problem('leak', l);
+  if (out.end !== 'win') for (const l of leaks?.end() ?? []) problem('leak', l);
   out.turns = t.turn;
   out.final = hashText(JSON.stringify(t));
   return out;

@@ -50,9 +50,8 @@ it('each sentence is read as its own key, and each key has its words', () => {
 it('in English nothing changes: word for word the engine\'s sentence', () => {
   for (const [key, s] of SAID) {
     const was = bare(s).charAt(0).toUpperCase() + bare(s).slice(1);
-    // (What stays is asked as what is spent, spendMana.test.tsx: the engine's sentence is for phones from before.)
     // (The one it shortens: "players are p0, p1" says nothing to a player.)
-    expect(askWords(s, 'You')).toBe(key === 'proliferate' ? was.replace(' (players are p0, p1, …)', '') : key === 'keepMana' ? was.replace('keep which mana floating', 'spend which floating mana') : was);
+    expect(askWords(s, 'You')).toBe(key === 'proliferate' ? was.replace(' (players are p0, p1, …)', '') : was);
   }
 });
 
