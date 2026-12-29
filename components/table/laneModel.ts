@@ -9,6 +9,7 @@
  */
 import type { SeatId, TableState } from '@/game';
 import { twinsAmong } from '@/game/tokenGroups';
+import { snapshotOf } from '@/rules/engine/live';
 import type { CombatState } from '@/rules/state/overlay';
 
 import type { CombatAsk, Pairs } from './combatPick';
@@ -48,7 +49,17 @@ export interface LaneFight {
 /** Everything attacking one player (or their planeswalker). */
 export interface LaneGroup { key: string; name: string; you: boolean; total: number | null; fights: LaneFight[] }
 
-const pile = (state: TableState, ids: string[]): LaneCard[] => [...twinsAmong(state, ids, true).values()].map((g) => ({ key: g[0], iids: g }));
+const pile = (state: TableState, ids: string[]): LaneCard[] => [...twinsAmong(state, ids).values()].map((g) => ({ key: g[0], iids: g }));
+
+/** Blockers piled the same way, but one that is hurt stands apart from those that are not: a pile shows one creature's numbers for all of it. */
+function pileOfBlockers(state: TableState, ids: string[]): LaneCard[] {
+  const hurt = snapshotOf(state)?.overlay.damage ?? {};
+  return pile(state, ids).flatMap((c) => {
+    const by = new Map<number, string[]>();
+    for (const id of c.iids) { const n = hurt[id] ?? 0; by.set(n, [...(by.get(n) ?? []), id]); }
+    return [...by.values()].map((g) => ({ key: g[0], iids: g }));
+  });
+}
 
 /** The places while attackers are chosen: every target, in the engine's order, with the creatures picked for it. */
 export function attackPlaces(state: TableState, ask: CombatAsk, pairs: Pairs, damage: (iid: string) => number): LanePlace[] {
@@ -82,7 +93,7 @@ export function laneGroups(state: TableState, combat: CombatState, viewer: SeatI
     const busy = g.list.filter((a) => !free.includes(a));
     const amount = (ids: string[]) => { let n: number | null = 0; for (const id of ids) { const t = o.through ? o.through(id) : null; n = n === null || t === null ? null : n + t; } return n; };
     const fights: LaneFight[] = [
-      ...busy.map((a) => ({ attacker: { key: a.iid, iids: [a.iid] }, blockers: o.apart?.has(a.iid) ? blockersOf(a).map((b) => ({ key: b, iids: [b] })) : pile(state, blockersOf(a)), blocked: true, through: o.through ? o.through(a.iid) : null })),
+      ...busy.map((a) => ({ attacker: { key: a.iid, iids: [a.iid] }, blockers: o.apart?.has(a.iid) ? blockersOf(a).map((b) => ({ key: b, iids: [b] })) : pileOfBlockers(state, blockersOf(a)), blocked: true, through: o.through ? o.through(a.iid) : null })),
       ...pile(state, free.map((a) => a.iid)).map((c) => ({ attacker: c, blockers: [], blocked: false, through: o.through ? amount(c.iids) : c.iids.reduce((n, id) => n + o.damage(id), 0) })),
     ];
     // In the order they were declared, a pile where its first creature stood.

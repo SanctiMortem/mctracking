@@ -1911,7 +1911,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
       // Identical tokens (one pile on the board) stay one pile here: a tap picks one of them, the next tap one more.
-      const piles = q.kind === 'choose_objects' ? twinsAmong(state, among, true) : null;
+      const piles = q.kind === 'choose_objects' ? twinsAmong(state, among) : null;
       const pileOf = (id: string) => piles?.get(id) ?? [id];
       const shown = piles ? [...piles.keys()] : among;
       const inPile = (id: string) => pileOf(id).filter((x) => picked.includes(x)).length;

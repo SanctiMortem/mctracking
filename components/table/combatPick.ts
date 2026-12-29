@@ -239,17 +239,8 @@ export function oneMore(ask: CombatAsk, pairs: Pairs, pile: string[], a: string)
 /** `n` fewer than now, or none, of the pile on `a`: they are free again. */
 export const withCount = (ask: CombatAsk, pairs: Pairs, pile: string[], a: string, n: number): Pairs => spreadPile(ask, pairs, pile, countsOf(pairs, pile).set(a, Math.max(0, n))) ?? pairs;
 
-/**
- * The creatures as they are declared: twins together, as `followUp` expects the engine to go through them, and among twins by
- * whom they go to. The engine asks only how many of them go to each and deals them out in this order, so the hurt one goes where it was sent.
- */
-type Asked = Pick<CombatAsk, 'kind' | 'targets' | 'options'>;
-const inOrder = (state: TableState, pairs: Pairs, ask: Asked): string[][] => {
-  // (In the order the engine lists them: a blocker's own attackers, or every player and then the planeswalkers.)
-  const at = (id: string) => { const k = pairs.get(id)?.[0]; return ask.kind === 'block' ? ask.options[id]?.indexOf(k!) ?? -1 : ask.targets.findIndex((t) => t.key === k); };
-  return [...twinsAmong(state, [...pairs.keys()]).values()].map((g) => [...g].sort((x, y) => at(x) - at(y)));
-};
-export const declared = (state: TableState, pairs: Pairs, ask: Asked): string[] => inOrder(state, pairs, ask).flat();
+/** The creatures in the order they are declared: twins together, as `followUp` expects the engine to go through them. */
+export const declared = (state: TableState, pairs: Pairs): string[] => [...twinsAmong(state, [...pairs.keys()]).values()].flat();
 
 /** What was declared, for the engine's follow-ups; `used`: creatures already answered for. */
 export interface Plan { kind: 'attack' | 'block'; pairs: Pairs; targets: PickTarget[]; options: Record<string, string[]>; room: Record<string, number>; used: Set<string> }
@@ -262,7 +253,7 @@ export interface Plan { kind: 'attack' | 'block'; pairs: Pairs; targets: PickTar
 export function followUp(state: TableState, plan: Plan, q: Question | undefined): { answer: Answer; uses: string[] } | null {
   if (!q) return null;
   const { pairs } = plan;
-  const groups = inOrder(state, pairs, plan);
+  const groups = [...twinsAmong(state, [...pairs.keys()]).values()];
   const target = (iid: string) => plan.targets.find((t) => t.key === pairs.get(iid)?.[0]);
   const next = (words: string) => groups.flat().find((id) => !plan.used.has(id) && plan.options[id]?.length > 1 && q.text.includes(`: ${cardName(state, id)} ${words}`));
 
