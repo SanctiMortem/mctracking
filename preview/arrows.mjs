@@ -57,10 +57,12 @@ export async function arrows({ size, width, height, ev, send, say, sleep, start,
     const divides = `__tp.asked(0)&&__tp.game.question?.kind==='divide'`; let press = 'Next step';
     if (scene === 'ar1') { await button('Next step'); for (let i = 0; i < 24 && !(await ev(divides)); i++) { await ev('window.__still=false,__others(),window.__still=true'); await sleep(300); } if (!(await ev(divides))) { say('  NOT REACHED: the division', await ev('__tp.where()')); save(m, 'not-reached', await grab()); continue; } }
     if (await ev(divides)) press = 'Deal damage';
+    // Ana passes first; then his own pass is what brings the damage.
+    if (m === 'srb') { press = 'Pass to'; for (let i = 0; i < 8 && (await ev('__tp.game.snap.stack.priority')) !== 0; i++) { await ev('window.__still=false,__others(),window.__still=true'); await sleep(400); } }
     await sleep(1800); save(m, '0-before', await grab()); const before = await ev('__arrows()');
     console.log('    BEFORE ' + JSON.stringify({ frames: before.frames, plan: before.plan, track: before.track, top: before.top, lane: before.lane }));
     await ev('__clock.stop()'); const t0 = await ev('__clock.now()'), dealt = await ev('__dealt()');
-    if (m === 'srb') press = 'Pass to'; say(`  pressed ${press}:`, await button(press)); await ev('window.__still=false');
+    say(`  pressed ${press}:`, await button(press)); await ev('window.__still=false');
     // On until the damage is there: that moment is 0.
     let at = t0, k = 0; while ((await ev('__dealt()')) === dealt && k < 400) { k++; at = await ev(`__clock.to(${t0 + k * STEP + k * 1e-3},__others)`); }
     if ((await ev('__dealt()')) === dealt) { say('  NOT REACHED: no damage', await ev('__tp.where()')); save(m, 'not-reached', await grab()); await ev('__clock.go()'); continue; }

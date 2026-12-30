@@ -26,7 +26,7 @@ for (const file of process.argv.slice(2)) {
     first.arrows.forEach((a, i) => {
       const of = (x) => x.arrows?.find((q) => q.i === a.i), go = run.rows.find((x) => of(x)?.head > 0), done = run.rows.find((x) => of(x)?.head >= 0.999);
       const starts = go ? go.ms - back(of(go).head) * 200 - z : null, lands = done ? done.ms - z : null; land.push(lands);
-      const at = (p) => first.cards.filter((c) => inside(p, c.at) && c.o > 0.05).sort((x, y) => x.at[2] - y.at[2]), pull = (p, k) => [p[0] + Math.cos(a.a) * k, p[1] + Math.sin(a.a) * k];
+      const at = (p) => first.cards.filter((c) => inside(p, c.at) && c.o > 0.05).sort((x, y) => y.at[0] - x.at[0]), pull = (p, k) => [p[0] + Math.cos(a.a) * k, p[1] + Math.sin(a.a) * k];
       const src = a.z === 'middle' ? null : at(pull(a.from, -1.5))[0], to = a.z === 'over' ? at(pull(a.tip, 1))[0] : null;
       const stand = run.rows.findLast((x) => x.open !== false && x.layers?.over > 0.99) ?? run.rows.at(-1), num = stand.numbers?.find((q) => { const c = [q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2], dx = c[0] - a.from[0], dy = c[1] - a.from[1], along = dx * Math.cos(a.a) + dy * Math.sin(a.a), off = Math.abs(-dx * Math.sin(a.a) + dy * Math.cos(a.a)); return off < 2 && along > -16 && along < a.L + 2; });
       say.push({ a, to, lands, src });
