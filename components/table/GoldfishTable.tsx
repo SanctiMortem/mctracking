@@ -46,6 +46,7 @@ import { CombatLook, FloatingHits, useCombatLookSetting } from './combatLook';
 import { ptOf, ptSaid, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
+import { panelMax } from './focusSizes';
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
@@ -1377,7 +1378,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               mySeat={SEAT}
               locked={mulligan}
               lift={lift}
-              maxHeight={wide ? Math.max(180, (tableH - lineH) * 0.72) : Math.max(300, (tableH - lineH) * 0.64)}
+              maxHeight={panelMax(tableH, lineH, wide)}
               wide={wide}
               onHeight={setPanelH}
               dispatch={dispatch}
