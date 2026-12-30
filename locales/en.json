@@ -2416,6 +2416,8 @@
       "answerOrPass": "answer or pass",
       "waitingFor": "waiting for {{name}}",
       "youCast": "You cast it",
+      "youDrew": "You drew a card",
+      "youDrewMany": "You drew {{n}} cards",
       "theyCast": "{{name}} casts it",
       "died": "{{name}} died",
       "entered": "{{name}} entered",

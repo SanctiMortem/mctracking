@@ -222,6 +222,23 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
   return { ...base, detail };
 }
 
+/** How many cards this phone's player has drawn so far this turn, not counting the turn's own draw. */
+export const drawnSoFar = (rules: RulesControls | undefined): { turn: number; n: number } => {
+  const m = rules?.snap.overlay?.memory;
+  return { turn: m?.turn ?? -1, n: (m?.events ?? []).filter((e) => e.kind === 'draws' && e.seat === SEAT && !e.firstInDrawStep).length };
+};
+const draws = (e: unknown): boolean => JSON.stringify(e ?? []).includes('"kind":"draw"');
+/**
+ * Triggers of yours that drew you cards and were gone before they stood on the line (your spell and the trigger it set off, with
+ * one tap on Resolve): the hand holds as many cards as before, so nothing else on the screen says it. `n`: the cards drawn.
+ */
+export function drewUnseen(state: TableState, left: { item: StackItem; outcome: string }[], n: number): Gone | null {
+  const mine = n > 0 ? left.filter((h) => h.outcome === 'resolved' && h.item.kind === 'triggered' && h.item.controller === SEAT && draws(h.item.effects)).map((h) => h.item) : [];
+  if (!mine.length) return null;
+  const names = [...new Set(mine.map((i) => itemName(state, i)))].map((name) => { const k = mine.filter((i) => itemName(state, i) === name).length; return k > 1 ? `${name} ×${k}` : name; });
+  return { text: names.join(', '), outcome: n === 1 ? tw('event.youDrew') : tw('event.youDrewMany', { n }), iid: mine[mine.length - 1].source.iid, stopped: false };
+}
+
 /** The line now. Null: nothing to say, no line. */
 export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string; /** Whether these words can be read whole on the line. */ fits?: (s: string) => boolean } = {}): TableEvent | null {
   if (state.phase !== 'playing') return null;

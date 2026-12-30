@@ -2416,6 +2416,8 @@
       "answerOrPass": "responde o pasa",
       "waitingFor": "esperando a {{name}}",
       "youCast": "La lanzas tú",
+      "youDrew": "Robaste una carta",
+      "youDrewMany": "Robaste {{n}} cartas",
       "theyCast": "La lanza {{name}}",
       "died": "{{name}} murió",
       "entered": "{{name}} entró",
