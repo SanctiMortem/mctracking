@@ -48,6 +48,8 @@ export interface LaneFight {
 /** Everything attacking one player (or their planeswalker). */
 export interface LaneGroup { key: string; name: string; you: boolean; total: number | null; fights: LaneFight[] }
 
+/** Each pile again, those with another fate apart from the rest: what a blow does to some of a pile shows on them alone. */
+const byFate = (cards: LaneCard[], fate?: (iid: string) => number): LaneCard[] => (!fate ? cards : cards.flatMap((c) => [...new Set(c.iids.map(fate))].map((f) => { const iids = c.iids.filter((x) => fate(x) === f); return { key: iids[0], iids }; })));
 const pile = (state: TableState, ids: string[]): LaneCard[] => [...twinsAmong(state, ids, true).values()].map((g) => ({ key: g[0], iids: g }));
 
 /** The places while attackers are chosen: every target, in the engine's order, with the creatures picked for it. */
@@ -67,7 +69,7 @@ export function attackPlaces(state: TableState, ask: CombatAsk, pairs: Pairs, da
  * `picked`: this phone's own blocks, chosen and not sent yet (they stand under their attackers already).
  * `through`: what each attacker still deals to whom it attacks (the engine's damage plan), when known.
  */
-export function laneGroups(state: TableState, combat: CombatState, viewer: SeatId, o: { picked?: Pairs; /** Attackers whose blockers each stand by themselves, identical or not: their damage is divided among them. */ apart?: ReadonlySet<string>; through?: (iid: string) => number | null; damage: (iid: string) => number }): LaneGroup[] {
+export function laneGroups(state: TableState, combat: CombatState, viewer: SeatId, o: { picked?: Pairs; /** Attackers whose blockers each stand by themselves, identical or not: their damage is divided among them. */ apart?: ReadonlySet<string>; /** What becomes of each blocker: those of one pile it differs for are not one card (byFate). */ fate?: (iid: string) => number; through?: (iid: string) => number | null; damage: (iid: string) => number }): LaneGroup[] {
   const live = combat.attackers.filter((a) => state.cards[a.iid] && !a.lost);
   const keyOf = (a: CombatState['attackers'][number]) => (a.planeswalker ? `p${a.defender}:${a.planeswalker}` : `p${a.defender}`);
   const mine = new Map<string, string[]>();
@@ -82,7 +84,7 @@ export function laneGroups(state: TableState, combat: CombatState, viewer: SeatI
     const busy = g.list.filter((a) => !free.includes(a));
     const amount = (ids: string[]) => { let n: number | null = 0; for (const id of ids) { const t = o.through ? o.through(id) : null; n = n === null || t === null ? null : n + t; } return n; };
     const fights: LaneFight[] = [
-      ...busy.map((a) => ({ attacker: { key: a.iid, iids: [a.iid] }, blockers: o.apart?.has(a.iid) ? blockersOf(a).map((b) => ({ key: b, iids: [b] })) : pile(state, blockersOf(a)), blocked: true, through: o.through ? o.through(a.iid) : null })),
+      ...busy.map((a) => ({ attacker: { key: a.iid, iids: [a.iid] }, blockers: o.apart?.has(a.iid) ? blockersOf(a).map((b) => ({ key: b, iids: [b] })) : byFate(pile(state, blockersOf(a)), o.fate), blocked: true, through: o.through ? o.through(a.iid) : null })),
       ...pile(state, free.map((a) => a.iid)).map((c) => ({ attacker: c, blockers: [], blocked: false, through: o.through ? amount(c.iids) : c.iids.reduce((n, id) => n + o.damage(id), 0) })),
     ];
     // In the order they were declared, a pile where its first creature stood.

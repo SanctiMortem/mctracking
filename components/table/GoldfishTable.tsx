@@ -67,6 +67,7 @@ import { turnMarks } from './turnMarks';
 import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark } from './combatMarks';
 import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
+import { roomApart } from './divideRoom';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
 import { useOnTheWay } from './laneHold';
@@ -76,7 +77,7 @@ import { type HeldBoards, stillHeld, useHeld, useHeldRows } from './rowHold';
 import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { Place, PlaceStill } from './stageMotion';
 import { FOLD_H, leastLine } from './stageLayout';
-import { declaring, keyCard, type StageModel, stageModel, stageOpen } from './stageModel';
+import { declaring, keyCard, type StageLook, type StageModel, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
 import { blocksToCome, snapshotOf } from '@/rules/engine/live';
@@ -730,9 +731,19 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const blow = useBlow(state, laneOpen && !!stage, (b) => {
     const snap = snapshotOf(b.before);
     if (!snap || !rules?.catalog) return null;
-    return stageModel({ ...b.before, step: 'combat_damage' }, { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } }, {
+    const at: TableState = { ...b.before, step: 'combat_damage' }, of = { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } };
+    const look: StageLook = {
       pick: NO_PICK, damage: combatDamageOf({ table: b.before, overlay: snap.overlay }, rules.catalog.behaviourOf), through: (iid) => b.through[iid] ?? 0, ptFor, tramples: (iid) => keywordIcons(b.before, iid, ptEngine).some((k) => k.key === 'trample'), apart,
-    });
+    };
+    // A pile of blockers that only some fall of (somebody else divided the damage): each stands by itself, as when you divide
+    // it, so each that falls has its own skull. No room for that: those that fall are one card, those that live another.
+    const m = stageModel(at, of, look), fate = (iid: string) => b.beats.findIndex((x) => x.dead.has(iid));
+    const torn = [...m.fights.values()].filter((f) => f.blockers.some((c) => c.iids.some((x) => fate(x) !== fate(c.iids[0])))).map((f) => f.attacker.key);
+    if (!torn.length) return m;
+    const all = new Set([...apart, ...torn]), { width, height } = laneSize.current;
+    if (!roomApart(at, of, look, all, width, height)) return stageModel(at, of, { ...look, fate });
+    if (combatIs) apartNow.current = { of: combatIs, ids: all };
+    return stageModel(at, of, { ...look, apart: all });
   }, whole, dealtOut);
   standing.current = blow.holding || rowsKept;
   const still = useStill(blow.holding);
