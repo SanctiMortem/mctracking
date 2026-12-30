@@ -1165,8 +1165,8 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       {first.length ? <Text style={styles.manaSection}>{tw('resolvePay.makeMana')}</Text> : null}
       {first.map((f) => (
-        <Row key={`first-${f.key}`} disabled={f.unpaid} label={`${tw(f.cost ? 'pay.firstCost' : 'pay.firstUse', { name: f.name, cost: f.cost })}${f.iids.length > 1 ? ` ×${f.iids.length}` : ''}`}
-          hint={`${f.label}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
+        <Row key={`first-${f.key}`} disabled={f.unpaid} label={`${tw(f.cost ? 'pay.firstCost' : 'pay.firstUse', { name: f.name, cost: f.cost ?? '' })}${f.iids.length > 1 ? ` ×${f.iids.length}` : ''}`}
+          hint={`${f.label}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
       ))}
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
