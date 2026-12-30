@@ -239,3 +239,32 @@ frame. "Lands" = the first frame the head is at the target.
 - Arrow A or B, the thin line, a frame around an unblocked attacker.
 - Any change to what the hurt pile or the tokens show (still waiting for Gabo).
 - A longer blow. If C feels rushed with eight arrows, that is a question for Gabo, not a number to raise.
+
+## Seven answers to the builder's plan (2026-12-29), decided by the designer
+
+Where these differ from the sections above, these win. Answers 1 and 6 differ from what Gabo saw on the board; say so
+in the hand-over.
+
+1. **Where an arrow to a player ends.** Not the box in the top row (the table clips there, the boxes scroll, and the
+   arrows would slant across other players' parts). It ends 1 under that player's name and life at the top of their
+   part of the lane, where today's line goes, x kept 12 inside that part. When you defend: the tip ends at the gold
+   line, at the attacker's x. Both lives (lane and top row) count down on landing. The shaft still passes under the
+   lane's cards. **The shared arrow** (four or more on one player) is then a straight arrow at the name's x, from the
+   top edge of the attackers' row to 1 under the name (to the gold line when you defend), shaft under the cards, head
+   and sum above. Send me one frame of the shared arrow as soon as it draws: it is the part least like the prototype.
+2. **A pile that attacks.** Hits from one drawn card to one target are one arrow with the sum. "More than three
+   attackers" counts creatures, not cards.
+3. **The lane moves for another reason** ("Whole table", a part made wide, a pile splitting): frames hide at once, are
+   laid out once when the cards have settled, and fade in 200 ms. A blocker stepping in or out: one layout at the
+   settle for every plate whose cards moved.
+4. **Planeswalkers.** Arrow to the card when it is in sight, otherwise to its owner's name. Always with its number.
+   Dim and skull if it dies. No loyalty number is added to the lane.
+5. **The show's effects that deal no damage** (destroy, bounce, life gain): the same arrow, one style. Red when the
+   target is you or yours and it is harm; gold for everything else, life gain included. A number only for damage to a
+   player. The "−3" beside the box stays. The life in the top row changes when the table does, as today.
+6. **The older show** (a combat without the lane, the recaps): damage there uses the same arrows, order, colours and
+   shared arrow, the spell's steps (120 up to five, 90 for six) and its limit of six, on the UI thread. Life gain in
+   the recap keeps its green spark. Make this a separate commit after the lane and the story, so it is filmed and
+   signed on its own.
+7. **Where a spell's arrow starts.** As the prototype: arrows to cards from the foot of the words' plate, arrows to
+   players from the spell itself.
