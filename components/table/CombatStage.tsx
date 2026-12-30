@@ -458,7 +458,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         ))}
         <Go edge to={{ x: 0, y: open ? geo.far : shut - 1 }} from={{ y: shut - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? shown.map(({ seat, i }, k) => <PartLight key={`light:${seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!k} last={k === shown.length - 1} />) : null}
-        <BlowArrows arrows={arrows} run={run} next={ends} calm={reduce} />
+        <BlowArrows arrows={arrows} run={run} next={ends} calm={reduce} cut />
         <StageFrames frames={framesOf(fights, l)} on={open} final={!!blow || !!m?.blocked} k={geo.f} ground={ground} />
         {things}
         {m?.picking === 'block' ? <AimEdge spots={aimed.map((a) => a.s)} middles={aimed.map((a) => a.x)} top={geo.far - 20} bottom={geo.near - 4} color={T.accent} ratio={CARD_RATIO} /> : null}

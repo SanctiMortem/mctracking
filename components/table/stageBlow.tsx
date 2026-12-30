@@ -28,18 +28,20 @@ const after = (wait: number, to: number, ms: number) => withDelay(wait, steady(t
  * `run`: a new one starts the arrows; null: made ready, none out. `last`: they stand until `run` is null or another; else
  * they are gone by `next`, ms from their start. `calm`: nothing travels, each fades in whole at its own time.
  */
-export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, z = Z.laneBlow }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** Over what; 0: over what comes before it only. */ z?: number }) {
+export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, cut = false, z = Z.laneBlow }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** With less motion what they lie on goes at once: they go in that same drawing, or they would point at other cards. */ cut?: boolean; /** Over what; 0: over what comes before it only. */ z?: number }) {
   const T = useTableColors();
   const t = useSharedValue(0), out = useSharedValue(1);
   // (They stay as they were while they leave.)
   const [shown, setShown] = useState<{ run: string | null; arrows: ArrowPath[] }>({ run: null, arrows: [] });
   let now = shown;
   if (run !== null && shown.run !== run) setShown(now = { run, arrows });
+  else if (run === null && shown.run !== null && calm && cut) setShown(now = { run, arrows: [] });
   const was = useRef<string | null>(null);
   useEffect(() => {
     if (run === null) {
       if (was.current === null) return;
       was.current = null;
+      if (calm && cut) { out.value = 0; return; }
       out.value = steady(0, C.arrowsOut);
       const gone = setTimeout(() => setShown({ run: null, arrows: [] }), C.arrowsOut);
       return () => clearTimeout(gone);

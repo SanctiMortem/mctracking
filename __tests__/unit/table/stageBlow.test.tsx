@@ -74,6 +74,24 @@ it('less motion on the phone: the arrows, the change between two beats, the leav
   mockLess.on = false;
 });
 
+it('less motion in the lane: they go in the drawing the lane goes in; with motion, or over a spell, they fade as they stand', () => {
+  for (const [calm, cut, stay] of [[true, true, false], [false, true, true], [true, false, true]]) {
+    const at = (run: string | null) => <BlowArrows arrows={[P(), P({ at: 120, n: 4 })]} run={run} calm={calm} cut={cut} />;
+    const s = render(at(null));
+    s.rerender(at('1:0'));
+    expect(screen.getByText('4')).toBeTruthy();
+    mockTimed.length = 0;
+    s.rerender(at(null));
+    expect(!!screen.queryByText('4')).toBe(stay);
+    expect(mockTimed).toEqual(stay ? [{ to: 0, ms: 200 }] : []);
+    // And the next blow is seen again.
+    act(() => { jest.advanceTimersByTime(210); });
+    s.rerender(at('2:0'));
+    expect(screen.getByText('4')).toBeTruthy();
+    s.unmount();
+  }
+});
+
 it.each([1, 0.7, 1.4])('fine, as picked (thickness B), at scale %s: the shaft meets the notch of its head, short of the tip', (k) => {
   const s = render(draw([], null));
   const drawnOut = (calm: boolean) => s.rerender(<BlowArrows arrows={[P({ k, s: k, n: 4 })]} run="1:0" calm={calm} />);
