@@ -1,18 +1,20 @@
 /** The bowed arrows of the show without the lane (docs/design/combat/BOWED_ARROWS_CONTRACT.md): where they lie (bowPaths.ts) and how they are drawn (bowArrows.tsx, the real one). */
-import { render, screen } from '@testing-library/react-native';
+import { render, renderHook, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 jest.unmock('@/components/table/bowArrows');
 jest.unmock('@/components/table/stageBlow');
 const mockClock = { value: 0 };
+/** What was asked of the clock, and the phone's own setting: Reanimated puts a value at its end at once when that is on, unless told never to. */
+const mockSystem = { less: false, asked: [] as { to: number; jumps: boolean; ms: number }[] };
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View, Text: require('react-native').Text },
-  Easing: { linear: 'linear', bezierFn: () => (x: number) => x },
-  useSharedValue: () => mockClock, useAnimatedStyle: (f: () => object) => f(), withTiming: (to: number) => to, withDelay: (_: number, v: number) => v,
+  Easing: { linear: 'linear', bezierFn: () => (x: number) => x }, ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
+  useSharedValue: () => mockClock, useAnimatedStyle: (f: () => object) => f(), withTiming: (to: number, o?: { duration: number; reduceMotion?: string }) => { if (o) mockSystem.asked.push({ to, ms: o.duration, jumps: mockSystem.less && o.reduceMotion !== 'never' }); return to; }, withDelay: (_: number, v: number) => v,
 }));
 
-import { BowArrows, OnLanding } from '@/components/table/bowArrows';
+import { BowArrows, OnLanding, useBowClock } from '@/components/table/bowArrows';
 import { arrowOf, type Bow, bowOf, startOf } from '@/components/table/bowPaths';
 
 const TABLE = { x: 0, y: 0, width: 390, height: 600 };
@@ -44,6 +46,20 @@ describe('where it lies', () => {
     expect(Math.abs(far(w))).toBeGreaterThan(13);
   });
   it('six start closer', () => { expect([startOf(2, 5), startOf(5, 6)]).toEqual([380, 590]); });
+});
+
+it('less motion on the phone: the clock still runs, so each arrow comes at its own time and none is there from the start', () => {
+  mockSystem.less = true; mockSystem.asked = [];
+  const two = [140, 260].map((at, k) => arrowOf(`${k}`, bowOf(card(200, 500), card(80, 100), [], TABLE), { red: true, n: 1, at }));
+  const { result } = renderHook(() => useBowClock(two));
+  result.current.leave(160);
+  expect(mockSystem.asked).toEqual([{ to: 660, ms: 660, jumps: false }, { to: 0, ms: 160, jumps: false }]);
+  mockSystem.less = false; mockClock.value = 0;
+  // (And what is drawn at a time, less motion on: the first whole, the second not yet begun.)
+  mockClock.value = 260;
+  const r = render(<BowArrows arrows={two} t={mockClock as never} calm />), seen = (r.toJSON() as { props: { style: object } }[]).map((n) => (StyleSheet.flatten(n.props.style) as { opacity: number }).opacity);
+  expect([seen[0], seen[1], seen[2], seen[3]]).toEqual([1, 0, 1, 0]);
+  mockClock.value = 0;
 });
 
 describe('how it is drawn', () => {

@@ -6,7 +6,7 @@
  */
 import { memo, type ReactNode, useEffect } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
-import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { BowArrow } from './bowPaths';
@@ -17,15 +17,20 @@ import { drawn, HeadDrawing, Says } from './stageBlow';
 
 /** How long after an arrow began it has landed. */
 const lands = (calm: boolean) => (calm ? C.still : C.arrow);
+/**
+ * A clock, not a motion: each part reads its own time from it, and decides itself what less motion means (`calm`). Left to the
+ * system's setting, Reanimated would put it at its end at once, and everything would be there from the start.
+ */
+const steady = (ms: number) => ({ duration: ms, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
 /** The moment's clock: `t`, in ms from its drawing, as long as its last arrow and what that did need. `leave`: the show goes, in `ms`; `out` is worn by what does not lie in a layer of the show that fades. */
 export function useBowClock(arrows: readonly BowArrow[] | null): { t: SharedValue<number>; out: SharedValue<number>; leave: (ms: number) => void } {
   const t = useSharedValue(0), out = useSharedValue(1);
   useEffect(() => {
     if (!arrows?.length) return;
     const ms = Math.max(...arrows.map((a) => a.at)) + C.arrow + SHOW.words;
-    t.value = withTiming(ms, { duration: ms, easing: Easing.linear });
+    t.value = withTiming(ms, steady(ms));
   }, [arrows]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { t, out, leave: (ms) => { out.value = withTiming(0, { duration: ms, easing: Easing.linear }); } };
+  return { t, out, leave: (ms) => { out.value = withTiming(0, steady(ms)); } };
 }
 
 export const BowArrows = memo(function BowArrows({ arrows, t, calm }: { arrows: readonly BowArrow[]; t: SharedValue<number>; calm: boolean }) {
