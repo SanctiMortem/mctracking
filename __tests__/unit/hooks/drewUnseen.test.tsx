@@ -25,6 +25,7 @@ import type { CardDef, TableDeck } from '@/game';
 import { useGoldfish } from '@/hooks/useGoldfish';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
+import { withActor } from '@/game/describe';
 import { buildCatalog } from '@/rules/engine/catalog';
 
 import { dropped, freshScreen } from './iosModal';
@@ -102,7 +103,7 @@ it('against the computer: one tap resolves the creature and its trigger; the lin
   // The spell left, a card came: the same number in the hand as before.
   expect([p.stack(), p.inHand()]).toEqual([0, p.before]);
   expect(screen.getByLabelText(/^Lab Owl\. You drew a card/)).toBeTruthy();
-  expect(p.log().at(-1)).toBe('Lab Owl: Drew a card (You)');
+  expect(p.log().at(-1)).toBe('Drew a card (You) with Lab Owl');
 });
 
 it('triggering twice: both cards, on one line', () => {
@@ -140,7 +141,7 @@ it('cast onto your own spell waiting on the stack: one thing a tap, so the trigg
   p.wait(1000);
   p.resolve();
   expect([p.names(), p.inHand()]).toEqual([['Lab Salve:spell'], had + 1]);
-  expect(p.log()).toContain('Lab Owl: Drew a card (You)');
+  expect(p.log()).toContain('Drew a card (You) with Lab Owl');
 });
 
 it("cast onto the computer's spell: said in front of that spell, which still waits for you; then the line is the spell's again", () => {
@@ -152,4 +153,9 @@ it("cast onto the computer's spell: said in front of that spell, which still wai
   p.wait(3100);
   expect(screen.queryByLabelText(/You drew a card/)).toBeNull();
   expect(screen.getByLabelText(/^Lab Tonic\. .*respond or pass/)).toBeTruthy();
+});
+
+it('the log at a table: whose draw and by which card, with nobody put in front of it', () => {
+  expect(withActor('Drew a card (Ana) with Lab Owl', 'Beto', ['Ana', 'Beto'])).toBe('Drew a card (Ana) with Lab Owl');
+  expect(withActor('Drew a card with Lab Owl', 'Beto', ['Beto'])).toBe('Beto: Drew a card with Lab Owl');
 });

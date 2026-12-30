@@ -65,7 +65,7 @@ const whose = (state: TableState, seat: number) => (state.players.length > 1 && 
 
 /** The line with who acted in front ("Ana: Cast Bear"), unless it already says whom it is about: "Drew 2 cards (Beto)". */
 export function withActor(text: string, actor: string | undefined, players: string[]): string {
-  if (!text || !actor || text.startsWith(actor) || players.some((p) => text.startsWith(`${p} `) || text.endsWith(` (${p})`))) return text;
+  if (!text || !actor || text.startsWith(actor) || players.some((p) => text.startsWith(`${p} `) || text.endsWith(` (${p})`) || text.includes(` (${p}) with `))) return text;
   return `${actor}: ${text}`;
 }
 
@@ -110,7 +110,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       const n = Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count);
       if (n < 1) return `Couldn't draw: the library is empty${whose(before, event.seat)}`;
       const from = event.by && before.cards[event.by] ? names(before, [event.by]) : 'a card';
-      return `${from === 'a card' ? '' : `${from}: `}${n === 1 ? 'Drew a card' : `Drew ${plural(n, 'card')}`}${whose(before, event.seat)}${n < event.count ? ', and the library is empty' : ''}`;
+      return `${n === 1 ? 'Drew a card' : `Drew ${plural(n, 'card')}`}${whose(before, event.seat)}${from === 'a card' ? '' : ` with ${from}`}${n < event.count ? ', and the library is empty' : ''}`;
     }
     case 'mill':
       // 701.17b: as many as the library held.
