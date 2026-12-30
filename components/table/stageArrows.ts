@@ -8,7 +8,7 @@ import type { StageLayout } from './stageLayout';
 import type { Box } from './tableLayout';
 
 /** An arrow at scale 1: how far inside the source's edge it begins, and inside the target's its tip ends; the head; how far each of a pair keeps to its own right. */
-export const ARROW = { out: 3, into: 7, head: 11, tuck: 8, aside: 5, says: 0.56, under: 1, clear: 12, slant: 24 } as const;
+export const ARROW = { out: 3, into: 7, head: 11, tuck: 8, aside: 5, says: 0.56, walker: 0.25, under: 1, clear: 12, slant: 24 } as const;
 
 export interface ArrowPath {
   /** Its start, its way (radians) and its length to the tip. */
@@ -37,10 +37,10 @@ export function edge(b: Box, p: Point, inset = 0): Point {
   return { x: c.x + dx * k, y: c.y + dy * k };
 }
 
-export function pathOf(from: Point, to: Point, o: { k: number; red: boolean; n: number | null; under?: boolean; at: number; pair?: boolean }): ArrowPath {
+export function pathOf(from: Point, to: Point, o: { k: number; red: boolean; n: number | null; under?: boolean; at: number; pair?: boolean; says?: number }): ArrowPath {
   const dx = to.x - from.x, dy = to.y - from.y, length = Math.max(1, Math.hypot(dx, dy)), aside = o.pair ? ARROW.aside * o.k : 0;
-  const x = from.x - (dy / length) * aside, y = from.y + (dx / length) * aside;
-  return { x, y, angle: Math.atan2(dy, dx), length, k: o.k, red: o.red, n: o.n, nx: x + dx * ARROW.says, ny: y + dy * ARROW.says, s: o.k, under: !!o.under, at: o.at };
+  const says = o.says ?? ARROW.says, x = from.x - (dy / length) * aside, y = from.y + (dx / length) * aside;
+  return { x, y, angle: Math.atan2(dy, dx), length, k: o.k, red: o.red, n: o.n, nx: x + dx * says, ny: y + dy * says, s: o.k, under: !!o.under, at: o.at };
 }
 /** From one card to another. */
 export const between = (a: Box, b: Box, k: number): [Point, Point] => [edge(a, mid(b), ARROW.out * k), edge(b, mid(a), ARROW.into * k)];
@@ -79,7 +79,8 @@ export function laneArrows(plan: BeatPlan, l: StageLayout, /** How much larger t
     }
     const from = box(a.from), aimed = box(a.to);
     if (!from) return [];
-    if (aimed) return [pathOf(...between(from, aimed, k), { ...o, pair: a.pair })];
+    // (Those to a planeswalker, a card with a seat, meet at it: their numbers stand near the attackers, where the shafts are apart.)
+    if (aimed) return [pathOf(...between(from, aimed, k), { ...o, pair: a.pair, ...(a.seat !== undefined ? { says: ARROW.walker } : {}) })];
     const aim = a.seat === undefined ? null : player(a.seat, mid(from).x), to = aim && reach(mid(from), aim);
     return to ? [said(pathOf(edge(from, to, ARROW.out * k), to, { ...o, under: true }))] : [];
   });

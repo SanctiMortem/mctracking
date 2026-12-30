@@ -84,6 +84,12 @@ it('where they lie: 7 inside a card, 1 under a name and never past its part; min
   expect([tip(d), d.red]).toEqual([[220, 300], true]);
 });
 
+it('numbers: at a planeswalker a quarter of the way from the attacker, on a pile further along', () => {
+  const part = (s: Stroke, m: StageModel) => { const [a] = laneArrows(plan(m, [s]), lay({ m1: [80, 200], bw: [0, 20], b1: [0, 20] })); return Math.round(((a.ny - a.y) / (tip(a)[1] - a.y)) * 100) / 100; };
+  expect(part(hit('m1', 'bw', 3, true, true), model([[1, [['m1']]]], ['bw']))).toBeCloseTo(0.25, 1);
+  expect(part(hit('m1', 'b1', 3), model([[1, [['m1', ['b1']]]]]))).toBeCloseTo(0.56, 1);
+});
+
 it('the shared one: from where the total stood, its sum in that place, all over the cards', () => {
   const names = ['m1', 'm2', 'm3', 'm4'], m = model([[1, names.map((x): Fight => [x])]]);
   const [a] = laneArrows(plan(m, names.map((x) => hit(x, 1, 2))), lay(Object.fromEntries(names.map((x, i) => [x, [i * 60, 200 + i]]))));
