@@ -26,7 +26,7 @@ for (const file of process.argv.slice(2)) {
     first.arrows.forEach((a, i) => {
       const of = (x) => x.arrows?.find((q) => q.i === a.i), go = run.rows.find((x) => of(x)?.head > 0), done = run.rows.find((x) => of(x)?.head >= 0.999);
       const starts = go ? go.ms - back(of(go).head) * 200 - z : null, lands = done ? done.ms - z : null; land.push(lands);
-      const at = (p) => first.cards.filter((c) => inside(p, c.at) && c.o > 0.05).sort((x, y) => y.at[0] - x.at[0]), pull = (p, k) => [p[0] + Math.cos(a.a) * k, p[1] + Math.sin(a.a) * k];
+      const at = (p) => first.cards.filter((c) => inside(p, c.at) && c.o > 0.05).sort((x, y) => Math.abs(x.at[0] + x.at[2] / 2 - p[0]) - Math.abs(y.at[0] + y.at[2] / 2 - p[0])), pull = (p, k) => [p[0] + Math.cos(a.a) * k, p[1] + Math.sin(a.a) * k];
       const src = a.z === 'middle' ? null : at(pull(a.from, -1.5))[0], to = a.z === 'over' ? at(pull(a.tip, 1))[0] : null;
       const stand = run.rows.findLast((x) => x.open !== false && x.layers?.over > 0.99) ?? run.rows.at(-1), num = stand.numbers?.find((q) => { const c = [q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2], dx = c[0] - a.from[0], dy = c[1] - a.from[1], along = dx * Math.cos(a.a) + dy * Math.sin(a.a), off = Math.abs(-dx * Math.sin(a.a) + dy * Math.cos(a.a)); return off < 2 && along > -16 && along < a.L + 2; });
       say.push({ a, to, lands, src });
@@ -52,7 +52,7 @@ for (const file of process.argv.slice(2)) {
     }
     for (const s of say.filter((q) => !q.to)) { const d = first.doors?.map((q) => [q, Math.abs(q.at[0] + q.at[2] / 2 - s.a.tip[0])]).sort((p, q) => p[1] - q[1])[0]; if (!story) console.log(`Tip of ${s.src?.who ?? 'the shared arrow'}: ${JSON.stringify(s.a.tip)}, from ${JSON.stringify(s.a.from)}, shaft on "${s.a.z}"; ${s.a.tip[1] < s.a.from[1] ? `nearest name ${d?.[0].t}, its foot at ${d && (d[0].at[1] + d[0].at[3]).toFixed(1)}, ${d && d[1].toFixed(1)} to the side; the lane's top line at ${first.top?.[1]}` : `the gold line at ${(first.lane && first.lane[1] + first.lane[3])}`}`); }
     // The leave.
-    const lay = (k) => { const l = rows.filter((x) => x.ms >= run.rows[0].ms && x.ms - z > Math.max(...land) - 1), x = l.find((q) => q.layers?.[k] !== null && q.layers?.[k] < 0.999), g = l.find((q) => q.layers?.[k] !== null && q.layers?.[k] <= 0.001 || !(q.arrows?.length)); return x ? [x.ms - (1 - x.layers[k]) * (two && b < runs.length - 1 ? 150 : 200) - z, g ? g.ms - z : null] : null; };
+    const lay = (k) => { const l = rows.filter((x) => x.ms >= run.rows[0].ms && x.ms - z > Math.max(...land) - 1), x = l.find((q) => q.layers?.[k] !== null && q.layers?.[k] < 0.999), g = l.find((q) => q.layers?.[k] !== null && q.layers?.[k] <= 0.001 || !(q.arrows?.length) || (runs[b + 1] && q.ms >= runs[b + 1].rows[0].ms)); return x ? [x.ms - (1 - x.layers[k]) * (two && b < runs.length - 1 ? 150 : 200) - z, g ? g.ms - z : null] : null; };
     const L = lay('over'); console.log(`Last landing ${r(Math.max(...land))}. The arrows begin to fade at ${r(L?.[0])}, gone at ${r(L?.[1])}.`);
     if (!story) { const wantF = two && b < runs.length - 1 ? 1400 : two ? 3395 : 2195; console.log(`  by the contract: fade ${wantF} ${ok(L?.[0], wantF)}; ${two && b < runs.length - 1 ? `last landing by 1150 ${Math.max(...land) <= 1150 + F ? 'yes' : 'NO'}, gone by 1550 ${ok(L?.[1], 1550)}` : `the last stands ${r(L?.[0] - Math.max(...land))}`}`); }
   });
