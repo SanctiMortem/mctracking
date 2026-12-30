@@ -1,4 +1,12 @@
-/** Your hand is shown by mana value (Gabo, 2026-12-26): lands first, then lowest first, ties by name. Only how it is drawn. */
+/**
+ * Your hand is shown by mana value (Gabo, 2026-12-26): lands first, then lowest first, ties by name; or, when the player
+ * says so (2026-12-29), as the cards came in, the newest on the right. Only how it is drawn.
+ */
+const mockKept = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItem: (k: string) => mockKept.get(k) ?? null, getItemAsync: async (k: string) => mockKept.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => { mockKept.set(k, v); }, deleteItemAsync: async (k: string) => { mockKept.delete(k); },
+}));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
@@ -20,12 +28,14 @@ jest.mock('@/components/table/TableCamera', () => ({
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DraggedCard } from '@/components/table/dragged';
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { HandFan } from '@/components/table/HandFan';
 import { likeHand, nextShown, orderHand } from '@/components/table/handOrder';
+import { handOrderNow, setHandOrder } from '@/components/table/handOrderChoice';
+import { FocusPanel } from '@/components/table/FocusPanel';
 import { QuestionBody } from '@/components/table/RulesPanel';
 import { apply, createTable, type CardDef, type CardFace, type TableState } from '@/game';
 import { viewFor } from '@/game/view';
@@ -76,9 +86,9 @@ describe('the order', () => {
   it('a question about the hand follows it; one with cards from elsewhere keeps its own order', () => {
     const t = table([FIVE, ONE, FOREST]);
     const [five, one, forest] = t.players[0].zones.hand;
-    expect(likeHand(t, 0, [five, one])).toEqual([one, five]);
+    expect(likeHand(t, 0, [five, one], 'cost')).toEqual([one, five]);
     const theirs = t.players[1].zones.hand[0];
-    expect(likeHand(t, 0, [five, theirs, forest])).toEqual([five, theirs, forest]);
+    expect(likeHand(t, 0, [five, theirs, forest], 'cost')).toEqual([five, theirs, forest]);
   });
 });
 
@@ -151,5 +161,75 @@ describe('on the phone', () => {
     const confirm = screen.getAllByRole('button').at(-1)!;
     fireEvent.press(confirm);
     expect(answer).toHaveBeenCalledWith([one]);
+  });
+});
+
+describe('as drawn', () => {
+  const shown = () => screen.getAllByTestId(/^card-c/).map((n) => n.props.testID.slice(5));
+  const nop = () => {};
+  const fan = (s: TableState, selected: string | null = null) => <HandFan state={s} seat={0} selected={selected} picks={null} locked={false} onSelect={nop} onPick={nop} onMore={nop} />;
+  afterEach(() => act(() => setHandOrder('cost')));
+
+  it('drawn, returned and drawn again: always on the right; one gone from the middle moves nobody', () => {
+    act(() => setHandOrder('drawn'));
+    let t = table([FIVE, FOREST, TWO, ONE, CAVE]);
+    const [five, forest, two, one, cave] = t.players[0].zones.hand;
+    const step = (e: object) => { t = apply(t, e as never); };
+    step({ type: 'move', seat: 0, iids: [one, cave], to: 'library', where: 'top' });
+    const { rerender } = render(fan(t));
+    expect(shown()).toEqual([five, forest, two]);
+    step({ type: 'draw', seat: 0, count: 1 });
+    rerender(fan(t));
+    expect(shown()).toEqual([five, forest, two, one]);
+    step({ type: 'move', seat: 0, iids: [forest], to: 'graveyard' });
+    rerender(fan(t));
+    expect(shown()).toEqual([five, two, one]);
+    step({ type: 'draw', seat: 0, count: 1 });
+    step({ type: 'move', seat: 0, iids: [forest], to: 'hand' });
+    // (With a card lifted too: the new ones still come in at the right.)
+    rerender(fan(t, two));
+    expect(names(t, shown())).toEqual(['Five', 'Two', 'One', 'Cave', 'Forest']);
+    // The very list of the game: nothing worked out, nothing new for the cards to compare.
+    expect(likeHand(t, 0, [one, five], 'drawn')).toEqual([five, one]);
+  });
+
+  it('the row in the table\'s menu changes it for the closed hand at once, says which it is, and is remembered; nothing is sent', async () => {
+    const t = { ...table([FIVE, FOREST, ONE]), phase: 'playing' as const };
+    const [five, forest, one] = t.players[0].zones.hand;
+    const game = { state: t, dispatch: jest.fn(() => true), undo: nop, canUndo: false, log: [], reset: nop } as never;
+    render(<TableBoard game={game} deck={{ name: 'd', commanders: [] }} onExit={nop} searchTokens={async () => []} />);
+    expect(shown()).toEqual([forest, one, five]);
+    fireEvent.press(screen.getByLabelText(/^More: |^More$|^Game menu/));
+    fireEvent.press(screen.getByText('Hand order: by mana cost'));
+    expect(shown()).toEqual([five, forest, one]);
+    await act(async () => {});
+    expect(mockKept.get('table_hand_order')).toBe('drawn');
+    fireEvent.press(screen.getByText('Hand order: as drawn'));
+    expect(shown()).toEqual([forest, one, five]);
+    await act(async () => {});
+    expect(mockKept.has('table_hand_order')).toBe(false);
+    expect((game as { dispatch: jest.Mock }).dispatch).not.toHaveBeenCalled();
+  });
+
+  it('a question about the hand and the big card follow it too', () => {
+    act(() => setHandOrder('drawn'));
+    const t = table([FIVE, FOREST, ONE]);
+    const [five, forest, one] = t.players[0].zones.hand;
+    const q = render(<QuestionBody q={{ kind: 'choose_objects', seat: 0, text: 'Discard a card', among: [one, forest, five], min: 1, max: 1 } as never} state={t} answer={nop} />);
+    const labels = screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel ?? '')).filter((l) => /Forest|One|Five/.test(l));
+    expect(labels.map((l) => /Forest|One|Five/.exec(l)![0])).toEqual(['Five', 'Forest', 'One']);
+    q.unmount();
+    const card = () => <FocusPanel state={t} iid={one} mySeat={0} locked={false} maxHeight={400} dispatch={() => true} onFocus={nop} onMore={nop} onCounters={nop} />;
+    render(card());
+    expect(screen.getByText(/3 of 3/)).toBeTruthy();
+    act(() => setHandOrder('cost'));
+    expect(screen.getByText(/2 of 3/)).toBeTruthy();
+  });
+
+  it('kept for the next time the app opens, read before the first hand is drawn', () => {
+    mockKept.set('table_hand_order', 'drawn');
+    jest.isolateModules(() => { expect((require('@/components/table/handOrderChoice') as { handOrderNow: typeof handOrderNow }).handOrderNow()).toBe('drawn'); });
+    mockKept.clear();
+    jest.isolateModules(() => { expect((require('@/components/table/handOrderChoice') as { handOrderNow: typeof handOrderNow }).handOrderNow()).toBe('cost'); });
   });
 });

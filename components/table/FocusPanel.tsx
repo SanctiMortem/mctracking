@@ -19,7 +19,8 @@ import { tw } from './words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { castFromHand } from './castFromHand';
-import { orderHand } from './handOrder';
+import { handIn } from './handOrder';
+import { type HandOrder, useHandOrderChoice } from './handOrderChoice';
 import { BoardCard, CARD_RATIO, faceOf, otherSide } from './BoardCard';
 import { ManaText } from './ManaText';
 import { MANA_FONT, splitGlyph } from './cardIcons';
@@ -91,10 +92,10 @@ const LONG_LABEL = 34;
 const SHORT_LABEL = 12;
 
 /** The cards you step through from this one, in the order you see them. */
-function siblings(state: TableState, seat: number, zone: ZoneId, mySeat: number): string[] {
+function siblings(state: TableState, seat: number, zone: ZoneId, mySeat: number, order: HandOrder): string[] {
   const ids = state.players[seat]?.zones[zone] ?? [];
   if (zone === 'graveyard' || zone === 'exile') return [...ids].reverse();
-  if (zone === 'hand' && seat === mySeat) return orderHand(state, ids);
+  if (zone === 'hand' && seat === mySeat) return handIn(order, state, ids);
   return ids;
 }
 
@@ -125,7 +126,8 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
 
   const card = state.cards[iid];
   const loc = locate(state, iid);
-  const list = useMemo(() => (loc ? siblings(state, loc.seat, loc.zone, mySeat) : []), [state, loc?.seat, loc?.zone, mySeat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const order = useHandOrderChoice();
+  const list = useMemo(() => (loc ? siblings(state, loc.seat, loc.zone, mySeat, order) : []), [state, loc?.seat, loc?.zone, mySeat, order]); // eslint-disable-line react-hooks/exhaustive-deps
   const index = list.indexOf(iid);
 
   const stepRef = useRef((_d: number) => {});
