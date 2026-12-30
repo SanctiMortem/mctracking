@@ -7,7 +7,7 @@ const inside = (p, b) => p[0] >= b[0] - 1 && p[0] <= b[0] + b[2] + 1 && p[1] >= 
 const colour = (c) => { const [R, G, B] = (c?.match(/\d+/g) ?? []).map(Number); return R > 200 && G > 150 ? 'gold' : R > 180 && G < 140 ? 'red' : c; };
 for (const file of process.argv.slice(2)) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8')), story = Array.isArray(data), name = path.basename(file).replace(/-rows\.json$/, '');
-  let rows = story ? data.map((x) => ({ ...x.arr, ms: x.ms, story: x })) : data.rows;
+  const every = story ? data.map((x) => ({ ...x.arr, ms: x.ms, story: x })) : data.rows, stopped = story && data.some((x) => x.phase === 'enter'); let rows = stopped ? every.filter((x) => x.story.phase === 'result') : every;
   // A run of arrows: the same ones until they are others or start again.
   const runs = []; let cur = null;
   for (const x of rows) {
@@ -69,8 +69,16 @@ for (const file of process.argv.slice(2)) {
   } else {
     // The card on the table itself, under the lit one: every change of its numbers, and how much of the lit one stands over it.
     for (const c of rows.flatMap((x) => x.cards ?? []).filter((c, i, a) => c.lit && a.findIndex((q) => q.lit && q.i === c.i) === i)) { let prev; const says = []; for (const x of rows) { const s = (x.small ?? []).filter((q) => over(q.at, c.at).every((v) => v > 1)).map((q) => q.t.split(' ')[0] + ' ' + colour(q.t.slice(q.t.indexOf('rgb'))).replace(/^rgb.*/, 'plain') + (q.o < 0.5 ? ' hidden' : '')).join(' + ') || 'none', l = x.cards?.find((q) => q.lit && q.i === c.i), k = s + ' / ' + (l ? (l.pt.split(' ').slice(1).join(' ').replace(/rgb.*/, (v) => colour(v).replace(/^rgb.*/, 'plain')) || 'no number') : 'no lit card'); if (k !== prev) says.push(`${r(x.ms - z)}: ${k}${l ? ' at ' + l.o : ''}`); prev = k; } console.log(`On the table / lit, ${c.who}: ${says.join(' | ')}`); }
-    const S = data, act = S.find((x) => x.line || x.live)?.ms, live = S.filter((x) => x.spell || x.cards?.length), fullEnd = (() => { const full = S.findLastIndex((x) => x.spell?.o > 0.98), k = JSON.stringify(S[full]?.spell?.at); return S.find((x, i) => i > full - 1 && JSON.stringify(x.spell?.at) !== k)?.ms; })();
+    // What a person reads on each survivor: the lit card's number once it is more there than not, else the table's own.
+    console.log('| survivor | the number read, from when, for how long (ms after the cast) | its arrow lands | goes back? |\n|---|---|---|---|');
+    const lit = every.flatMap((x) => x.cards ?? []).filter((c, i, a) => c.lit && a.findIndex((q) => q.lit && q.i === c.i) === i), hits = new Map(); runs.at(-1)?.rows[0].arrows.forEach((a) => { const p = [a.tip[0] + Math.cos(a.a), a.tip[1] + Math.sin(a.a)], c = lit.filter((q) => inside(p, q.at)).sort((x, y) => Math.abs(x.at[0] + x.at[2] / 2 - p[0]) - Math.abs(y.at[0] + y.at[2] / 2 - p[0]))[0], x = runs.at(-1).rows.find((q) => q.arrows.find((b) => b.i === a.i)?.head >= 0.999); if (c && x) hits.set(c.i, x.ms); });
+    for (const c of lit) {
+      const seq = []; for (const x of every) { const l = x.cards?.find((q) => q.lit && q.i === c.i), under = (x.small ?? []).filter((q) => q.o > 0.3 && over(q.at, c.at).every((v) => v > 1)).at(-1)?.t, t = l && l.o >= 0.5 ? l.pt.split(' ').slice(1).join(' ') : under, says = t && t.includes('/') ? t.split(' ')[0] + ' ' + colour(t.slice(t.indexOf('rgb'))).replace(/^rgb.*/, 'dark') : 'none'; if (seq.at(-1)?.says !== says) seq.push({ says, at: x.ms }); }
+      const told = seq.filter((q) => q.says !== 'none').map((q) => q.says).filter((q, i, a) => q !== a[i - 1]), back = told.some((q, i) => told.indexOf(q) !== i);
+      console.log(`| ${c.who} | ${seq.map((q, i) => `${q.says} from ${r(q.at)}${seq[i + 1] ? `, ${r(seq[i + 1].at - q.at)} long` : ' to the end'}`).join('; ')} | ${r(hits.get(c.i))} | ${back ? 'YES' : 'no'} |`);
+    }
+    const S = stopped ? data.filter((x) => x.phase === 'result') : data, act = S.find((x) => x.line || x.live)?.ms, live = S.filter((x) => x.spell || x.cards?.length), fullEnd = (() => { const full = S.findLastIndex((x) => x.spell?.o > 0.98), k = JSON.stringify(S[full]?.spell?.at); return S.find((x, i) => i > full - 1 && JSON.stringify(x.spell?.at) !== k)?.ms; })();
     const strip = S.findLast((x) => x.line)?.ms, firstLine = S.find((x) => x.line)?.ms, calm = (() => { let i = S.length - 1; const k = (x) => JSON.stringify([x.rows, x.line?.at, x.hand?.at, x.live]); while (i > 0 && k(S[i - 1]) === k(S.at(-1))) i--; return S[i].ms; })();
-    console.log(`Whole: first change ${r(firstLine ?? act)}; the show first drawn ${r(live[0]?.ms)}; the spell first moves away ${r(fullEnd)}; show's last drawing ${r(live.at(-1)?.ms)}; strip last seen ${r(strip)}; table at rest ${r(calm)}. FIRST CHANGE TO REST ${r(calm - (firstLine ?? act))} (2,700 on develop).`);
+    if (stopped) console.log(`(You passed at ${r(S[0]?.ms)}; from there to rest ${r(calm - S[0].ms)}.)`); console.log(`Whole: first change ${r(firstLine ?? act)}; the show first drawn ${r(live[0]?.ms)}; the spell first moves away ${r(fullEnd)}; show's last drawing ${r(live.at(-1)?.ms)}; strip last seen ${r(strip)}; table at rest ${r(calm)}. FIRST CHANGE TO REST ${r(calm - (firstLine ?? act))} (2,700 on develop).`);
   }
 }

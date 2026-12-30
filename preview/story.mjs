@@ -13,7 +13,7 @@ const CASES = {
   'late': ['sr2', 2, 'Murder', S3, ME, { late: 3500 }], 'ability': ['sr', 1, 'Prodigal Pyromancer', [], ME, { ability: true }], 'sweep': ['sr', 1, 'Wrath of God', ['Plains', 'Plains', 'Plains', 'Plains'], [], { hold: true }],
   'a1': ['sra', 1, 'Murder', S3, ME], 'm3': ['srm', 1, 'Last Gasp', ['Swamp', 'Swamp'], ME], 'm1': ['srm', 1, 'Fleeting Distraction', ['Island'], ME], 'next': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { hold: 'next' }],
   'touch': ['sr', 1, 'Murder', S3, ME, { touch: true }],
-  's5': ['as5', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true, mode: 'all' }], 's6': ['as6', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true, mode: 'all' }],
+  's5': ['as5', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true, mode: 'all' }], 's7': ['as6', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { hold: true }], 's6': ['as6', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true, mode: 'all' }],
   'u1': ['sr0', 0, 'Shock', ['Mountain'], [[1, 'Grizzly Bears']], { own: true }], 'u2': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { own: true, mode: 'all' }],
 };
 const PAGE = `(()=>{const n=(x)=>Math.round(x*10)/10,R=(e)=>{const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.width),n(r.height)]},O=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},id=(s,r=document)=>r.querySelector('[data-testid="'+s+'"]'),T=(e)=>(e?.innerText??'').replace(/\\s+/g,' ').trim();
@@ -75,15 +75,15 @@ export async function story(k) {
     await start(m); await ev(PAGE); if (process.env.STORY_ARROWS) await ev(ARROWS); await ev('window.__stackOnly=true'); await sleep(700); if (o.calm) say('  reduce motion in the page:', await ev(`matchMedia('(prefers-reduced-motion: reduce)').matches`));
     await setMode(o.mode ?? 'stops'); if (o.hold) say('  hold everything:', (await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'${o.hold === 'next' ? 'next' : 'all'}'})`)) ?? 'yes'); await sleep(600);
     say('  boxes of 1, 2, 3 (middle):', J(await ev('__boxes()')), '| pictures watched', await ev('__base()'), '|', await ev('__tp.where()')); save(id, '0-before', await grab());
-    await ev('__clock.stop()'); clock = t0 = await ev('__clock.now()');
+    await ev('__clock.stop()'); clock = t0 = await ev('__clock.now()'); if (process.env.STORY_ARROWS) rows.push({ ...(await ev('__story()')), arr: await ev('__arrows()'), ms: 0, phase: 'before' });
     /** On from here, a measure and a frame each 50 ms; `phase` names the grid. Stops when `end(row, ms)` says so. */
     const film = async (phase, end, { most = 8000, marks = [] } = {}) => {
       const from = clock, frames = []; let zero = null, prev = ''; const todo = [...marks];
       while (clock - from < most) {
         clock = await ev(`__clock.to(${clock}+${STEP},__others)`); const x = await ev('__story()'); if (process.env.STORY_ARROWS) x.arr = await ev('__arrows()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
         const drawn = !!(x.spell || x.cards?.length); if (zero === null && drawn) { zero = clock; if (phase === 'enter' || o.own) { say('   moved before it was drawn:', JSON.stringify(x.rows)); await ev('__base()'); } say(`   ${phase}: first drawn at ${x.ms} ms (${Math.round(clock - from)} after this began)`); }
-        if (process.env.STORY_ARROWS && Math.round(clock - from) % 50 < Math.min(STEP, 16)) fs.writeFileSync(path.join(out, `${name(id, 'f-' + String(Math.round((clock - from) / 50) * 50).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
-        if (process.env.STORY_FILM && clock - from < 3200) fs.writeFileSync(path.join(out, `${name(id, 'g-' + String(Math.round(clock - from)).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
+        if (process.env.STORY_ARROWS && x.ms % 50 < Math.min(STEP, 16)) fs.writeFileSync(path.join(out, `${name(id, 'f-' + String(Math.round(x.ms / 50) * 50).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
+        if (process.env.STORY_FILM && clock - from < (o.own ? 3200 : 4000)) fs.writeFileSync(path.join(out, `${name(id, 'g-' + String(x.ms).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
         const s = short(x); if (s !== prev) console.log(`      ${String(x.ms).padStart(5)}${zero === null ? '' : ' +' + Math.round(clock - zero)}: ${s}`); prev = s;
         if (Math.round(clock - from) % 50 < STEP && (drawn || (zero !== null && frames.length < 90))) { const d = await grab(); frames.push([`${Math.round(clock - (zero ?? from))}`, d]); while (todo.length && clock - zero >= todo[0] - 5) save(id, `${phase}-${String(todo.shift()).padStart(4, '0')}`, d); }
         if (end(x, clock - (zero ?? Infinity), clock - from)) break;
