@@ -196,6 +196,12 @@ export const RevealEntry = memo(function RevealEntry({ reveal, onOpen, onDismiss
 /** Where a shown card went, in words; nothing for one that is where it was, or whose heading says it already. */
 const toWords = (c: Shown, how: ShownHow) => (!c.to || (how === 'exiled' && c.to === 'exile') || (how === 'milled' && c.to === 'graveyard') ? '' : tw(`reveal.to.${c.to}`));
 
+/** The heading of one player's cards, or of one place's, in anything that divides cards so ("Ana's battlefield · 3"). */
+export function GroupTitle({ title, n }: { title: string; n: number }) {
+  const styles = useThemedStyles(createStyles);
+  return <Text style={styles.groupTitle} accessibilityRole="header">{`${title} · ${n}`}</Text>;
+}
+
 /** One shown card: its picture, name and where it went. */
 function ShownCard({ c, how, on, onPress }: { c: Shown; how: ShownHow; on: boolean; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
@@ -222,7 +228,7 @@ export function ShownInQuestion({ reveal, not, width }: { reveal: Reveal; not: S
         const cards = g.cards.filter((c) => !not.has(c.iid)), picked = cards.find((c) => c.iid === pick);
         return cards.length ? (
           <View key={`${g.seat}${g.how}`} testID={`question-shown-${g.how}-${g.seat}`}>
-            <Text style={styles.groupTitle} accessibilityRole="header">{`${groupWords(g.how, g.seat, g.who)} · ${cards.length}`}</Text>
+            <GroupTitle title={groupWords(g.how, g.seat, g.who)} n={cards.length} />
             {picked ? (
               <View style={styles.big}>
                 <BoardCard def={picked.def} card={picked.card} width={width} large />
@@ -252,7 +258,7 @@ export function RevealSheet({ reveal, visible, onClose, onDismiss }: { reveal: R
         const picked = g.cards.find((c) => c.iid === pick);
         return (
           <View key={`${g.seat}${g.how}`} style={styles.group} testID={`reveal-group-${g.how}-${g.seat}`}>
-            {reveal.groups.length > 1 ? <Text style={styles.groupTitle} accessibilityRole="header">{`${groupWords(g.how, g.seat, g.who)} · ${g.cards.length}`}</Text> : null}
+            {reveal.groups.length > 1 ? <GroupTitle title={groupWords(g.how, g.seat, g.who)} n={g.cards.length} /> : null}
             {picked ? (
               <View style={styles.big}>
                 <BoardCard def={picked.def} card={picked.card} width={220} large />
