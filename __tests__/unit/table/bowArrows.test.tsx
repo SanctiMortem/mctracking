@@ -15,7 +15,8 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 import { BowArrows, OnLanding, useBowClock } from '@/components/table/bowArrows';
-import { arrowOf, type Bow, bowOf, startOf } from '@/components/table/bowPaths';
+import { arrowOf, type Bow, bowOf, placeNumbers, startOf } from '@/components/table/bowPaths';
+import { wordsBox } from '@/components/table/BoardShow';
 
 const TABLE = { x: 0, y: 0, width: 390, height: 600 };
 const card = (cx: number, cy: number, width = 40, height = 56) => ({ x: cx - width / 2, y: cy - height / 2, width, height });
@@ -45,6 +46,17 @@ describe('where it lies', () => {
     expect(w.to).toEqual({ x: 200, y: -8 });
     expect(Math.abs(far(w))).toBeGreaterThan(13);
   });
+  it.each([[60, 1024], [78, 1024], [92, 1024]])('cards %i wide on a tablet: it goes round them, and so does the answer, not on top of it', (w, W) => {
+    const T = { x: 0, y: 0, width: W, height: 1000 }, k = 1.4, one = card(500, 850, w * 1.2, w * k * 1.2), two = card(500, 120, w * 1.2, w * k * 1.2), way = [card(500, 340, w, w * k), card(500, 560, w, w * k)];
+    const clear = (b: Bow) => Array.from({ length: 23 }, (_, i) => on(b, (i + 1) / 24)).every((p) => way.every((c) => p.x < c.x - 1.9 || p.x > c.x + c.width + 1.9 || p.y < c.y - 1.9 || p.y > c.y + c.height + 1.9));
+    const there = bowOf(one, two, way, T), back = bowOf(two, one, way, T, true);
+    expect([clear(there), clear(back)]).toEqual([true, true]);
+    expect(Math.abs(far(there) - far(back))).toBeGreaterThan(7);
+  });
+  it('small cards in its way, large ones elsewhere: no wider for those', () => {
+    const c = card(200, 300);
+    expect(bowOf(a, b, [c, card(60, 560, 92, 128)], TABLE)).toEqual(bowOf(a, b, [c], TABLE));
+  });
   it('six start closer', () => { expect([startOf(2, 5), startOf(5, 6)]).toEqual([380, 590]); });
 });
 
@@ -60,6 +72,36 @@ it('less motion on the phone: the clock still runs, so each arrow comes at its o
   const r = render(<BowArrows arrows={two} t={mockClock as never} calm />), seen = (r.toJSON() as { props: { style: object } }[]).map((n) => (StyleSheet.flatten(n.props.style) as { opacity: number }).opacity);
   expect([seen[0], seen[1], seen[2], seen[3]]).toEqual([1, 0, 1, 0]);
   mockClock.value = 0;
+});
+
+describe('where its number stands', () => {
+  const up = (x: number, n = 3) => arrowOf(`${x}`, bowOf(card(x, 500), card(x, 100), [], TABLE), { red: true, n, at: 0 });
+  const box = (a: { says: { x: number; y: number }; n: number }) => { const w = Math.max(16, String(a.n).length * 6 + 8); return { x: a.says.x - w / 2, y: a.says.y - 8, width: w, height: 16 }; };
+  const apart = (p: ReturnType<typeof box>, q: ReturnType<typeof box>) => p.x >= q.x + q.width + 2 || q.x >= p.x + p.width + 2 || p.y >= q.y + q.height + 2 || q.y >= p.y + p.height + 2;
+  it('nothing in its way: a little past the middle, as ever', () => { const a = up(200); expect(placeNumbers([a], null)[0].says).toEqual(on(a.bow, 0.56)); });
+  it('never under the words: the next place on its own curve that is clear', () => {
+    const a = up(200), says = { x: 50, y: on(a.bow, 0.56).y - 12, width: 300, height: 32 }, [p] = placeNumbers([a], says);
+    expect(p.says).toEqual(on(a.bow, 0.44));
+    expect(apart(box(p), says)).toBe(true);
+  });
+  it('three close together: none touches another, the first keeps its place', () => {
+    const all = placeNumbers([up(190, 6), up(200, 3), up(210, 12)], null);
+    expect(all[0].says).toEqual(on(all[0].bow, 0.56));
+    for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) expect(apart(box(all[i]), box(all[k]))).toBe(true);
+  });
+  it('no place is clear: the one least covered', () => {
+    const a = up(200), low = on(a.bow, 0.2).y, [p] = placeNumbers([a], { x: 0, y: 0, width: 390, height: low });
+    expect(p.says).toEqual(on(a.bow, 0.2));
+  });
+  it('the room of the words, with their shade: a line, several, and the phone\'s larger letters', () => {
+    const strip = { y: 300, left: 8, width: 304 };
+    expect(wordsBox(strip, { text: '', scale: 1 })).toBeNull();
+    const one = wordsBox(strip, { text: 'Combate mueren 2 criaturas', scale: 1 })!, two = wordsBox(strip, { text: 'Prodigal Pyromancer (Ana) muere Savannah Lions', scale: 1 })!;
+    expect([one.y, one.height, two.height, two.width]).toEqual([276, 32, 50, 300]);
+    expect(one.width).toBeLessThan(260);
+    expect(one.x + one.width / 2).toBeCloseTo(160);
+    expect(wordsBox(strip, { text: 'Combate', scale: 2 })!.height).toBeCloseTo(18 * 1.3 + 14);
+  });
 });
 
 describe('how it is drawn', () => {

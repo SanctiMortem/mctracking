@@ -16,7 +16,7 @@
  * pool, with a small mark.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, PixelRatio, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop as GradientStop } from 'react-native-svg';
 
 import type { TableState } from '@/game';
@@ -26,8 +26,9 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { BowArrows, OnLanding, useBowClock } from './bowArrows';
-import { type BowArrow, arrowOf, bowOf, BOWS, startOf } from './bowPaths';
+import { type BowArrow, arrowOf, bowOf, BOWS, placeNumbers, startOf } from './bowPaths';
 import { freeLine, setTelling, strike } from './laneHold';
+import { words } from './laneNames';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import type { PtView } from './pt';
@@ -356,8 +357,21 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
   return { ox, oy, out, inside, landing, stands, stood };
 }
 
+/** The words' letters, a line of them, and how wide it may get (styles.say); the pool of shade they stand on looks out this far over and under them. */
+const SAY = { font: 13.5, line: 18, most: 300, rows: 3, shade: 7, scale: 1.3 };
+/** The room the words take, their shade included: worked out, never less than they are drawn (no view is measured for it). */
+export function wordsBox(strip: Scene['strip'], says?: { text: string; scale: number }): Box | null {
+  if (!says?.text) return null;
+  const k = Math.min(SAY.scale, says.scale), most = Math.min(SAY.most, strip.width);
+  let rows = 1, x = 0;
+  for (const w of says.text.split(' ')) { const n = words(w) * SAY.font * k, gap = x ? words(' ') * SAY.font * k : 0; if (x && x + gap + n > most) { rows++; x = n; } else x += gap + n; }
+  // (Of several lines the longest may end a word later than worked out here: as wide as it may be.)
+  const width = rows > 1 ? most : Math.min(most, x), height = Math.min(SAY.rows, rows) * SAY.line * k;
+  return { x: strip.left + (strip.width - width) / 2, y: strip.y - 17 - SAY.shade, width, height: height + 2 * SAY.shade };
+}
+
 /** Everything the moment draws, in points of `root`. */
-export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number }): Scene {
+export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number; /** The words, and how much larger than usual the phone draws them. */ says?: { text: string; scale: number } }): Scene {
   const { moment: m } = s;
   const { ox, oy, out, inside, landing, stands, stood: goneAt } = placer(s, places, stood, at), gone = { get: goneAt };
   /** A card that isn't on the board (a spell, one long gone): shown large by its player's board. */
@@ -444,8 +458,8 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   const cards = drawn.length ? [...new Map((places.all?.() ?? []).map((b) => { const o = out(b)!; return [`${Math.round(o.x)} ${Math.round(o.y)}`, o]; })).values()] : [];
   const arrows = drawn.map((h, i) => {
     const own = [...h.by, ...(h.iid ? [h.iid] : [])], stand = own.flatMap((x) => [out(places.card(x)), out(gone.get(x))]);
-    const way = [...cards.filter((c) => !stand.some((b) => close(c, b))), ...looks.filter((k) => !own.includes(k.iid)).map((k) => k.box)];
-    return arrowOf(h.key, bowOf(h.a, h.to, way, table, !!h.iid && drawn.slice(0, i).some((x) => x.key === `k${h.iid}>${h.by[0]}`)), { red: h.red, n: h.n, at: startOf(i, drawn.length) });
+    const board = cards.filter((c) => !stand.some((b) => close(c, b))), way = [...board, ...looks.filter((k) => !own.includes(k.iid)).map((k) => k.box)];
+    return arrowOf(h.key, bowOf(h.a, h.to, way, table, !!h.iid && drawn.slice(0, i).some((x) => x.key === `k${h.iid}>${h.by[0]}`), board), { red: h.red, n: h.n, at: startOf(i, drawn.length) });
   });
   drawn.forEach((h, i) => { const k = h.iid && looks.find((x) => x.iid === h.iid && x.as === 'dead'); if (k) k.falls = arrows[i].at; });
   for (const g of gains.slice(0, BOWS.most - arrows.length)) strokes.push({ key: g.key, path: quill(g.a, g.tip), order: strokes.length });
@@ -463,7 +477,8 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   // (…and near that line: far from it they would lie among your own cards or in the hand.)
   const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
   const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
-  return { dim: table, looks, lines, arrows, strokes, nums, tallies, strip: { y, left: ox + 8, width: at.table.width - 16 } };
+  const strip = { y, left: ox + 8, width: at.table.width - 16 };
+  return { dim: table, looks, lines, arrows: placeNumbers(arrows, wordsBox(strip, at.says)), strokes, nums, tallies, strip };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -538,7 +553,7 @@ function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Pl
         if (!live) return;
         // (A table that is still being laid out can't be measured yet.)
         if (!r || !t) { doneRef.current(); return; }
-        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom: 0 });
+        const sc = sceneOf(show, placesRef.current, gone, { root: r, table: t, boxes: new Map(seats.map((s, i) => [s, boxes[i]])), bottom: 0, says: { text: [told.name, told.rest].filter(Boolean).join(' '), scale: PixelRatio.getFontScale() } });
         setScene(sc);
         strike([...m.dies, ...m.leaves]);
         // (A spark takes about half a second to fly; several leave one after another.)
