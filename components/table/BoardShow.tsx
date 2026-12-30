@@ -550,6 +550,7 @@ function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Pl
         wait(staysFor(m), () => {
           Animated.timing(enter, { toValue: 0, duration: 160, useNativeDriver: true }).start();
           Animated.timing(land, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+          clock.leave(160);
           wait(170, () => { draw.setValue(0); doneRef.current(); });
         });
       });
@@ -565,9 +566,12 @@ function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Pl
     <View ref={root} collapsable={false} style={styles.root} pointerEvents="none" testID="board-show">
       {scene ? (
         <>
-          {scene.looks.map((k) => { const g = glowOf(k), px = Math.max(10, k.box.width * 0.55), py = Math.max(8, k.box.height * 0.34); return (
-            <Animated.View key={`g${k.key}`} style={[styles.glow, { left: k.box.x - px, top: k.box.y - py, width: k.box.width + px * 2, height: k.box.height + py * 2, opacity: Animated.multiply(opacity, g.strength), transform: [{ scale: calm ? 1 : enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}><Glow color={g.color} /></Animated.View>
-          ); })}
+          {scene.looks.map((k) => {
+            const g = glowOf(k), px = Math.max(10, k.box.width * 0.55), py = Math.max(8, k.box.height * 0.34), place = { left: k.box.x - px, top: k.box.y - py, width: k.box.width + px * 2, height: k.box.height + py * 2 };
+            // (The red pool under one that dies of an arrow says it no sooner than its skull.)
+            if (k.falls !== undefined) return <OnLanding key={`g${k.key}`} t={clock.t} out={clock.out} at={k.falls} from={0} to={g.strength} calm={calm} place={[styles.glow, place]}><Glow color={g.color} /></OnLanding>;
+            return <Animated.View key={`g${k.key}`} style={[styles.glow, place, { opacity: Animated.multiply(opacity, g.strength), transform: [{ scale: grow }] }]}><Glow color={g.color} /></Animated.View>;
+          })}
           {scene.looks.map((k) => {
             const t = show[k.from], c = t.cards[k.iid];
             const gone = k.as === 'dead' || k.as === 'left';
@@ -577,13 +581,13 @@ function Act({ show, places, gone, tableRef, onDone }: { show: Shown; places: Pl
             const mark = marked ? <Mark kind={marked} size={k.box.width < 34 ? 11 : 15} color={marked === 'dies' ? T.danger : T.text} edge={T.bg} /> : null;
             return (
               <Animated.View key={k.key} testID={`show-${k.as}-${k.iid}`} style={[styles.card, { left: k.box.x, top: k.box.y, width: k.box.width, height: k.box.height, opacity, transform: [{ scale: rise }] }]}>
-                {k.falls !== undefined ? <OnLanding t={clock} at={k.falls} from={1} to={FADED} calm={calm}>{face}</OnLanding> : <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}>{face}</View>}
-                {k.falls !== undefined ? <OnLanding t={clock} at={k.falls} from={0} to={1} calm={calm} fill>{mark}</OnLanding> : mark}
+                {k.falls !== undefined ? <OnLanding t={clock.t} at={k.falls} from={1} to={FADED} calm={calm}>{face}</OnLanding> : <View style={gone ? styles.faded : k.as === 'ghost' ? styles.pale : undefined}>{face}</View>}
+                {k.falls !== undefined ? <OnLanding t={clock.t} at={k.falls} from={0} to={1} calm={calm} fill>{mark}</OnLanding> : mark}
                 {k.times ? <Text style={styles.times} maxFontSizeMultiplier={1.2}>{`×${k.times}`}</Text> : null}
               </Animated.View>
             );
           })}
-          {scene.arrows.length ? <Animated.View style={[styles.over, { opacity }]} pointerEvents="none" testID="show-arrows"><BowArrows arrows={scene.arrows} t={clock} calm={calm} /></Animated.View> : null}
+          {scene.arrows.length ? <Animated.View style={[styles.over, { opacity }]} pointerEvents="none" testID="show-arrows"><BowArrows arrows={scene.arrows} t={clock.t} calm={calm} /></Animated.View> : null}
           {scene.strokes.length ? (
             <Animated.View style={[styles.over, { opacity }]} pointerEvents="none">
             <Svg width="100%" height="100%" style={styles.over} pointerEvents="none" testID="show-strokes">

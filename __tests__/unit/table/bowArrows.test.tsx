@@ -81,6 +81,10 @@ describe('how it is drawn', () => {
     show(160, true);
     expect([style('bow-line').opacity, style('bow-head').opacity, moved('bow-line', 'translateX')]).toEqual([0.5, 0.5, expect.closeTo(0)]);
   });
+  it('the red pool comes with its landing and leaves with the show', () => {
+    const at = (ms: number, out: number) => { mockClock.value = ms; const r = render(<OnLanding t={mockClock as never} out={{ value: out } as never} at={100} from={0} to={0.28} calm={false}>{null}</OnLanding>), o = (StyleSheet.flatten((r.toJSON() as { props: { style: object } }).props.style) as { opacity: number }).opacity; r.unmount(); return o; };
+    expect([at(299, 1), at(500, 1), at(500, 0.5), at(500, 0)]).toEqual([0, expect.closeTo(0.28), expect.closeTo(0.14), 0]);
+  });
   it('what waits for a landing changes after it, not before', () => {
     for (const [ms, want] of [[299, 1], [400, 0.725], [500, 0.45]]) { mockClock.value = ms; const r = render(<OnLanding t={mockClock as never} at={100} from={1} to={0.45} calm={false}>{null}</OnLanding>); expect((StyleSheet.flatten((r.toJSON() as { props: { style: object } }).props.style) as { opacity: number }).opacity).toBeCloseTo(want); r.unmount(); }
   });

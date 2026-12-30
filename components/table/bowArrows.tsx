@@ -5,7 +5,7 @@
  * Seven views each. (jest.setup.js stands in for this file, bowArrows.test.tsx tests the real one.)
  */
 import { memo, type ReactNode, useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -17,15 +17,15 @@ import { drawn, HeadDrawing, Says } from './stageBlow';
 
 /** How long after an arrow began it has landed. */
 const lands = (calm: boolean) => (calm ? C.still : C.arrow);
-/** The moment's clock, in ms from its drawing, as long as its last arrow and what that did need. */
-export function useBowClock(arrows: readonly BowArrow[] | null): SharedValue<number> {
-  const t = useSharedValue(0);
+/** The moment's clock: `t`, in ms from its drawing, as long as its last arrow and what that did need. `leave`: the show goes, in `ms`; `out` is worn by what does not lie in a layer of the show that fades. */
+export function useBowClock(arrows: readonly BowArrow[] | null): { t: SharedValue<number>; out: SharedValue<number>; leave: (ms: number) => void } {
+  const t = useSharedValue(0), out = useSharedValue(1);
   useEffect(() => {
     if (!arrows?.length) return;
     const ms = Math.max(...arrows.map((a) => a.at)) + C.arrow + SHOW.words;
     t.value = withTiming(ms, { duration: ms, easing: Easing.linear });
   }, [arrows]); // eslint-disable-line react-hooks/exhaustive-deps
-  return t;
+  return { t, out, leave: (ms) => { out.value = withTiming(0, { duration: ms, easing: Easing.linear }); } };
 }
 
 export const BowArrows = memo(function BowArrows({ arrows, t, calm }: { arrows: readonly BowArrow[]; t: SharedValue<number>; calm: boolean }) {
@@ -79,8 +79,8 @@ function Head({ t, a, color, dark, calm }: Part) {
 }
 
 /** What a card looks like once the last arrow at it has landed (`at`: when that one began): `from` one opacity `to` another. */
-export function OnLanding({ t, at, from, to, calm, fill, children }: { t: SharedValue<number>; at: number; from: number; to: number; calm: boolean; /** As large as what it lies in. */ fill?: boolean; children: ReactNode }) {
+export function OnLanding({ t, out, at, from, to, calm, fill, place, children }: { t: SharedValue<number>; out?: SharedValue<number>; at: number; from: number; to: number; calm: boolean; /** As large as what it lies in. */ fill?: boolean; place?: StyleProp<ViewStyle>; children: ReactNode }) {
   const start = at + lands(calm), ms = calm ? C.still : SHOW.words;
-  const style = useAnimatedStyle(() => ({ opacity: from + (to - from) * Math.min(1, Math.max(0, (t.value - start) / ms)) }), [start, ms, from, to]);
-  return <Animated.View style={[fill && StyleSheet.absoluteFill, style]} pointerEvents="none">{children}</Animated.View>;
+  const style = useAnimatedStyle(() => ({ opacity: (from + (to - from) * Math.min(1, Math.max(0, (t.value - start) / ms))) * (out ? out.value : 1) }), [start, ms, from, to]);
+  return <Animated.View style={[fill && StyleSheet.absoluteFill, place, style]} pointerEvents="none">{children}</Animated.View>;
 }

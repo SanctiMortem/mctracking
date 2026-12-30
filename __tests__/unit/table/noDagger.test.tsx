@@ -29,7 +29,7 @@ it('a creature that dies of a hit: a skull on the card itself, once its arrow ha
   await act(async () => { jest.advanceTimersByTime(300); for (let i = 0; i < 6; i++) await Promise.resolve(); });
   // On the card alone (its dark edge, then itself): none at the arrow's tip (BOWED_ARROWS_CONTRACT.md, 2026-12-30).
   expect(screen.UNSAFE_getAllByType(Path as never).filter((n) => n.props.d === SKULL)).toHaveLength(2);
-  expect(screen.getAllByTestId('on-landing').map((n) => n.props.at)).toEqual([140, 140]);
+  expect(screen.getAllByTestId('on-landing').map((n) => n.props.at)).toEqual([140, 140, 140]); // (the red pool under it, its fade, its skull)
   expect(screen.getByTestId('show-mark-dies').props.accessibilityLabel).toBe('it dies');
   jest.useRealTimers();
 });
