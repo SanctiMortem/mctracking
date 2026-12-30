@@ -153,7 +153,7 @@ ever adds.
   One exception, allowed 2026-12-29: when a card left the table its board closes up only once the show has told it (`rowHold.ts`),
   so that player's board, and no other, is drawn once then. No card on it is. It used to be part of the drawing the news makes.
   Since 2026-12-30 the card that left is drawn where it lay until the show's own copy covers it (about 0.6 s): its views are kept,
-  not made, no other card is drawn, and letting go of it redraws that one place (`laneHold.ts` `usePictureGone`). No limit was
+  not made, and go when the show ends and the board closes up (28 for a creature, on a table of 519); no other card is drawn, and letting go of it redraws that one place (`laneHold.ts` `usePictureGone`). No limit was
   raised for it; `heldPicture.test.tsx` "BUDGET". Only for a result nobody was stopped for, and only the one told first.
 - **The show as a story** (`ShowStage.tsx`): one more full-table layer (the dim) while it is up, and at most four things moving,
   each by transform and opacity on the native driver: the spell, the lit cards (one clock), the words' plate, the lines (one
