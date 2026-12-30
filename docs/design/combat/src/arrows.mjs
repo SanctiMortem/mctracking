@@ -62,21 +62,28 @@ ul{color:var(--ink2);padding-left:20px;max-width:72ch}li{margin:6px 0}
 .fr.corners i{position:absolute;width:9px;height:9px;border:0 solid rgba(233,196,0,.6)}.fr.corners.pick i{border-color:rgba(233,196,0,.28)}
 .fr.corners i:nth-child(1){left:0;top:0;border-width:1px 0 0 1px;border-top-left-radius:7px}.fr.corners i:nth-child(2){right:0;top:0;border-width:1px 1px 0 0;border-top-right-radius:7px}
 .fr.corners i:nth-child(3){left:0;bottom:0;border-width:0 0 1px 1px;border-bottom-left-radius:7px}.fr.corners i:nth-child(4){right:0;bottom:0;border-width:0 1px 1px 0;border-bottom-right-radius:7px}
+.rg{position:absolute;font:600 10.500px/14px WS;color:var(--t2);letter-spacing:.04em}.rgl{position:absolute;left:0;right:0;top:232px;border-top:1px solid var(--bd)}
+.spell.osp{top:98px;transform:scale(.62);transform-origin:50% 50%;z-index:21}
+.mo{position:absolute;inset:0}
+svg.sprk{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spk{position:absolute;left:-1.500px;top:-1.500px;width:3px;height:3px;border-radius:50%;background:#e8ecf4;box-shadow:0 0 0 3px rgba(233,211,93,.22);opacity:0}
+.spn{position:absolute;transform:translate(-50%,-50%);opacity:0;color:#d96070;font:700 12px/14px WS;text-shadow:0 0 3px #10141a,0 0 3px #10141a}
 .gold{--c:#e9c400}.red{--c:#d96070}
 `;
 
 const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Damage arrows: three ways</title><style>${kitCss()}${css}</style></head><body><main>
 <h1>Damage as an arrow that stays</h1>
 
-<h2 id="finer" style="margin-top:22px">Arrow C, finer: pick a thickness</h2>
-<p class="q">“on this scene they seem thick and clumsy.. can we make them a bit more thin, slim, 'fine'?”</p>
-<p>Arrow C as it is built today, and three finer ones. Choose a thickness; it plays on the phone, on the two busy cases: a full lane with eight arrows, and a spell with six targets. Only the sizes change. The timing, the order, the colours and where each arrow starts and ends stay as you picked them.</p>
+<h2 id="older" style="margin-top:22px">Arrows without the lane: pick one</h2>
+<p>The lane now uses arrow C at thickness B. Two places still use the older spark: a combat you watch without the lane (two other players fight), and each moment of a recap. Below, three ways to tell damage there. Choose one and a case; it plays on the phone.</p>
 <div class="top">
 <div class="ph cbt ar"><div class="hd">
 <div class="ch" data-p="ana"><div><b>Ana</b><strong>31</strong></div></div><div class="ch" data-p="beto"><div><b>Beto</b><strong>40</strong></div></div><div class="ch" data-p="caro"><div><b>Caro</b><strong>27</strong></div></div><div class="me" data-p="me"><strong>34</strong></div></div>
 <div class="stg2"></div><div class="bb"><span id="strip"></span><i>All</i><i>OK</i></div><div class="frl"></div><div class="arl un"></div><div class="arl ov"></div></div>
 
 <div class="side">
+<div class="grp"><span>Without the lane: damage as</span><div id="old"><button data-v="spark">Today · the spark</button><button data-v="full">A · the arrow, whole</button><button data-v="stub">B · only its end</button></div></div>
+<div class="grp"><span>On</span><div id="oldsc"><button data-v="o1">Four attackers at one player</button><button data-v="o2">A blocked attacker</button><button data-v="o3">A spell, six targets</button><button data-v="o4">A recap: two moments in a row</button></div></div>
 <div class="grp"><span>Thickness of arrow C</span><div id="thin"><button data-v="today">Today’s build</button><button data-v="A">A · a little finer</button><button data-v="B">B · clearly finer</button><button data-v="C">C · hairline</button></div></div>
 <div class="grp"><span>On</span><div id="thinsc"><button data-v="eight">Full lane, eight arrows</button><button data-v="six">A spell, six targets</button></div></div>
 <div class="grp"><span>The arrow</span><div id="opts"><button data-v="t">Before · the line</button><button data-v="a">A · each hit</button><button data-v="b">B · one per fight</button><button data-v="c">C · in order</button></div></div>
@@ -87,6 +94,25 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <div class="what" id="what"></div>
 </div></div>
 
+<div class="tw"><table>
+<tr><th></th><th>What you see</th><th>Parts for one hit</th><th>Parts at most (six hits)</th><th>What moves it</th></tr>
+<tr><td>Today · the spark</td><td>A faint hairline that bows, a point of light along it, a small chevron, a red number floating by the tip.</td><td>7 drawn shapes, and 2 for its number</td><td>54</td><td>The app’s own thread, every frame. It is the dearer way, and the one that stutters when the phone is busy.</td></tr>
+<tr><td>A · the arrow, whole</td><td>The lane’s arrow at thickness B, from the card that hit to what it hit, one after another, each with its number on it.</td><td>5 (the lane’s 3, and 2 for the number)</td><td>30</td><td>The screen’s thread, as in the lane. Stretched, moved and faded only.</td></tr>
+<tr><td>B · only its end</td><td>The last 26 points of that arrow, arriving from the side it came from, the number behind it. What did it is the card drawn larger.</td><td>5</td><td>30</td><td>The same as A.</td></tr>
+</table></div>
+<ul>
+<li><b>What differs from the lane, and why.</b> Every arrow carries its number: in this show the cards are drawn without theirs, so the arrow has to say it. Six arrows at most, not eight, and three attackers on one player already share one arrow: here the cards stand anywhere on the table, not in columns. An arrow to a player ends at their box in the top row; there is no lane to end on. No plate or corners.</li>
+<li><b>What stays as in the lane.</b> Thickness B, gold, red when it hits you or yours, 120 ms apart (90 when there are six), drawn in 200 ms, each result showing as its arrow lands.</li>
+<li><b>The clock does not change.</b> A moment still takes 2,200 ms. A recap plays its moments one after another at that same length; it is not faster than live today, and none of these options changes that.</li>
+<li><b>A’s weak spot</b> is “A blocked attacker”: when the two that fight stand on different boards, the arrows lie across the cards between them. They are thin and gone in two seconds, but they do cross. B never crosses anything; the price is that you read who did it from the larger card, not from a line.</li>
+<li><b>Not touched by any option:</b> the picture of a whole turn summed up (it has no damage lines today), life gained, and the spell you are stopped for (that one already has the lane’s arrows).</li>
+<li><b>Not proven here:</b> a real table. The app draws the cards of this show larger over the table’s own; here every card is one drawing.</li>
+</ul>
+<div class="pick" style="margin:14px 0 6px"><p style="color:var(--ink);margin:0"><b>My pick: A, the whole arrow.</b> One way to say damage everywhere, readable at a glance, and it costs about half of today’s spark. If the crossing in “A blocked attacker” bothers you, B is the tidy answer.</p></div>
+
+<h2 id="finer">Arrow C, finer: thickness B is on phones</h2>
+<p class="q">“on this scene they seem thick and clumsy.. can we make them a bit more thin, slim, 'fine'?”</p>
+<p>You picked B; it is on phones. Kept here to compare: arrow C as it was first built, and three finer ones. Choose a thickness; it plays on the phone, on the two busy cases: a full lane with eight arrows, and a spell with six targets. Only the sizes change. The timing, the order, the colours and where each arrow starts and ends stay as you picked them.</p>
 <div class="tw"><table>
 <tr><th></th><th>Shaft</th><th>Head, length × width</th><th>Number</th><th>Over card art on a small phone</th></tr>
 <tr><td>Today’s build</td><td>2.5 points, dark edge 1</td><td>12 × 11</td><td>11, bold, bead 18 tall</td><td>Reads surely. This is what looked thick.</td></tr>

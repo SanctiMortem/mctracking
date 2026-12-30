@@ -41,14 +41,39 @@
     hits: [{ f: 'S', t: 'shinobi', n: 3, mine: 1 }, { f: 'S', t: 'celebrant', n: 3, mine: 1 }, { f: 'S', t: 'shaman', n: 3 }, { f: 'S', t: 'tyrant', n: 3 }, { f: 'S', t: 'atarka', n: 3 }, { f: 'S', t: 'knight', n: 3 }],
     res: { shinobi: '5/1', celebrant: 'dead', shaman: 'dead', tyrant: '6/2', atarka: '6/1', knight: 'dead' }, lives: {} };
   /** The arrow's sizes in points: today's build (stageBlow.tsx at a4747825) unless the page sets others. */
-  const size = () => Object.assign({ sw: 2.5, ol: 1, oa: 0.72, hl: 12, hw: 11, notch: 3.4, hs: 1, ha: 0.75, fs: 11, fw: 700, lh: 16, pad: 4, ba: 1 }, window.__arrow ?? THIN[thin]);
+  const DEF = { sw: 2.5, ol: 1, oa: 0.72, hl: 12, hw: 11, notch: 3.4, hs: 1, ha: 0.75, fs: 11, fw: 700, lh: 16, pad: 4, ba: 1 };
+  const size = () => Object.assign({}, DEF, window.__arrow ?? THIN[thin]);
+  /*
+   * The older show (BoardShow.tsx, "Act"): what happens without the lane, and each moment of a recap. Nothing dims; what did it
+   * is drawn larger over its own place; damage is a spark today. One board for every case: [id, x, y, whose].
+   */
+  const ACT = { s: 0.8, did: 1.12, settle: 300, wait: 140, stays: 2200,
+    cards: [['shinobi', 40, 30, 'ana'], ['celebrant', 84, 30, 'ana'], ['raptor', 128, 30, 'ana'], ['strix', 172, 30, 'ana'],
+      ['hellkite', 262, 30, 'beto'], ['atarka', 306, 30, 'beto'], ['tyrant', 350, 30, 'beto'], ['knight', 262, 92, 'beto'],
+      ['shaman', 112, 262, 'me'], ['viper', 162, 262, 'me'], ['goblin', 212, 262, 'me'], ['a7', 262, 262, 'me']],
+    marks: [['Ana', 12, 8], ['Beto', 240, 8], ['You', 12, 240]] };
+  const OLD = {
+    o1: { strip: 'Beto attacks Ana · Ana 31 → 11', did: ['hellkite', 'atarka', 'tyrant', 'knight'],
+      hits: [{ f: ['hellkite', 'atarka', 'tyrant', 'knight'], t: 'P:ana', n: 20 }], res: {}, lives: { ana: 31 } },
+    o2: { strip: 'Beto attacks Ana · Shinobi dies · Ana 31 → 25', did: ['hellkite', 'atarka'],
+      hits: [{ f: 'hellkite', t: 'shinobi', n: 6 }, { f: 'shinobi', t: 'hellkite', n: 5 }, { f: 'atarka', t: 'P:ana', n: 6 }], res: { shinobi: 'dead', hellkite: '6/1' }, lives: { ana: 31 } },
+    o3: { strip: 'Caro casts Fiery Tempest · 3 to each · 5 die', did: [], spell: 1,
+      hits: [{ f: 'S', t: 'celebrant', n: 3 }, { f: 'S', t: 'raptor', n: 3 }, { f: 'S', t: 'tyrant', n: 3 }, { f: 'S', t: 'knight', n: 3 }, { f: 'S', t: 'shaman', n: 3, red: 1 }, { f: 'S', t: 'a7', n: 3, red: 1 }],
+      res: { celebrant: 'dead', raptor: 'dead', tyrant: '6/2', knight: 'dead', shaman: 'dead', a7: 'dead' }, lives: {} },
+    o4: { seq: ['o2', 'o3'] },
+  };
   const WHAT = {
     t: ['Today', 'A thin line shoots out and fades, all at once. No head. Gone before the lane closes.', [['Stands', '645 ms, bright for about 290'], ['Parts', 'up to 8']]],
     a: ['A · each hit its own arrow', 'Every hit is an arrow with a head. All at once, and they stay until the moment ends. Yours gold; what comes at you or yours in the harm red.', [['Stands', 'about 1,600 ms in combat, 1,100 ms after a spell'], ['Gives way', 'nothing, the clock is the same'], ['Parts', '2 per arrow, 16 at most']]],
     b: ['B · one arrow per fight', 'Two creatures that hit each other share one arrow with a head at each end. Everything else has one head. Gold only.', [['Stands', 'the same as A'], ['Gives way', 'nothing, the clock is the same'], ['Parts', '3 per fight, 2 per single hit']]],
     c: ['C · one after another', 'A’s arrows, landing in order: your hits first, left to right, then the answers. Each result shows as its arrow lands.', [['Stands', 'first about 1,600 ms, the last of eight about 800 ms'], ['Gives way', 'later arrows stand less; results arrive later'], ['Parts', 'the same as A']]],
   };
-  let opt = 'c', scene = 'eight', slow = 1, frame = 'tray', stage = 'final', thin = 'today', timers = [], live = [];
+  const WHATOLD = {
+    spark: ['Today · the spark', 'A hairline that bows from what dealt the damage to what took it, a point of light along it, a small chevron and the number by its tip. Faint on purpose.', [['Parts', '7 drawn shapes per hit, and its number'], ['Moved by', 'the app’s own thread, every frame'], ['At most', '6 at once']]],
+    full: ['A · the lane’s arrow, whole', 'The same arrow as in the lane, from the card that hit to the card that was hit, one after another. Every arrow carries its number, because here the cards show none.', [['Parts', '5 per hit'], ['Moved by', 'the screen’s thread, as in the lane'], ['At most', '6 at once']]],
+    stub: ['B · the lane’s arrow, only its end', 'Only the last stretch of the arrow, arriving at what was hit from the side it came from, with the number behind it. What did it is the card drawn larger.', [['Parts', '5 per hit'], ['Moved by', 'the screen’s thread, as in the lane'], ['At most', '6 at once']]],
+  };
+  let opt = 'c', scene = 'eight', slow = 1, frame = 'tray', stage = 'final', thin = 'B', mode = 'act', old = 'full', oldCase = 'o2', timers = [], live = [];
   const THIN = { today: {}, A: { sw: 2, ol: 1, oa: 0.5, hl: 10, hw: 8, notch: 3, hs: 1, ha: 0.6, fs: 11, fw: 600, lh: 14, pad: 4, ba: 1 }, B: { sw: 1.5, ol: 0.5, oa: 0.65, hl: 9, hw: 7, notch: 2.5, hs: 0.5, ha: 0.7, fs: 10, fw: 600, lh: 14, pad: 3, ba: 0.75 }, C: { sw: 1, ol: 0.5, oa: 0.65, hl: 9, hw: 5, notch: 1.8, hs: 0.5, ha: 0.7, fs: 10, fw: 500, lh: 13, pad: 3, ba: 0.55 } };
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const at = (ms, fn) => timers.push(setTimeout(fn, ms * slow));
@@ -120,7 +145,8 @@
   const life = (p, v) => { const w = who(p); w.querySelector('strong').textContent = v; w.classList.add('hit'); at(700, () => w.classList.remove('hit')); };
 
   function play() {
-    timers.forEach(clearTimeout); timers = []; live.forEach((a) => a.cancel()); live = []; build();
+    timers.forEach(clearTimeout); timers = []; live.forEach((a) => a.cancel()); live = []; if (mode === 'act') return playOld();
+    build();
     const s = SC[scene]; frames(s); if (stage === 'pick' && s.lane) { document.getElementById('strip').textContent = 'Ana is choosing blocks'; return; } let hits = s.hits.map((h) => ({ ...h }));
     if (opt === 'b') { const done = new Set(); hits = hits.filter((h, i) => { if (done.has(i)) return false; const j = hits.findIndex((o, n) => n > i && o.f === h.t && o.t === h.f); if (j >= 0) { done.add(j); h.two = 1; h.back = hits[j]; } return true; }); }
     const pair = (h) => (opt === 'a' || opt === 'c') && s.hits.some((o) => o.f === h.t && o.t === h.f);
@@ -142,14 +168,84 @@
       at(END + 420, () => s.lit.forEach((id) => card(id).classList.remove('lit')));
     }
   }
-  function paint() {
-    for (const [id, v] of [['opts', opt], ['scenes', scene], ['speed', String(slow)], ['frames', frame], ['stage', stage], ['thin', opt === 'c' ? thin : ''], ['thinsc', scene]]) document.querySelectorAll('#' + id + ' button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-    const [t, p, rows] = WHAT[opt]; document.getElementById('what').innerHTML = '<b>' + t + '</b><p>' + p + '</p><dl>' + rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl>';
+  /* ---- the older show ---- */
+  const tbAt = () => box(TB);
+  const actBox = (id, scale) => { const c = ACT.cards.find((k) => k[0] === id), o = tbAt(), w = 44 * scale, h = 62 * scale; return { x: o.x + c[1] - w / 2, y: o.y + c[2] + 31 - h / 2, w, h }; };
+  function buildOld() {
+    TB.innerHTML = ''; UN.innerHTML = ''; OV.innerHTML = ''; FR.innerHTML = ''; PH.style.width = '';
+    for (const [p, v] of [['ana', 31], ['beto', 40], ['caro', 27], ['me', 34]]) { who(p).querySelector('strong').textContent = v; who(p).classList.remove('hit'); }
+    for (const [t, x, y] of ACT.marks) { const l = el('div', 'rg', t); l.style.left = x + 'px'; l.style.top = y + 'px'; TB.appendChild(l); }
+    const rule = el('div', 'rgl'); TB.appendChild(rule);
+    for (const [id, x, y] of ACT.cards) { const k = el('div', 'k', HTML[id]); k.dataset.id = id; k.style.left = (x - 22) + 'px'; k.style.top = y + 'px'; k.style.transform = 'scale(' + ACT.s + ')'; TB.appendChild(k); }
   }
-  const set = (id, fn) => document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fn(b.dataset.v); paint(); play(); });
+  /** One arrow of the lane (thickness B), between two points. `stub`: only its last stretch. */
+  function mkArrow(from, to, tone, n, at) {
+    const A = Object.assign({}, DEF, THIN.B), dx = to.x - from.x, dy = to.y - from.y, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), HEAD = A.hl - 1;
+    const g = () => { const e = el('div', 'ag ' + tone); e.style.cssText = 'left:' + from.x + 'px;top:' + from.y + 'px;transform:rotate(' + ang + 'rad)'; LAY.appendChild(e); return e; };
+    const shaft = el('i', 'ar-s'); shaft.style.cssText = 'left:0;width:' + (L - HEAD + A.notch - 0.4) + 'px;transform-origin:0 50%;transform:scaleX(.001);top:' + (-A.sw / 2) + 'px;height:' + A.sw + 'px;box-shadow:0 0 0 ' + A.ol + 'px rgba(5,7,10,' + A.oa + ')'; g().appendChild(shaft);
+    const col = tone === 'red' ? '#d96070' : '#e9c400', head = el('i', 'ar-h', '<svg viewBox="0 0 ' + A.hl + ' ' + A.hw + '" width="' + A.hl + '" height="' + A.hw + '"><path d="M1 1 ' + (A.hl - 0.8) + ' ' + A.hw / 2 + ' 1 ' + (A.hw - 1) + ' ' + A.notch + ' ' + A.hw / 2 + 'Z" fill="' + col + '" stroke="#05070a" stroke-width="' + A.hs + '" stroke-opacity="' + A.ha + '" stroke-linejoin="round"/></svg>');
+    head.style.cssText = 'top:' + (-A.hw / 2) + 'px;width:' + A.hl + 'px;height:' + A.hw + 'px'; g().appendChild(head);
+    let num = null; if (n != null) { num = el('b', 'ar-n ' + tone, String(n)); num.style.cssText = 'left:' + at.x + 'px;top:' + at.y + 'px;font:' + A.fw + ' ' + A.fs + 'px/' + A.lh + 'px WS;min-width:' + (A.lh + 2) + 'px;padding:0 ' + A.pad + 'px;border-color:rgba(' + (tone === 'red' ? '217,96,112,' : '233,196,0,') + A.ba + ')'; LAY.appendChild(num); }
+    return { shaft, heads: [head], num, L, two: false, old: false, HEAD };
+  }
+  /** Today's spark (BoardShow.tsx `Spark`): a hairline that bows, a point of light along it, a small chevron, the number by its tip. */
+  function mkSpark(from, to, flip, n, lethal, t0, ms) {
+    let svg = LAY.querySelector('svg.sprk'); if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'sprk'); LAY.appendChild(svg); }
+    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, bend = Math.min(26, len * 0.13) * (dx >= 0 ? -1 : 1) * (flip ? -1 : 1);
+    const c = { x: (from.x + to.x) / 2 - uy * bend, y: (from.y + to.y) / 2 + ux * bend }, d = 'M' + from.x + ' ' + from.y + 'Q' + c.x + ' ' + c.y + ' ' + to.x + ' ' + to.y, L = Math.ceil(len * 1.08), ink = 'rgb(233,211,93)';
+    const mk = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+    const lines = [mk('path', { d, stroke: '#10141a', 'stroke-width': 3, 'stroke-opacity': 0.4, fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': L + ' ' + L }), mk('path', { d, stroke: ink, 'stroke-width': 1, 'stroke-opacity': 0.55, fill: 'none', 'stroke-linecap': 'round', 'stroke-dasharray': L + ' ' + L })];
+    for (const l of lines) run(l, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: ms, delay: t0, easing: 'linear' });
+    const ang = Math.atan2(to.y - c.y, to.x - c.x), cs = Math.cos(ang), sn = Math.sin(ang);
+    const chev = mk('path', { d: 'M' + (to.x - cs * 5 + sn * 3) + ' ' + (to.y - sn * 5 - cs * 3) + 'L' + to.x + ' ' + to.y + 'L' + (to.x - cs * 5 - sn * 3) + ' ' + (to.y - sn * 5 + cs * 3), stroke: ink, 'stroke-width': 1, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    run(chev, [{ opacity: 0 }, { opacity: 1 }], { duration: 60, delay: t0 + ms - 60, easing: 'linear' });
+    const ring = mk('circle', { cx: to.x, cy: to.y, r: 7, stroke: '#d96070', 'stroke-width': 0.9, fill: lethal ? 'rgba(16,20,26,.6)' : 'none' });
+    run(ring, lethal ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: lethal ? 80 : 400, delay: t0 + ms - 20, easing: 'linear' });
+    const dot = el('i', 'spk'); LAY.appendChild(dot); const pts = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return 'translate(' + ((1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * c.x + t * t * to.x) + 'px,' + ((1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * c.y + t * t * to.y) + 'px)'; });
+    run(dot, pts.map((transform, k) => ({ transform, opacity: k === 0 || k === 12 ? 0 : 1 })), { duration: ms, delay: t0, easing: 'linear' });
+    if (n != null) { const b = el('b', 'spn', String(n)); b.style.left = (to.x + sn * 15 - cs * 4) + 'px'; b.style.top = (to.y - cs * 15 - sn * 4) + 'px'; LAY.appendChild(b); run(b, [{ opacity: 0 }, { opacity: lethal ? 1 : 0.8 }], { duration: 120, delay: t0 + ms - 20, easing: 'linear' }); }
+  }
+  let LAY = null;
+  function moment(key, t, first) {
+    LAY = el('div', 'mo'); OV.appendChild(LAY);
+    const s = OLD[key], lives = { ...s.lives }, left = {}, T0 = t + ACT.settle + ACT.wait;
+    for (const h of s.hits) if (!h.t.startsWith('P:')) left[h.t] = (left[h.t] ?? 0) + 1;
+    at(t, () => { document.getElementById('strip').textContent = s.strip; });
+    // What did it stands larger; a spell is drawn in the middle.
+    for (const id of s.did) run(card(id), [{ transform: 'scale(' + ACT.s + ')' }, { transform: 'scale(' + ACT.did + ')' }, { transform: 'scale(' + ACT.did + ')', offset: 0.93 }, { transform: 'scale(' + ACT.s + ')' }], { duration: ACT.stays + 160, delay: t + ACT.settle - 60, easing: 'linear' }), at(t + ACT.settle - 60, () => { card(id).style.zIndex = 22; }), at(t + ACT.stays + 100, () => { card(id).style.zIndex = ''; });
+    let sp = null; if (s.spell) { sp = el('div', 'spell osp', SPELL); TB.appendChild(sp); run(sp, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], { duration: ACT.stays + 160, delay: t + ACT.settle - 60, easing: 'linear' }); }
+    const o = tbAt(), src = (h) => h.f === 'S' ? { x: o.x + 187 - 30, y: o.y + 150 - 42, w: 60, h: 84 } : Array.isArray(h.f) ? (() => { const bs = h.f.map((id) => actBox(id, ACT.did)); return { x: bs.reduce((v, b) => v + b.x + b.w / 2, 0) / bs.length - 1, y: Math.min(...bs.map((b) => b.y)) - 1, w: 2, h: 2 }; })() : actBox(h.f, s.did.includes(h.f) ? ACT.did : ACT.s);
+    const n = s.hits.length, sparkMs = 900 + Math.min(4, n) * 130, step = n >= 6 ? 90 : 120;
+    s.hits.forEach((h, i) => {
+      const toP = h.t.startsWith('P:'), fb = src(h), tb = toP ? box(who(h.t.slice(2))) : actBox(h.t, s.did.includes(h.t) ? ACT.did : ACT.s);
+      const back = s.hits.some((x, j) => j < i && x.f === h.t && x.t === h.f), pair = s.hits.some((x) => x.f === h.t && x.t === h.f);
+      let to = toP ? { x: Math.max(tb.x + 12, Math.min(tb.x + tb.w - 12, mid(fb).x)), y: tb.y + tb.h + 1 } : edge(tb, mid(fb), old === 'spark' ? -3 : 5), from = edge(fb, toP ? to : mid(tb), old === 'spark' ? -3 : 3);
+      const land = () => { if (toP) { const p = h.t.slice(2); lives[p] -= h.n; life(p, lives[p]); } else if (--left[h.t] === 0) result(s, h.t); };
+      if (old === 'spark') { const a0 = T0 + Math.min(0.5, i * 0.12) * sparkMs; mkSpark(from, to, back, toP ? null : h.n, s.res[h.t] === 'dead', a0, sparkMs * 0.5); at(a0 + sparkMs * 0.5, land); return; }
+      const dx = to.x - from.x, dy = to.y - from.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      if (pair) { const ox = -uy * 5, oy = ux * 5; from = { x: from.x + ox, y: from.y + oy }; to = { x: to.x + ox, y: to.y + oy }; }
+      const STUB = 26; let numAt = { x: from.x + (to.x - from.x) * 0.56, y: from.y + (to.y - from.y) * 0.56 };
+      if (old === 'stub' && L > STUB + 16) { from = { x: to.x - ux * STUB, y: to.y - uy * STUB }; numAt = { x: from.x - ux * 9, y: from.y - uy * 9 }; }
+      const a = mkArrow(from, to, h.red ? 'red' : 'gold', h.n, numAt), a0 = T0 + i * step; draw(a, a0, 200); at(a0 + 200, land);
+    });
+    run(LAY, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: t + ACT.stays, easing: 'linear' });
+    return t + ACT.stays + 200;
+  }
+  function playOld() {
+    buildOld(); const keys = OLD[oldCase].seq ?? [oldCase]; let t = 0;
+    keys.forEach((k, i) => { t = moment(k, t + (i ? 60 : 0), !i); });
+  }
+  function paint() {
+    const lane = mode === 'lane';
+    for (const [id, v] of [['opts', lane ? opt : ''], ['scenes', lane ? scene : ''], ['speed', String(slow)], ['frames', lane ? frame : ''], ['stage', lane ? stage : ''], ['thin', lane && opt === 'c' ? thin : ''], ['thinsc', lane ? scene : ''], ['old', lane ? '' : old], ['oldsc', lane ? '' : oldCase]]) document.querySelectorAll('#' + id + ' button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    const [t, p, rows] = lane ? WHAT[opt] : WHATOLD[old]; document.getElementById('what').innerHTML = '<b>' + t + '</b><p>' + p + '</p><dl>' + rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl>';
+  }
+  const set = (id, fn) => document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; if (id !== 'speed') mode = id === 'old' || id === 'oldsc' ? 'act' : 'lane'; fn(b.dataset.v); paint(); play(); });
+  set('old', (v) => { old = v; }); set('oldsc', (v) => { oldCase = v; });
   set('opts', (v) => { opt = v; });
   set('thin', (v) => { thin = v; opt = 'c'; if (scene !== 'eight' && scene !== 'six') scene = 'eight'; }); set('thinsc', (v) => { scene = v; opt = 'c'; }); set('scenes', (v) => { scene = v; }); set('speed', (v) => { slow = Number(v); }); set('frames', (v) => { frame = v; }); set('stage', (v) => { stage = v; });
   document.getElementById('again').addEventListener('click', play);
-  window.__go = (o, sc, sl = 1, fr = 'line', st = 'final') => { opt = o; scene = sc; slow = sl; frame = fr; stage = st; paint(); play(); };
+  window.__old = (o, c, sl = 1) => { mode = 'act'; old = o; oldCase = c; slow = sl; paint(); play(); };
+  window.__go = (o, sc, sl = 1, fr = 'line', st = 'final') => { mode = 'lane'; opt = o; scene = sc; slow = sl; frame = fr; stage = st; paint(); play(); };
   paint(); (document.fonts?.ready ?? Promise.resolve()).then(() => { play(); window.__ready = true; });
 })();
