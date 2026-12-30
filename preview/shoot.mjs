@@ -88,7 +88,7 @@ for (const spec of sizes) {
   // `@es`: in Spanish; that and --short stop at the picks (a, a2, a3, b, b2).
   const short = lang !== 'en' || args.includes('--short');
   // (The large card: at the pixels the device itself has, 3 on a phone, 2 on an iPad and an SE.)
-  const dpr = only.includes('big') && width < 820 && height !== 667 ? 3 : 2;
+  const dpr = process.env.DPR ? +process.env.DPR : only.includes('big') && width < 820 && height !== 667 ? 3 : 2;
   const insets = height < 500 ? '0,21' : width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: false });
   const shot = async (name) => { if (wanted.length && !wanted.includes(name.split('-')[0])) return; fs.writeFileSync(path.join(out, `${size}-${name}.json`), await ev(MEASURE)); const f = path.join(out, `${size}-${name}.png`); fs.writeFileSync(f, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); taken.push(f); say('wrote', path.relative(root, f), '|', await ev('__tp.where()'), '| lane:', await ev('(document.querySelector(\'[data-testid="combat-lane"]\')?.innerText ?? "none").replace(/\\n+/g, " / ")'), '| padlock:', await ev('!!document.querySelector(\'[data-testid="split-locked"]\')')); };

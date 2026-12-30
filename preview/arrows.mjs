@@ -9,9 +9,9 @@ export const ARROWS = `(()=>{const n=(x)=>Math.round(x*10)/10,n3=(x)=>Math.round
 const nm=(i)=>{const k=i.split('@')[0],c=__tp.view.cards[k]??__tp.game.t.cards[k];return c?(__tp.view.defs[c.defId]??__tp.game.t.defs[c.defId])?.name??k:k},own=(i)=>(__tp.view.cards[i.split('@')[0]]??__tp.game.t.cards[i.split('@')[0]])?.controller;
 const M=(e)=>new DOMMatrix(getComputedStyle(e).transform);
 window.__arrows=()=>{const out={layers:Object.fromEntries(['under','middle','over'].map((k)=>[k,id('blow-'+k)?n3(o1(id('blow-'+k))):null]))};
- const shafts=q('[data-testid="blow-shaft"]').map((e)=>{const s=getComputedStyle(e),m=M(e),k=parseFloat(s.height)/2.5;return{l:parseFloat(s.left),t:parseFloat(s.top)+parseFloat(s.height)/2,w:parseFloat(s.width),k,o:n3(+s.opacity),a:Math.atan2(m.b,m.a),long:n3(Math.hypot(m.a,m.b)),colour:s.backgroundColor,z:e.parentElement.dataset.testid.slice(5)}}).filter((s)=>s.w>4);
- out.arrows=q('[data-testid="blow-head"]').map((e,i)=>{const s=getComputedStyle(e),k=parseFloat(s.width)/12,l=parseFloat(s.left),t=parseFloat(s.top)+5.5*k,m=M(e),b=shafts.find((x)=>Math.abs(x.l-l)<.2&&Math.abs(x.t-t)<.2&&(Math.abs(Math.sin(Math.atan2(m.b,m.a)-x.a))<.01));if(!b)return null;const a=Math.atan2(m.b,m.a),L=b.w+8*k,g=e.parentElement.getBoundingClientRect(),far=Math.hypot(m.e,m.f);return{i,k:n3(k),L:n(L),a:n3(a),from:[n(g.x+l),n(g.y+t)],tip:[n(g.x+l+Math.cos(a)*L),n(g.y+t+Math.sin(a)*L)],head:n3(far/Math.max(1,L-11*k)),headO:n3(+s.opacity),shaft:b.long,shaftO:b.o,colour:b.colour,z:b.z}}).filter(Boolean);
- out.numbers=q('[data-testid="blow-number"]').map((e)=>({t:T(e),o:n3(o1(e)),at:R(e),colour:getComputedStyle(e).borderTopColor}));
+ const shafts=q('[data-testid="blow-shaft"]').map((e)=>{const s=getComputedStyle(e),m=M(e),k=parseFloat(s.height)/1.5;return{l:parseFloat(s.left),t:parseFloat(s.top)+parseFloat(s.height)/2,w:parseFloat(s.width),k,o:n3(+s.opacity),a:Math.atan2(m.b,m.a),long:n3(Math.hypot(m.a,m.b)),colour:s.backgroundColor,z:e.parentElement.dataset.testid.slice(5)}}).filter((s)=>s.w>4);
+ out.arrows=q('[data-testid="blow-head"]').map((e,i)=>{const s=getComputedStyle(e),k=parseFloat(s.width)/9,l=parseFloat(s.left),t=parseFloat(s.top)+3.5*k,m=M(e),b=shafts.find((x)=>Math.abs(x.l-l)<.2&&Math.abs(x.t-t)<.2&&(Math.abs(Math.sin(Math.atan2(m.b,m.a)-x.a))<.01));if(!b)return null;const a=Math.atan2(m.b,m.a),L=b.w+5.9*k,g=e.parentElement.getBoundingClientRect(),far=Math.hypot(m.e,m.f);return{i,k:n3(k),L:n(L),a:n3(a),from:[n(g.x+l),n(g.y+t)],tip:[n(g.x+l+Math.cos(a)*L),n(g.y+t+Math.sin(a)*L)],head:n3(far/Math.max(1,L-8*k)),headO:n3(+s.opacity),shaft:b.long,shaftO:b.o,colour:b.colour,z:b.z}}).filter(Boolean);
+ out.numbers=q('[data-testid="blow-number"]').map((e)=>({t:T(e),o:n3(o1(e)),at:R(e),px:parseFloat(getComputedStyle(e.querySelector('[dir]')??e).fontSize),colour:getComputedStyle(e).borderTopColor}));
  const PT=(e)=>{const p=q('[dir]',e).filter((x)=>/^-?\\d+\\/-?\\d+$/.test(T(x))&&!x.querySelector('[dir]')).at(-1);if(!p)return'';let c='';for(let x=p,j=0;x&&j<3;x=x.parentElement,j++){const b=getComputedStyle(x).backgroundColor;if(!/, 0\\)$|transparent/.test(b)){c=b;break}}return T(p)+' '+c};
  const cards=q('[data-testid^="stage-card-"]').filter((e)=>e.getBoundingClientRect().width>4).map((e)=>{const i=e.dataset.testid.slice(11),im=e.querySelector('img')??e;return{i,who:nm(i),seat:own(i),at:R(im),o:O(im.tagName==='IMG'?im.parentElement:im),pt:PT(e)}});
  // (With the spell's story: the cards it lights.)
@@ -33,6 +33,14 @@ const was=window.__others;window.__others=()=>{const g=__tp.game,p=g.snap.pendin
 return true})()`;
 
 const STEP = 1000 / 60;
+/** Once every arrow of `a` is drawn and every number stands: each head, each number and its arrow, drawn again large (not an enlarged picture). True when taken. */
+export async function closeUps(a, send, width, keep) {
+  if (!a?.arrows?.length || a.arrows.some((x) => x.head < 0.999 || x.headO < 0.999) || a.numbers.some((x) => x.o < 0.999)) return false;
+  const crop = async (what, cx, cy, w, h, scale) => keep(what, (await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.min(width - w, Math.max(0, cx - w / 2)), y: cy - h / 2, width: w, height: h, scale } })).data);
+  for (const x of a.arrows) { const [tx, ty] = x.tip; await crop(`close-head-${x.i}`, tx - Math.cos(x.a) * 6, ty - Math.sin(x.a) * 6, 26, 26, 7); }
+  for (const [i, x] of a.numbers.entries()) await crop(`close-number-${i}`, x.at[0] + x.at[2] / 2, x.at[1] + x.at[3] / 2, 90, 80, 4);
+  return true;
+}
 export async function arrows({ size, width, height, ev, send, say, sleep, start, click, out, taken, grids, button }) {
   const tag = process.env.STORY_TAG ?? 'x', lang = size.split('@')[1] ?? 'en', words = JSON.parse(fs.readFileSync(`locales/${lang}.json`, 'utf8')).table, t = (key) => key.split('.').reduce((o, x) => o?.[x], words) ?? key;
   const grab = async () => (await send('Page.captureScreenshot', { format: 'png' })).data;
@@ -69,9 +77,10 @@ export async function arrows({ size, width, height, ev, send, say, sleep, start,
     let at = t0, k = 0; while ((await ev('__dealt()')) === dealt && k < 400) { k++; at = await ev(`__clock.to(${t0 + k * STEP + k * 1e-3},__others)`); }
     if ((await ev('__dealt()')) === dealt) { say('  NOT REACHED: no damage', await ev('__tp.where()')); save(m, 'not-reached', await grab()); await ev('__clock.go()'); continue; }
     say(`  the damage is dealt ${Math.round(at - t0)} ms after the press;`, await ev('__tp.where()'));
-    await ev('window.__still=true'); const rows = [], frames = []; let shut1 = null, next = 0;
+    await ev('window.__still=true'); let close = false; const rows = [], frames = []; let shut1 = null, next = 0;
     for (let j = 0; j < 330; j++) {
       const ms = j * STEP; if (j) await ev(`__clock.to(${at + ms + j * 1e-3})`); const x = await ev('__arrows()'); x.ms = Math.round(ms * 10) / 10; rows.push(x);
+      if (!close && (close = await closeUps(x, send, width, (what, d) => save(m, what, d)))) { say(`  close-ups at ${Math.round(ms)}: numbers ${JSON.stringify(x.numbers)}`); save(m, 'close-whole', await grab()); }
       if (ms >= next - 0.5) { const d = await grab(); frames.push([String(next), d]); if (next % 50 === 0) fs.writeFileSync(path.join(out, `${name(m, 'f-' + String(next).padStart(4, '0'))}.png`), Buffer.from(d, 'base64')); next += 50; }
       const down = x.arrows.filter((a) => a.head >= 0.999).length; if (down > (rows.at(-2)?.arrows.filter((a) => a.head >= 0.999).length ?? 0)) save(m, `land-${String(Math.round(ms)).padStart(4, '0')}`, await grab());
       if (!x.open && shut1 === null) { shut1 = ms; say(`  the lane lets go at ${Math.round(ms)}`); }
