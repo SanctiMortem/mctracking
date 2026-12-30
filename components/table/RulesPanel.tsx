@@ -38,6 +38,7 @@ import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import type { SpendAsk } from '@/rules/engine/manaLeft';
 import { canTap, poolOfWay, spendTotal, spentAnswer, surelySpent, tapped, unitsOf, willHave } from './spendMana';
 import { likeHand } from './handOrder';
+import { type HandOrder, useHandOrderChoice } from './handOrderChoice';
 import { manaAmountWords } from './manaAmount';
 import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
@@ -1667,7 +1668,7 @@ const trigLine = (t: NonNullable<Question['trig']>): string => [t.of > 1 ? tw('s
 /** "Result: 7": what choosing this effect first ends in (616.1). */
 const resultWords = (r?: [number, number]): string => (!r ? '' : r[0] === r[1] ? tw('st2.result', { n: r[0] }) : tw('st2.resultRange', { min: r[0], max: r[1] }));
 
-function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
+function plainOptions(state: TableState, q: Question | undefined, handOrder: HandOrder): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
   const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : stackChoiceName(state, state.rules as never, id, SEAT) ?? q.calls?.[id] ?? nameOf(state, id));
@@ -1679,7 +1680,7 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
     case 'choose_option': if (q.spend) { const s = q.spend; return s.ways.slice(0, 40).map((w) => { const a = poolOfWay(s, w); return { label: tw('choice.spend', { mana: a.map((k) => `{${k}}`).join('') }), answer: a }; }); }
       return q.options.map((o, i) => ({ label: [optionWords(o, q.optionAsks?.[i]), resultWords(q.optionResults?.[i])].filter(Boolean).join(' · '), answer: i }));
     case 'choose_objects': return [
-      ...(q.min <= 1 && q.max >= 1 ? likeHand(state, SEAT, q.among).map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
+      ...(q.min <= 1 && q.max >= 1 ? likeHand(state, SEAT, q.among, handOrder).map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
       ...(q.min === 0 ? [{ label: tw('choice.none'), answer: [] as string[] }] : []),
     ];
     default: return [];
@@ -1716,6 +1717,7 @@ const mustTargetWords = (q: Question) => tw(q.kind === 'choose_objects' && !q.mi
 function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, cancel, replay, refused, onSee, onAside, engine }: { /** It can't be cancelled: "Choose for me" instead. */ mustAnswer?: boolean; /** …as the target of a triggered ability (603.3d): that is said. */ mustTarget?: boolean; state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; /** The last declaration wasn't allowed: giving it up asks it again. */ refused?: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const handOrder = useHandOrderChoice();
   return (
     // Centred like the other sheets, inside the safe area, over a scrim; drawn on the table (no Modal).
     <View style={[styles.plainWrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }]} testID="plain-answers">
@@ -1731,7 +1733,7 @@ function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, c
           {about}
           {q ? <NoCast q={q} state={state} /> : null}
           {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} min={q.min} /> : null}
-          {plainOptions(state, q).map((o, i) => (o.iid
+          {plainOptions(state, q, handOrder).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
           {q && (!replay || mustAnswer) ? <Row label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
@@ -1819,6 +1821,7 @@ function SpendMana({ spend, picked, setPicked, answer }: { spend: SpendAsk; pick
 
 export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
+  const handOrder = useHandOrderChoice();
   const draft = draftKey ? drafts.get(draftKey) : undefined;
   // Creatures that must attack or block (508.1d, 509.1c) start picked; the player may still change it.
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : q.kind === 'choose_option' && q.spend ? surelySpent(q.spend) : undefined) ?? []);
@@ -1907,7 +1910,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     }
     case 'choose_objects':
     case 'search': {
-      const among = q.kind === 'search' ? [...q.among, ...q.unsure] : likeHand(state, SEAT, q.among);
+      const among = q.kind === 'search' ? [...q.among, ...q.unsure] : likeHand(state, SEAT, q.among, handOrder);
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
       // Identical tokens (one pile on the board) stay one pile here: a tap picks one of them, the next tap one more.

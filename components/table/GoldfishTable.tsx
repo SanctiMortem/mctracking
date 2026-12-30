@@ -86,6 +86,7 @@ import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from '
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { useHandOrder } from './handOrder';
+import { setHandOrder, useHandOrderChoice } from './handOrderChoice';
 import { dutyChips } from './combatDuties';
 import { castBarred } from './castBarred';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
@@ -403,6 +404,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const myMat = table.mats.find((m) => m.seat === SEAT)!;
   // The attack and block questions answered on the table, and the cards any other question lets this phone pick.
   const board = useBoardView();
+  const handOrder = useHandOrderChoice();
   const laneOn = useRef(false);
   const pick = useCombatPick(state, rules ?? null, laneOn);
   const pickRef = useRef(pick);
@@ -1280,6 +1282,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     token: <SheetAction label={tw('menu.token')} disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />,
     discard: <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />,
     list: <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />,
+    handOrder: <SheetAction label={tw(handOrder === 'drawn' ? 'menu.handDrawn' : 'menu.handCost')} hint={tw(handOrder === 'drawn' ? 'menu.handDrawnHint' : 'menu.handCostHint')} onPress={() => setHandOrder(handOrder === 'drawn' ? 'cost' : 'drawn')} />,
     boardShow: rules && state.players.length > 1 ? <SheetAction label={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}`)} hint={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}Hint`)} onPress={() => { const next = nextBoardShow(showMode); setShowMode(next); void setBoardShow(next); }} /> : null,
     recap: visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); if (!rules) close(); }} /> : null,
     dice: <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />,
@@ -1619,6 +1622,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} />
             {menuRows.dice}
             {menuRows.list}
+            {menuRows.handOrder}
             {/* Two settings of what the board plays: behind one row; when only one of them applies, that one itself. */}
             {menuRows.boardShow && menuRows.recap ? <SheetAction label={tw('menu.show')} hint={tw('menu.showHint')} onPress={() => setSheet({ kind: 'menu-show' })} /> : menuRows.boardShow ?? menuRows.recap}
             <SheetAction label={tw('menu.fix')} hint={tw('menu.fixHint')} onPress={() => setSheet({ kind: 'menu-fix' })} />
@@ -1630,6 +1634,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             {menuRows.untap}
             {menuRows.token}
             {menuRows.list}
+            {menuRows.handOrder}
             {menuRows.recap}
             {menuRows.dice}
             {menuRows.log}
