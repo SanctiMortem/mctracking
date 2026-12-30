@@ -63,6 +63,7 @@ const CARDS: Record<string, Spec> = {
   'Test Exile': ['Instant', '{0}', null, 'Exile target creature.'],
   'Test Wings': ['Instant', '{0}', null, 'Target creature gains flying until end of turn.'],
   'Test Bolt': ['Instant', '{0}', null, 'Test Bolt deals 1 damage to target creature.'],
+  'Test Sweep': ['Instant', '{0}', null, 'Test Sweep deals 2 damage to each creature.'],
   'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
 };
 const none = async () => [];
@@ -72,7 +73,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Test Sweep', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -172,6 +173,17 @@ it('an attacker that dies: the total it was part of changes as its death is seen
   await pass(600);
   expect(sum()).not.toBe(was);
   expect(screen.getByTestId('show-stage')).toBeTruthy();
+});
+
+it('one that lives of a spell nobody was stopped for: its numbers from before, until its arrow lands', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 2'), pt = () => within(screen.getByTestId(`show-hit-${wolf}`)).queryAllByText(/^\d+\/\d+$/).map((x) => [x.props.children].flat().join(''));
+  murder(p, 0, p.real(1, 'Wolf 2'), true, 'Test Growth');
+  for (let i = 0; i < 5; i++) await pass(1000);
+  murder(p, 0, '', true, 'Test Sweep');
+  for (let i = 0; i < 40 && !screen.queryByTestId(`show-hit-${wolf}`); i++) await pass(50);
+  expect(pt()).toEqual(['5/5']);
+  await pass(1200);
+  expect(pt()).toEqual(['5/3']);
 });
 
 it('a creature of theirs that does not fight: it is lit in its small picture', async () => {
