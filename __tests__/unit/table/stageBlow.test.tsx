@@ -49,7 +49,7 @@ it('one clock for all of them; the way to a player is under the cards, its head 
   expect(screen.getByTestId('blow-under').children).toHaveLength(1);
   expect(screen.getByText('4')).toBeTruthy();
   const shaft = styleOf(screen.getAllByTestId('blow-shaft')[1]);
-  expect([shaft.left, shaft.width]).toEqual([10, 103]);
+  expect([shaft.left, shaft.width]).toEqual([10, 105.1]);
   // At the end they fade as they stand, and then are ready again.
   mockTimed.length = 0;
   s.rerender(draw([], null));
@@ -57,6 +57,23 @@ it('one clock for all of them; the way to a player is under the cards, its head 
   expect(screen.getByText('4')).toBeTruthy();
   act(() => { jest.advanceTimersByTime(210); });
   expect(screen.queryByText('4')).toBeNull();
+});
+
+it.each([1, 0.7, 1.4])('fine, as picked (thickness B), at scale %s: the shaft meets the notch of its head, short of the tip', (k) => {
+  const s = render(draw([], null));
+  const drawnOut = (calm: boolean) => s.rerender(<BlowArrows arrows={[P({ k, s: k, n: 4 })]} run="1:0" calm={calm} />);
+  // (The stand-in's clock is read when drawn: twice more, for its end.)
+  drawnOut(false); drawnOut(true); drawnOut(false);
+  const shaft = styleOf(screen.getAllByTestId('blow-shaft')[0]), head = styleOf(screen.getAllByTestId('blow-head')[0]), bead = styleOf(screen.getByTestId('blow-number'));
+  const near = (a: unknown, b: number) => expect(a).toBeCloseTo(b, 6);
+  near(shaft.height, 1.5 * k); near(head.width, 9 * k); near(head.height, 7 * k);
+  expect([shaft.outlineWidth, bead.borderWidth]).toEqual([0.5, 1]);
+  expect(styleOf(screen.getByText('4'))).toMatchObject({ fontWeight: '600', fontSize: 10 * k, lineHeight: 14 * k });
+  // Both on the arrow's own line.
+  near(Number(shaft.top) + Number(shaft.height) / 2, 20); near(Number(head.top) + Number(head.height) / 2, 20);
+  // In the head's own measure: the notch is at 2.5, the tip at 8.2; the shaft's end is 0.4 from the notch, under the two dark edges.
+  const at = head.transform.find((x) => 'translateX' in x)!.translateX as number;
+  near((Number(shaft.width) - at) / k, 2.1); near(at + 8.2 * k, 111 + 0.2 * k);
 });
 
 it('the lane\'s plan gives way as the pause ends, once, and stays away; it is back only when more damage is to come', () => {

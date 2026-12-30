@@ -98,6 +98,18 @@ it('the shared one: from where the total stood, its sum in that place, all over 
   expect([a.s, a.middle]).toEqual([1, true]);
 });
 
+it('a number in a tight lane: smaller, never under nine points, and its bead still in the gap', () => {
+  const m = model([[1, [['m1']]]]), at = (row: number) => laneArrows(plan(m, [hit('m1', 1, 5)]), lay({ m1: [80, 200] }, { columns: new Map([['x', { far: row }]]) as unknown as StageLayout['columns'] }))[0];
+  // (The gap begins at 70, under the step track.)
+  expect(at(92).s).toBe(1);
+  expect(at(91).s).toBeCloseTo(17 / 18);
+  const least = at(88.8);
+  expect([least.s, least.ny]).toEqual([0.9, 79.4]);
+  // The figure is 10 at scale 1; the bead a line of 14 and its border.
+  expect(10 * least.s).toBe(9);
+  expect(14 * least.s + 2).toBeLessThan(18.8 - 2 * 2);
+});
+
 it('the frames: 4 around, 2 between two that stand close, none for an unblocked one', () => {
   const l = lay({ a: [10, 200], x: [10, 100], b: [60, 200], y: [60, 100], z: [105, 100], c: [250, 200] });
   const f = framesOf([{ key: 'a', blockers: ['x'] }, { key: 'b', blockers: ['y', 'z'] }, { key: 'c', blockers: [] }], l);
