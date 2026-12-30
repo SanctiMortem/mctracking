@@ -111,11 +111,11 @@ function ask(make: (t: TableState) => Question) {
   return { answers, whole };
 }
 
-it('the question names the owner under each card and lists the others by player', () => {
+it('the question divides the cards by owner and lists the others by player', () => {
   const { whole, answers } = ask((t) => ({ kind: 'choose_objects', seat: 0, among: [tops(t, 0)[0], tops(t, 1)[0]], min: 0, max: 2, text: 'Gabo: cast any of them now without paying?', revealed: ['Forest', 'Island'],
     shownBy: [{ seat: 2, how: 'exiled', names: ['Forest'] }, { seat: 0, how: 'exiled', names: ['Island'] }] }));
-  expect(screen.getByTestId(`choice-where-${tops(whole, 0)[0]}`)).toHaveTextContent('Your card');
-  expect(screen.getByTestId(`choice-where-${tops(whole, 1)[0]}`)).toHaveTextContent("Ana's card");
+  expect(within(screen.getByTestId('choice-group-cards-0')).getByText('Your cards · 1')).toBeTruthy();
+  expect(within(screen.getByTestId('choice-group-cards-1')).getByText("Ana's cards · 1")).toBeTruthy();
   expect(screen.getAllByTestId(/^told-/).map((x) => x.props.testID)).toEqual(['told-exiled-0', 'told-exiled-2']);
   expect(screen.getByText('You: exiled from your library: Island')).toBeTruthy();
   expect(screen.getByText('Cara: exiled from their library: Forest')).toBeTruthy();

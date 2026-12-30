@@ -2485,6 +2485,9 @@
       "copyHint": "la posición exacta, para mandarla si algo falla"
     },
     "where": {
+      "players": "Jugadores",
+      "cards": "Tus cartas",
+      "cardsOf": "Cartas de {{name}}",
       "card": "Tu carta",
       "cardOf": "Carta de {{name}}",
       "stack": "En la pila",

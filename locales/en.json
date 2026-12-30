@@ -2485,6 +2485,9 @@
       "copyHint": "the exact position, to send if the game misbehaves"
     },
     "where": {
+      "players": "Players",
+      "cards": "Your cards",
+      "cardsOf": "{{name}}'s cards",
       "card": "Your card",
       "cardOf": "{{name}}'s card",
       "stack": "On the stack",
