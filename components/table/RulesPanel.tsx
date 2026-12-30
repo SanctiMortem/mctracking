@@ -1022,6 +1022,9 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
   const { cardActions } = rules;
   const ways = useMemo(() => (wayOf ? castWays(cardActions(wayOf)) : []), [wayOf, cardActions, state]);
   const { payableWays } = rules;
+  // Mana abilities with a cost of their own (a filter land's {1}, a Signet's): used first, from here. (Read again when the sheet or the table changes, not at every tap on a source.)
+  const { manaFirst } = rules;
+  const first = useMemo(() => (ask ? manaFirst?.(ask) ?? [] : []), [ask, manaFirst, state]);
   const canPay = useMemo(() => (ways.length >= 2 ? payableWays?.(ways) ?? [] : []), [ways, payableWays]);
   if (!ask || held) return null;
   const floatingPool = poolOf(rules.snap, SEAT);
@@ -1158,8 +1161,13 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
+      {autoPay === null && !helped && !elsewhere ? <Text style={styles.hint}>{tw(first.some((f) => !f.unpaid) ? 'pay.makeFirst' : 'pay.cantCover')}</Text> : null}
       <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} need={ask.total - paid} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
+      {first.length ? <Text style={styles.manaSection}>{tw('resolvePay.makeMana')}</Text> : null}
+      {first.map((f) => (
+        <Row key={`first-${f.key}`} disabled={f.unpaid} label={`${tw(f.cost ? 'pay.firstCost' : 'pay.firstUse', { name: f.name, cost: f.cost ?? '' })}${f.iids.length > 1 ? ` ×${f.iids.length}` : ''}`}
+          hint={`${f.label}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
+      ))}
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} countStyle={styles.hint} />

@@ -309,7 +309,7 @@ export interface TableState {
  */
 export type TableEvent =
   | { type: 'shuffle'; seat: SeatId; order: string[] }
-  | { type: 'draw'; seat: SeatId; count: number; /** The player already chose to draw these rather than replace each (614.11): not asked again. */ asked?: true }
+  | { type: 'draw'; seat: SeatId; count: number; /** The card that said to draw, for the line in the log: only one everybody can see (never face down, nor in a hand or library). */ by?: string; /** The player already chose to draw these rather than replace each (614.11): not asked again. */ asked?: true }
   | {
       type: 'move';
       seat: SeatId;

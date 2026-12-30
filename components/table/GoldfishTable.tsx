@@ -353,7 +353,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const questionHeld = settling || reveals.open;
   // The pay sheet too, after any sheet it is opened from (the Mana sheet, the {T} picker, a graveyard): dropped by iOS, it
   // stayed open unseen, with every later payment and question behind it (Gabo, 2026-12-28: a Signet "is freezing the app").
-  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek)), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
+  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek || (!rules.payAsk && rules.snap.pending?.seat === SEAT))), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
