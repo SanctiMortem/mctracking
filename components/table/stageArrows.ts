@@ -41,11 +41,11 @@ export function pathOf(from: Point, to: Point, o: { k: number; red: boolean; n: 
 /** From one card to another. */
 export const between = (a: Box, b: Box, k: number): [Point, Point] => [edge(a, mid(b), ARROW.out * k), edge(b, mid(a), ARROW.into * k)];
 
-/** The name and life at the top of a player's part of the lane are this high (CombatStage's `doorName`). */
-const NAME_H = 16;
+/** What stands at the top of a player's part of the lane, name and life over the lands (CombatStage's `Door`), is this high at the phone's own letter size; and the middle of a total is this far below its place, its sum this far from the shaft. */
+const NAME_H = 28, SUM_MID = 8, SUM_ROOM = 11;
 
 /** The arrows of this beat in the lane as it stands. One whose card has no place is left out (its result still shows). */
-export function laneArrows(plan: BeatPlan, l: StageLayout): ArrowPath[] {
+export function laneArrows(plan: BeatPlan, l: StageLayout, /** How much larger than drawn its words are. */ letters = 1): ArrowPath[] {
   const k = l.geo.f, hidden = new Set(l.more.flatMap((x) => x.ids));
   const box = (key: string | null): Box | null => { const s = key && !hidden.has(key) ? l.spots.get(key) : undefined; return s ? { x: s.x, y: s.y, width: s.w, height: s.w * CARD_RATIO } : null; };
   /** Under a player's name in their part, or for yourself the gold line: at this x. */
@@ -53,13 +53,16 @@ export function laneArrows(plan: BeatPlan, l: StageLayout): ArrowPath[] {
     const i = l.doors.findIndex((d) => d.seat === seat), d = l.doors[i];
     if (!d) return seat === 0 ? { x: x ?? l.totals.get('you')?.x ?? l.track.x, y: l.geo.near } : null;
     const room = ARROW.clear * k, half = Math.max(0, d.width / 2 - room);
-    return { x: x === null ? d.x : Math.max(d.x - half, Math.min(d.x + half, x)), y: d.y + NAME_H + ARROW.under };
+    return { x: x === null ? d.x : Math.max(d.x - half, Math.min(d.x + half, x)), y: d.y + NAME_H * letters + ARROW.under };
   };
   return plan.arrows.flatMap((a, i) => {
     const o = { k, red: a.red, n: a.says ? a.n : null, at: i * plan.step };
     if (a.crowd) {
-      const tops = a.crowd.flatMap((c) => box(c)?.y ?? []), to = player(a.seat!, null);
-      return tops.length && to ? [pathOf({ x: to.x, y: Math.min(...tops) }, to, { ...o, under: true })] : [];
+      // (It leaves from where the lane's total stood, which is gone by now: its sum takes that place.)
+      const key = `p${a.seat}`, at = l.totals.get(key) ?? l.asides.get(key) ?? (a.seat === 0 ? l.totals.get('you') : undefined), to = player(a.seat!, null);
+      if (!at || !to) return [];
+      const foot = { x: at.x, y: at.y + SUM_MID }, far = Math.hypot(to.x - foot.x, to.y - foot.y) || 1, room = Math.min(1, (SUM_ROOM * k) / far);
+      return [{ ...pathOf({ x: foot.x + (to.x - foot.x) * room, y: foot.y + (to.y - foot.y) * room }, to, o), nx: foot.x, ny: foot.y }];
     }
     const from = box(a.from), aimed = box(a.to);
     if (!from) return [];

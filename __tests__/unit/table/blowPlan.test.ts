@@ -66,7 +66,7 @@ it('a planeswalker: to its card, with the number; out of sight, to whose it is',
 });
 
 const lay = (spots: Record<string, [number, number, number?]>, o: Partial<StageLayout> = {}) => ({
-  geo: { f: 1, near: 300 }, spots: new Map(Object.entries(spots).map(([k, [x, y, w = 40]]) => [k, { x, y, w, z: 5 }])), more: [], doors: [{ seat: 1, x: 100, y: 10, width: 120 }], totals: new Map(), track: { x: 187, y: 0 }, ...o,
+  geo: { f: 1, near: 300 }, spots: new Map(Object.entries(spots).map(([k, [x, y, w = 40]]) => [k, { x, y, w, z: 5 }])), more: [], doors: [{ seat: 1, x: 100, y: 10, width: 120 }], totals: new Map([['p1', { x: 100, y: 120 }]]), asides: new Map(), track: { x: 187, y: 0 }, ...o,
 }) as unknown as StageLayout;
 const tip = (a: { x: number; y: number; angle: number; length: number }) => [a.x + a.length * Math.cos(a.angle), a.y + a.length * Math.sin(a.angle)].map(Math.round);
 
@@ -76,15 +76,15 @@ it('where they lie: 7 inside a card, 1 under a name and never past its part; min
   const h = 40 * 1.4;
   expect(Math.abs(tip(a)[1] - (80 + h - 7))).toBeLessThan(2);
   expect(Math.abs(a.x - c.x)).toBeCloseTo(10);
-  expect([tip(b), b.under, a.under, b.n]).toEqual([[148, 27], true, false, 5]);
+  expect([tip(b), b.under, a.under, b.n]).toEqual([[148, 39], true, false, 5]);
   const [d] = laneArrows(plan(model([[0, [['b1']]]]), [hit('b1', 0, 4)]), lay({ b1: [200, 150] }, { doors: [] }));
   expect([tip(d), d.red]).toEqual([[220, 300], true]);
 });
 
-it('the shared one: straight up at the name, from the top of the row', () => {
+it('the shared one: from where the total stood, its sum in that place, all over the cards', () => {
   const names = ['m1', 'm2', 'm3', 'm4'], m = model([[1, names.map((x): Fight => [x])]]);
   const [a] = laneArrows(plan(m, names.map((x) => hit(x, 1, 2))), lay(Object.fromEntries(names.map((x, i) => [x, [i * 60, 200 + i]]))));
-  expect([a.x, a.y, tip(a), a.under, a.n]).toEqual([100, 200, [100, 27], true, 8]);
+  expect([a.x, a.y, tip(a), a.under, a.n, a.nx, a.ny]).toEqual([100, 117, [100, 39], false, 8, 100, 128]);
 });
 
 it('the frames: 4 around, 2 between two that stand close, none for an unblocked one', () => {
