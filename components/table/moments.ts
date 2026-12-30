@@ -29,8 +29,8 @@ export interface Moment {
   by: number | null;
   times: number;
   life: { seat: number; n: number }[];
-  /** Combat: which creature hit whom. */
-  hits: { iid: string; seat: number }[];
+  /** Combat: which creature hit whom, and the life it cost. */
+  hits: { iid: string; seat: number; n?: number }[];
   /** Damage a card dealt to a creature (combat, a spell, an ability): from which card to which, how much. */
   strikes?: { from: string; to: string; n: number }[];
   /** Creatures that died of it. */
@@ -157,7 +157,7 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
     if (e.toSeat !== undefined) {
       // (Damage that didn't cost life: infect, or life that can't change.)
       const room = left.get(e.toSeat) ?? 0;
-      if (room <= -e.amount || room < 0) { hit(g, e.toSeat, Math.max(room, -e.amount)); if (e.combat) { addSource(g, e.source.iid); if (e.source.iid) g.hits.push({ iid: e.source.iid, seat: e.toSeat }); } }
+      if (room <= -e.amount || room < 0) { const n = Math.min(-room, e.amount); hit(g, e.toSeat, -n); if (e.combat) { addSource(g, e.source.iid); if (e.source.iid) g.hits.push({ iid: e.source.iid, seat: e.toSeat, n }); } }
     }
     if (e.toObj?.iid) { if (e.combat) fought.add(e.toObj.iid); else burnt.set(e.toObj.iid, g); }
     if (e.toObj?.iid && e.source.iid && e.source.iid !== e.toObj.iid) (g.strikes ??= []).push({ from: e.source.iid, to: e.toObj.iid, n: e.amount });

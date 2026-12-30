@@ -84,7 +84,7 @@ export const PlanView = Animated.View, PlanText = Animated.Text;
 
 interface Part { t: SharedValue<number>; p: ArrowPath | undefined; color: string; dark: string; calm: boolean }
 /** How far it is drawn, 0 to 1. */
-function drawn(t: number, at: number, calm: boolean): number {
+export function drawn(t: number, at: number, calm: boolean): number {
   'worklet';
   const x = Math.min(1, Math.max(0, (t - at) / (calm ? C.still : C.arrow)));
   return calm ? x : DRAWN(x);
@@ -106,12 +106,13 @@ function Head({ t, p, color, dark, calm }: Part) {
   const style = useAnimatedStyle(() => { const e = on ? drawn(t.value, at, calm) : 0; return { opacity: calm ? e : Math.min(1, e / 0.3), transform: [{ rotate: turn }, { translateX: calm ? end : e * end }] }; }, [at, calm, end, on, turn]);
   return (
     <Animated.View style={[{ position: 'absolute', left: p?.x ?? 0, top: (p?.y ?? 0) - 3.5 * k, width: 9 * k, height: 7 * k, transformOrigin: START }, style]} testID="blow-head">
-      <Svg width={9 * k} height={7 * k} viewBox="0 0 9 7"><Path d="M1 1 L8.2 3.5 L1 6 L2.5 3.5 Z" fill={color} stroke={dark} strokeOpacity={0.7} strokeWidth={0.5} strokeLinejoin="round" /></Svg>
+      <HeadDrawing k={k} color={color} dark={dark} />
     </Animated.View>
   );
 }
+export const HeadDrawing = ({ k, color, dark }: { k: number; color: string; dark: string }) => <Svg width={9 * k} height={7 * k} viewBox="0 0 9 7"><Path d="M1 1 L8.2 3.5 L1 6 L2.5 3.5 Z" fill={color} stroke={dark} strokeOpacity={0.7} strokeWidth={0.5} strokeLinejoin="round" /></Svg>;
 
-function Says({ t, p, color, bg, text, font, calm }: Omit<Part, 'dark' | 'p'> & { p: ArrowPath; bg: string; text: string; font: string }) {
+export function Says({ t, p, color, bg, text, font, calm }: Omit<Part, 'dark' | 'p'> & { p: Pick<ArrowPath, 'at' | 'n' | 'nx' | 'ny' | 's'>; bg: string; text: string; font: string }) {
   const at = p.at + (calm ? 0 : C.arrowNumber), k = p.s;
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (t.value - at) / C.arrowNumberIn)) }), [at]);
   return (

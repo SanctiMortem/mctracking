@@ -283,38 +283,57 @@ it('before it happens a skull stands only on what would die: harm of another kin
   for (const k of ['tap', 'return_to_hand', 'exile', 'damage']) expect([k, ...says(k)]).toEqual([k, 'bad', false]);
 });
 
-describe('damage is drawn as a spark and its trace (the owner\'s pick, 2026-12-27)', () => {
+describe('damage is drawn as the lane\'s arrow, bowed (the owner\'s pick, 2026-12-30)', () => {
   const places: Places = {
     strip: 300, board: (seat) => ({ x: 0, y: seat ? 0 : 300, width: 360, height: 300 }),
     card: (iid) => (iid === 'bear' ? { x: 200, y: 400, width: 50, height: 70 } : iid === 'wolf' ? { x: 60, y: 100, width: 50, height: 70 } : iid === 'elf' ? { x: 250, y: 100, width: 50, height: 70 } : null),
   };
   const at = { root: { x: 0, y: 0, width: 360, height: 640 }, table: { x: 0, y: 60, width: 360, height: 460 }, boxes: new Map([[1, { x: 100, y: 10, width: 70, height: 40 }], [0, { x: 300, y: 10, width: 50, height: 40 }]]), bottom: 60 };
-  it('a fight: each creature to the one it hit, the two of a pair bowing apart; the one that dies of it is marked; a number by each point', () => {
+  const of = (m: Moment, p = places, gone = new Map<string, never>() as never) => sceneOf({ moment: m, before: table(), after: table({ seq: 9 }) }, p, gone, at);
+  it('a fight: each creature to the one it hit, the two of a pair bowing apart, one after another; the one that dies waits for its arrow', () => {
     const m = M({ kind: 'combat', by: 0, name: '', sources: [], strikes: [{ from: 'bear', to: 'wolf', n: 4 }, { from: 'wolf', to: 'bear', n: 2 }], dies: ['wolf'] });
     const scene = sceneOf({ moment: m, before: table(), after: table({ seq: 9, gone: ['wolf'] }) }, places, new Map([['wolf', { x: 60, y: 40, width: 50, height: 70 }]]), at);
-    expect(scene.strokes.map((q) => [q.key, q.lethal, q.n])).toEqual([['kbear>wolf', true, 4], ['kwolf>bear', false, 2]]);
-    const [a, b] = scene.strokes;
-    expect(a.path.line).not.toBe(b.path.line);
-    // Each starts and ends off the cards' edges, not at their middles.
-    expect(a.path.tip.y).toBeGreaterThan(100 + 70);
-    expect(b.path.tip.y).toBeLessThan(400 + 60);
-    // The spark flies the curve from its start to its tip.
-    expect(a.path.points).toHaveLength(13);
-    expect(a.path.points[0]).toEqual(a.path.start);
-    expect(a.path.points[12]).toEqual({ x: a.path.tip.x, y: a.path.tip.y });
+    expect(scene.arrows.map((q) => [q.key, q.n, q.at, q.red])).toEqual([['kbear>wolf', 4, 140, false], ['kwolf>bear', 2, 260, true]]);
+    expect(scene.looks.find((l) => l.iid === 'wolf')).toMatchObject({ as: 'dead', falls: 140 });
+    // Each ends inside the card it hits; the bends lie on two sides of the way between them.
+    const [a, b] = scene.arrows;
+    expect(a.bow.to.y).toBeCloseTo(165);
+    expect(b.bow.to.y).toBeCloseTo(465);
+    const over = (p: { x: number; y: number }) => Math.sign((85 - 225) * (p.y - 495) - (135 - 495) * (p.x - 225));
+    expect(over(a.bow.ctl)).toBe(-over(b.bow.ctl));
     // A fight between two creatures in which nobody died is still a moment, and yours to see when one of them is yours.
     expect(plain(M({ kind: 'combat', strikes: [{ from: 'bear', to: 'wolf', n: 1 }] }))).toBe(false);
     expect(livesNow(M({ kind: 'combat', by: 2, sources: [], strikes: [{ from: 'wolf', to: 'bear', n: 1 }] }), table(), { mode: 'stops', seen: new Set() })).toBe(true);
     expect(livesNow(M({ kind: 'combat', by: 2, sources: [], strikes: [{ from: 'wolf', to: 'elf', n: 1 }] }), table(), { mode: 'stops', seen: new Set() })).toBe(false);
   });
-  it('a creature that hits a player: one stroke to that player; nothing is drawn for a stop (it has not happened) nor for a turn summed up', () => {
-    const hit = M({ kind: 'combat', by: 1, sources: [{ iid: 'elf', gone: false }], hits: [{ iid: 'elf', seat: 0 }], life: [{ seat: 0, n: -3 }] });
-    const scene = sceneOf({ moment: hit, before: table(), after: table({ seq: 9, life: [37, 40, 40] }) }, places, new Map(), at);
-    expect(scene.strokes.map((q) => q.key)).toEqual(['q0:0']);
-    expect(scene.strokes[0]).toMatchObject({ lethal: false, good: false });
+  it('one that struck twice: one arrow with all it dealt', () => {
+    expect(of(M({ kind: 'combat', strikes: [{ from: 'bear', to: 'elf', n: 2 }, { from: 'bear', to: 'elf', n: 2 }] })).arrows.map((q) => q.n)).toEqual([4]);
+  });
+  it('a creature that hits a player: its tip just under their box, its number on it and not by the box; nothing for a stop nor a turn summed up', () => {
+    const hit = M({ kind: 'combat', by: 1, sources: [{ iid: 'elf', gone: false }], hits: [{ iid: 'elf', seat: 0, n: 3 }], life: [{ seat: 0, n: -3 }] });
+    const scene = of(hit);
+    expect(scene.arrows.map((q) => [q.key, q.n, q.red, q.bow.to])).toEqual([['q0:0', 3, true, { x: 312, y: 51 }]]);
+    expect(scene.nums).toEqual([]);
+    // What no arrow says stays by the box: more lost than it dealt, a hit nobody can place, life gained.
+    expect(of(M({ ...hit, life: [{ seat: 0, n: -5 }] })).nums).toMatchObject([{ n: -2 }]);
+    expect(of(M({ ...hit, sources: [] })).nums).toMatchObject([{ n: -3 }]);
+    const gain = of(M({ kind: 'triggered', sources: [{ iid: 'elf', gone: false }], life: [{ seat: 1, n: 2 }] }));
+    expect([gain.arrows.length, gain.strokes.map((q) => q.key), gain.nums[0].n]).toEqual([0, ['q1:0'], 2]);
     const s = table({ rules: { priority: 0, items: [item({ source: { iid: 'elf', oracleId: null, name: 'Elf' }, kind: 'activated', targets: { t0: [{ seat: 0 }] } as never })] } });
     expect(stageOf(aimOf(stopOf(s)!, s), places, new Map(), at).lines).toEqual([]);
-    const sum = turnChanges(table(), table({ seq: 9, turn: 5, life: [38, 40, 42] }))!;
-    expect(sceneOf({ moment: sum, before: table(), after: table({ seq: 9, turn: 5, life: [38, 40, 42] }) }, places, new Map(), at).strokes).toEqual([]);
+    const sum = turnChanges(table(), table({ seq: 9, turn: 5, life: [38, 40, 42] }))!, told = of(sum);
+    expect([told.arrows, told.strokes]).toEqual([[], []]);
+    expect(told.nums.length).toBeGreaterThan(0);
+  });
+  it('three attackers on one player share an arrow with the sum', () => {
+    const m = M({ kind: 'combat', by: 1, sources: ['elf', 'wolf', 'bear'].map((iid) => ({ iid, gone: false })), hits: ['elf', 'wolf', 'bear'].map((iid, k) => ({ iid, seat: 0, n: k + 1 })), life: [{ seat: 0, n: -6 }] });
+    expect(of(m).arrows.map((q) => [q.key, q.n])).toEqual([['q0:0', 6]]);
+  });
+  it('more than six hits: the six largest, in their order, closer together; the others only show what they did', () => {
+    const p: Places = { ...places, card: (iid) => { const k = Number(iid.slice(1)); return { x: 10 + (k % 8) * 42, y: k < 8 ? 100 : 400, width: 30, height: 42 }; } };
+    const m = M({ kind: 'combat', strikes: Array.from({ length: 8 }, (_, k) => ({ from: `c${k}`, to: `c${k + 8}`, n: k === 0 || k === 3 ? 1 : 5 })) });
+    const { arrows } = of(m, p);
+    expect(arrows.map((q) => q.key)).toEqual([1, 2, 4, 5, 6, 7].map((k) => `kc${k}>c${k + 8}`));
+    expect(arrows.map((q) => q.at)).toEqual([140, 230, 320, 410, 500, 590]);
   });
 });

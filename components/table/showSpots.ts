@@ -51,11 +51,10 @@ export function arrow(from: { x: number; y: number }, to: { x: number; y: number
 
 /**
  * The way from the edge of one box to the edge of another (or to a point), one gentle curve: what a spark flies along and
- * the hairline it leaves (BoardShow.tsx). `flip`: bow the other way (the second
- * of two that answer each other). `line`: the curve; `length`: a little more than its true length; `tip`: where it ends
+ * the hairline it leaves (BoardShow.tsx, life a card gave). `line`: the curve; `length`: a little more than its true length; `tip`: where it ends
  * and the way it is going there (`angle`, radians).
  */
-export function quill(from: { x: number; y: number; width: number; height: number }, to: { x: number; y: number; width?: number; height?: number }, flip = false): { line: string; length: number; tip: { x: number; y: number; angle: number }; start: { x: number; y: number }; /** The curve at 13 even steps, start to tip: where something travelling along it is. */ points: { x: number; y: number }[] } {
+export function quill(from: { x: number; y: number; width: number; height: number }, to: { x: number; y: number; width?: number; height?: number }): { line: string; length: number; tip: { x: number; y: number; angle: number }; start: { x: number; y: number }; /** The curve at 13 even steps, start to tip: where something travelling along it is. */ points: { x: number; y: number }[] } {
   const a = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
   const b = { x: to.x + (to.width ?? 0) / 2, y: to.y + (to.height ?? 0) / 2 };
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -64,7 +63,7 @@ export function quill(from: { x: number; y: number; width: number; height: numbe
   const s0 = Math.min(off(from.width, from.height), d * 0.35), s1 = to.width === undefined || to.height === undefined ? 0 : Math.min(off(to.width, to.height), d * 0.35);
   const p = { x: a.x + ux * s0, y: a.y + uy * s0 }, q = { x: b.x - ux * s1, y: b.y - uy * s1 };
   const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-  const bend = Math.min(26, len * 0.13) * (dx >= 0 ? -1 : 1) * (flip ? -1 : 1);
+  const bend = Math.min(26, len * 0.13) * (dx >= 0 ? -1 : 1);
   const c = { x: (p.x + q.x) / 2 - uy * bend, y: (p.y + q.y) / 2 + ux * bend };
   const n = (v: number) => Math.round(v * 10) / 10;
   const on = (t: number) => ({ x: n((1 - t) * (1 - t) * p.x + 2 * (1 - t) * t * c.x + t * t * q.x), y: n((1 - t) * (1 - t) * p.y + 2 * (1 - t) * t * c.y + t * t * q.y) });

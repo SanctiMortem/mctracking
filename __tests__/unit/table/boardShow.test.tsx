@@ -82,13 +82,14 @@ it('draws the card over its place, an arrow and the number at the player, and cr
   expect(s.looks.map((l) => [l.iid, l.as, l.times])).toEqual([['dead', 'dead', undefined], ['a', 'did', 3]]);
   const did = s.looks[1].box;
   expect([did.x + did.width / 2, did.y + did.height / 2]).toEqual([125, 295]);
-  // (Under the player's box: its name and life stay readable.)
-  expect(s.nums[0]).toMatchObject({ n: -2, x: 330, y: 63 });
+  // (The arrow says the damage, its tip under the player's box; the life gained has its number there: name and life stay readable.)
+  expect(s.arrows.map((a) => [a.n, a.red, a.bow.to])).toEqual([[2, true, { x: 312, y: 51 }]]);
+  expect(s.nums).toEqual([expect.objectContaining({ key: 'n1', n: 2 })]);
   expect(s.lines.map((l) => l.tone)).toEqual(['bad', 'bad', 'good']);
 });
 
 it('a number goes to a player’s board when their box is scrolled away; one nobody can place is left out', () => {
-  const s = scene(M({ life: [{ seat: 2, n: -1 }, { seat: 3, n: -1 }] }));
+  const s = scene(M({ life: [{ seat: 2, n: 1 }, { seat: 3, n: 1 }] }));
   expect(s.nums).toEqual([expect.objectContaining({ key: 'n2', x: 195, y: 210 })]);
 });
 

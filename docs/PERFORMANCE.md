@@ -145,7 +145,7 @@ ever adds.
 - Movement that isn't `transform` or `opacity`, and anything that loops while nothing happens. On the table nothing loops.
   Two things there still move by layout, on the screen's own thread, for a fifth to a quarter of a second or while a finger
   holds them: the line between the boards (`SplitPanes.tsx`) and what rides up over the event line (`foot.tsx`). The show's
-  spark is moved by the app's own thread: see below.
+  green spark (life a card gave) is moved by the app's own thread: see below.
 
 - State of the live show in the table screen. What is on is kept beside it (`ShowQueue` in `BoardShow.tsx`): entering at a stop,
   entering with a result and leaving draw nothing of the table. It used to be 183 components each time it left. A budget of
@@ -170,10 +170,12 @@ ever adds.
   66, 71 at 124, 188 at 260 on the test board, where the whole board came down in one turn (nearly all of it is that
   memory). Early in a turn it is a few KB. Plan: send only what was added; an older phone must still get the whole.
 
-- **The live show's spark** (only with "Show what happens" on) is moved by the app's own thread for 1.0 to 1.4 s, so a busy
-  moment can make it stutter. Each part is told only while it changes: 2 messages a frame for one spark, 14 for six (they
-  were 7 and 43), at most 26; `sparkQuiet.test.tsx`. Next step, if a phone shows it stutters: the same drawing with its
-  numbers worked out on the screen's thread (Reanimated's animated props). It has to be looked at on a phone first.
+- **The live show's green spark** (only with "Show what happens" on, only for life a card gave) is moved by the app's own
+  thread for 1.0 to 1.4 s, so a busy moment can make it stutter. Each part is told only while it changes;
+  `sparkQuiet.test.tsx`. Damage no longer uses it: its bowed arrows (`bowArrows.tsx`) are 7 views each, 42 for six, moved by
+  transform and opacity on the UI thread, nothing drawn again while they grow. Each creature that dies of one has one view
+  more, so that its skull waits for the landing. Their ways are worked out once a moment (`bowPaths.ts`), about 2.5 ms for
+  six with 88 cards in sight, on the laptop as an interpreter.
 
 ## Not measured
 
