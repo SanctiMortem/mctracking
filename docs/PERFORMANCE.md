@@ -15,7 +15,7 @@ three, 88 at a table of four.
 | Components drawn for a tap (3 / 4 players) | 319 / 337 | 245 / 263 | 255 / 273 | `tableRenders.test.tsx` (13 events) |
 | … for a land played | 638 / 674 | 242 / 260 | 252 / 270 | same |
 | … for a card opened to read | 321 / 339 | 204 / 213 | 214 / 223 | same |
-| … for the game menu opened (307 / 316 until its long tail moved to two sheets, 2026-12-29) | | 288 / 297 | 298 / 307 | same |
+| … for the game menu opened (307 / 316 until its long tail moved to two sheets, 2026-12-29) | | 273 / 273 (a player nothing changed for is not drawn again, 2026-12-30) | 283 / 283 | same |
 | The gold line's handle and its padlock drawn for a card selected or tapped | the handle, each time | not at all; turning the padlock draws the handle only | not at all | `splitTable.test.tsx`, `combatRedraws.test.tsx` |
 | Cards on the battlefield drawn again | the changed ones | the changed ones | the changed ones | same |
 | Cards drawn as combat damage lands (3 players, 48 cards) | 42 | 0 while the lane holds for the blow, 1 as it closes | 0, then 8 | `combatRedraws.test.tsx`, `hitsReach.test.tsx` |
@@ -42,8 +42,9 @@ three, 88 at a table of four.
 
 "Cards" are the full ones on the battlefield (`BoardCard`). The combat lane draws its own light ones (a picture, a name, a
 size): each change draws only the ones it moves. The lane's motion is transform and opacity on the UI thread: at most one
-view per creature standing in it while it opens or closes (past 24 opposing creatures theirs fade instead), and eight lines
-on one clock for the blow. Nothing in it runs per frame in JS or loops.
+view per creature standing in it while it opens or closes (past 24 opposing creatures theirs fade instead), and the blow's
+arrows on one clock: three views each (shaft, head, its drawing), eight of each made ready as the lane opens, two more for a
+number, made as the arrows go out. Nothing in it runs per frame in JS or loops.
 
 A place in the rows (`Place`) is drawn only when it, or the card in it, changes (`samePlace.ts`); it used to be drawn at every
 change of the game. In your own rows each has one small animated style: it costs its making when the card comes to the board,
