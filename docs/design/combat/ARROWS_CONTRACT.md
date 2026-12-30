@@ -310,3 +310,10 @@ under the name. An arrow that stands 1.6 s may not lie on words. These differ fr
 11. **The older show is NOT part of this build.** With arrows that stand, a fight shown without the lane is a tangle
     across the cards and its line of words (`oldfull`, `olddefend`). Keep e850ca1e out; the older show stays as on
     develop until it has a design of its own. This withdraws answer 6.
+
+## After the frames of 85f487ed (2026-12-30): signed, with one small fix
+
+12. **Numbers of arrows to a planeswalker** sit at 25% of the way from the attacker, not 56%: the shafts meet at the
+    card, so at 56% the numbers pile up (`planeswalker-at1200`).
+13. Accepted as filmed: a spell's arrows start under the spell's own card, so those to cards the spell covers are
+    mostly hidden (the cards' own skull and light say it); the number about 1 clear at 320; the smaller number on iPad.
