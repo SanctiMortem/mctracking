@@ -102,7 +102,7 @@ it('against the computer: one tap resolves the creature and its trigger; the lin
   // The spell left, a card came: the same number in the hand as before.
   expect([p.stack(), p.inHand()]).toEqual([0, p.before]);
   expect(screen.getByLabelText(/^Lab Owl\. You drew a card/)).toBeTruthy();
-  expect(p.log().at(-1)).toBe('Drew a card with Lab Owl (You)');
+  expect(p.log().at(-1)).toBe('Lab Owl: Drew a card (You)');
 });
 
 it('triggering twice: both cards, on one line', () => {
@@ -140,7 +140,7 @@ it('cast onto your own spell waiting on the stack: one thing a tap, so the trigg
   p.wait(1000);
   p.resolve();
   expect([p.names(), p.inHand()]).toEqual([['Lab Salve:spell'], had + 1]);
-  expect(p.log()).toContain('Drew a card with Lab Owl (You)');
+  expect(p.log()).toContain('Lab Owl: Drew a card (You)');
 });
 
 it("cast onto the computer's spell: said in front of that spell, which still waits for you; then the line is the spell's again", () => {
