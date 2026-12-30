@@ -9,10 +9,10 @@ import { cd, kitCss } from './kit.mjs';
 const CARDS = {
   hellkite: ['hellkite', '6/6'], atarka: ['atarka', '6/4'], tyrant: ['tyrant', '6/5'], knight: ['knight', '2/2'], viper: ['viper', '1/1'], shaman: ['shaman', '2/2'], goblin: ['goblin', '1/1'],
   shinobi: ['shinobi', '5/4'], celebrant: ['celebrant', '4/1'], raptor: ['b4', '3/3'], a7: ['a7', '3/2'], strix: ['strix', '1/1'],
-  s1: ['spirit', '1/2'], s2: ['spirit', '1/2'], s3: ['spirit', '1/2'],
+  spile: ['spirit', '1/2', 8], s1: ['spirit', '1/2'], s2: ['spirit', '1/2'], s3: ['spirit', '1/2'],
 };
 const SK = '<svg class="sk" viewBox="0 0 16 16" width="22" height="22"><path fill="currentColor" fill-rule="evenodd" d="M8 1.5c-3.3 0-5.5 2.3-5.5 5.2 0 1.8.8 3.1 2 3.9v2.4c0 .6.4 1 1 1h5c.6 0 1-.4 1-1v-2.4c1.2-.8 2-2.1 2-3.9 0-2.9-2.2-5.2-5.500-5.200zM5.800 6a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zm4.400 0a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zM7.300 11.800h1.400L8 10.300z"/></svg>';
-const HTML = Object.fromEntries(Object.entries(CARDS).map(([id, [k, pt]]) => [id, cd({ k, pt }, 44) + SK]));
+const HTML = Object.fromEntries(Object.entries(CARDS).map(([id, [k, pt, n]]) => [id, cd({ k, pt, n }, 44) + SK]));
 const SMALL = { op: ['strix', 'a7', 'mustatk', 'a6', 'a8', 'infiltrator', 'a10', 'goldspanA'].map((k) => cd(k, 27)).join(''), me: ['mystic', 'goldspan', 'lathliss', 'shaman', 'viper', 'knight', 'hellkite', 'atarka', 'tyrant'].map((k) => cd(k, 30)).join('') };
 const SPELL = cd('tempest', 96);
 
@@ -55,6 +55,13 @@ ul{color:var(--ink2);padding-left:20px;max-width:72ch}li{margin:6px 0}
 .ar-s.old{top:-1px;height:2px;box-shadow:none;background:linear-gradient(90deg,rgba(233,196,0,0),#e9c400 70%,#e8ecf4)}
 .ar-h{position:absolute;top:-5.500px;left:0;width:12px;height:11px;opacity:0}.ar-h svg{display:block}
 .ar-n{position:absolute;transform:translate(-50%,-50%);opacity:0;background:var(--bg);border:1px solid var(--c);color:var(--tx);font:700 11px/16px WS;min-width:18px;text-align:center;padding:0 4px;border-radius:9px}
+.frl{position:absolute;inset:0;pointer-events:none;z-index:4}
+.fr{position:absolute;border-radius:7px}.k .cd{overflow:visible}
+.fr.line{border:1px solid rgba(233,196,0,.5)}.fr.line.pick{border-color:rgba(233,196,0,.24)}
+.fr.tray{background:rgba(182,199,232,.1)}.fr.tray.pick{background:rgba(182,199,232,.05)}
+.fr.corners i{position:absolute;width:9px;height:9px;border:0 solid rgba(233,196,0,.6)}.fr.corners.pick i{border-color:rgba(233,196,0,.28)}
+.fr.corners i:nth-child(1){left:0;top:0;border-width:1px 0 0 1px;border-top-left-radius:7px}.fr.corners i:nth-child(2){right:0;top:0;border-width:1px 1px 0 0;border-top-right-radius:7px}
+.fr.corners i:nth-child(3){left:0;bottom:0;border-width:0 0 1px 1px;border-bottom-left-radius:7px}.fr.corners i:nth-child(4){right:0;bottom:0;border-width:0 1px 1px 0;border-bottom-right-radius:7px}
 .gold{--c:#e9c400}.red{--c:#d96070}
 `;
 
@@ -66,11 +73,13 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <div class="top">
 <div class="ph cbt ar"><div class="hd">
 <div class="ch" data-p="ana"><div><b>Ana</b><strong>31</strong></div></div><div class="ch" data-p="beto"><div><b>Beto</b><strong>40</strong></div></div><div class="ch" data-p="caro"><div><b>Caro</b><strong>27</strong></div></div><div class="me" data-p="me"><strong>34</strong></div></div>
-<div class="stg2"></div><div class="bb"><span id="strip"></span><i>All</i><i>OK</i></div><div class="arl un"></div><div class="arl ov"></div></div>
+<div class="stg2"></div><div class="bb"><span id="strip"></span><i>All</i><i>OK</i></div><div class="frl"></div><div class="arl un"></div><div class="arl ov"></div></div>
 
 <div class="side">
 <div class="grp"><span>The arrow</span><div id="opts"><button data-v="t">Today</button><button data-v="a">A · each hit</button><button data-v="b">B · one per fight</button><button data-v="c">C · in order</button></div></div>
-<div class="grp"><span>The case</span><div id="scenes"><button data-v="fight">A fight</button><button data-v="pile">Damage divided</button><button data-v="spell">A spell</button><button data-v="full">A full board</button></div></div>
+<div class="grp"><span>The case</span><div id="scenes"><button data-v="fight">A fight</button><button data-v="pile">Damage divided</button><button data-v="list">A pile as a list</button><button data-v="spell">A spell</button><button data-v="full">A full board</button><button data-v="narrow">Side by side at 320</button></div></div>
+<div class="grp"><span>The frame around a fight</span><div id="frames"><button data-v="none">None</button><button data-v="line">Thin line</button><button data-v="corners">Corners</button><button data-v="tray">Plate</button></div></div>
+<div class="grp"><span>The blocks</span><div id="stage"><button data-v="pick">Being chosen</button><button data-v="final">Final, the blow</button></div></div>
 <div class="grp"><span>Speed</span><div id="speed"><button data-v="1">Real</button><button data-v="2">Half</button><button data-v="4">Quarter</button><button class="play" id="again">Play again</button></div></div>
 <div class="what" id="what"></div>
 </div></div>
@@ -103,7 +112,29 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <li>One empty layer is added under the lane’s cards, for the arrows that pass behind them.</li>
 </ul>
 
-<h2>My pick</h2>
+<h2>A frame around each fight</h2>
+<p class="q">“we can try to do a design on the blocking .. like a thin frame line encapsulating the attacking with it or its blocking creatures”</p>
+<p>A try-out, on the same phone: choose a frame beside the arrow, and “Being chosen” or “Final” for the blocks. The frame says who fights whom, from the moment a blocker steps in. The arrow says who hurt whom, only at the blow. So they never say the same thing at the same time.</p>
+<div class="tw"><table>
+<tr><th></th><th>What you see</th><th>Parts on a full board</th></tr>
+<tr><td>None</td><td>Today: a blocker stands above its attacker in the same column, and nothing else joins them.</td><td>0</td></tr>
+<tr><td>Thin line</td><td>One hairline in gold, half strength, rounded, around the attacker and everything that blocks it.</td><td>1 per blocked fight: 8 for eight fights.</td></tr>
+<tr><td>Corners</td><td>Only the four corners of that same frame.</td><td>4 per blocked fight: 32 for eight fights.</td></tr>
+<tr><td>Plate</td><td>No line: a slightly lighter surface behind the fight.</td><td>1 per blocked fight, but a filled area costs more to blend than a hairline.</td></tr>
+</table></div>
+<ul>
+<li><b>One blocker</b>: the frame holds the column (“A fight”). <b>Several blockers</b>: it widens to hold them all (“Damage divided”, and the second fight in “Side by side at 320”).</li>
+<li><b>A pile of tokens</b>: standing apart, the frame holds each token; as a list, it holds the one pile card (“A pile as a list”).</li>
+<li><b>An unblocked attacker has no frame.</b> A frame around one card is a selection ring: it says nothing about a fight, and its absence is the fastest way to see who got through.</li>
+<li><b>Being chosen or final</b>: the same frame at half its strength while blocks are still being chosen, full once they are final. Only its opacity changes.</li>
+<li><b>When a creature in it dies</b>: nothing happens to the frame. It keeps holding the dimmed card until the lane closes, and leaves with the arrows. Nothing shrinks or moves.</li>
+<li><b>Cost</b>: the frame does not move. It is sized once when a blocker steps in or out (one shape laid out once, not on every frame of motion), fades in 200 ms, and leaves with the one layer the arrows leave with.</li>
+<li><b>With the arrows</b>: B’s one arrow sits inside the frame and the two read as one thing. A’s two arrows inside a frame are three lines for one fight, and that starts to crowd.</li>
+<li><b>Not proven here</b>: how a 1 point line looks on a real screen; the real spacing at 320: here the frames of neighbouring fights stand 2 points apart, and the app shrinks the lane’s cards where this page does not; the frame while a blocker is being dragged.</li>
+</ul>
+<div class="pick"><p style="color:var(--ink);margin:0"><b>My pick: the thin line, with arrow B.</b> Honestly, for one attacker and one blocker the lane already reads without it: they stand face to face in one column. The frame earns its place with several blockers on one attacker and on a narrow phone, where columns sit close and it is no longer obvious which blocker belongs to whom. It costs one still shape per fight. Corners cost four times as much and look busy when eight fights stand in a row; the plate is quiet, but it is a filled block where you asked for a line, and it is the dearest of the three to draw. If you would rather add nothing, “None” is a fair answer.</p></div>
+
+<h2>My pick for the arrow</h2>
 <div class="pick"><p style="color:var(--ink);margin:0"><b>B, one arrow per fight.</b> A fight is one fact, “these two hit each other”, and B says it with one line; the red numbers and the skull already say how it ended for each. It has the fewest lines on a full board, one colour, and nothing arrives later than today. A is the most literal but doubles the lines and adds red to the gold. C reads like a story but makes every result wait, and you asked for an app that answers fast.</p></div>
 
 <h2>What this page cannot tell you</h2>
