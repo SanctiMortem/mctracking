@@ -57,10 +57,12 @@ export function useBlowLife(seat: number, life: number): number {
   });
 }
 
+/** How long after its start the first arrows go out. */
+export const blowLead = (b: Pick<Blow, 'late' | 'wait'>): number => COMBAT_TIMES.blowIn + Math.max(b.late ? COMBAT_TIMES.grow.edge : 0, b.wait ?? 0);
 /** When each beat's arrows go out, when each of them lands, and when the lane lets go, in ms from the start. */
 export function blowTimes(b: Pick<Blow, 'beats' | 'late' | 'wait'>, plans: readonly Pick<BeatPlan, 'arrows' | 'step'>[]): { at: number; beat: number; hits: number; landed: number }[] {
   const T = COMBAT_TIMES, out: { at: number; beat: number; hits: number; landed: number }[] = [];
-  let t: number = T.blowIn + Math.max(b.late ? T.grow.edge : 0, b.wait ?? 0);
+  let t: number = blowLead(b);
   b.beats.forEach((x, k) => {
     const last = k === b.beats.length - 1, n = Math.max(1, plans[k].arrows.length);
     out.push({ at: t, beat: k, hits: 0, landed: k - 1 });

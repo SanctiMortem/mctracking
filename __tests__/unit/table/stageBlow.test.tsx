@@ -3,7 +3,7 @@
  * Gabo's phone the lines before them never showed: made ready a point wide, then given their length as a new width, and
  * react-native-svg goes on showing what it drew for the first size. So: no drawing changes its size, only its place.
  */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 jest.unmock('@/components/table/stageBlow');
@@ -12,7 +12,7 @@ const mockTimed: { to: number; ms: number; delay?: number }[] = [];
 let mockAt = 1;
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: require('react-native').View },
+  default: { View: require('react-native').View, Text: require('react-native').Text },
   Easing: { linear: 'linear', bezierFn: () => (x: number) => x },
   useSharedValue: (v: number) => { const r = require('react').useRef(null); if (!r.current) r.current = { value: v }; return r.current; },
   useAnimatedStyle: (f: () => object) => f(),
@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => false }));
 
 import type { ArrowPath, Frame } from '@/components/table/stageArrows';
-import { BlowArrows } from '@/components/table/stageBlow';
+import { BlowArrows, usePlanOut } from '@/components/table/stageBlow';
 import { StageFrames } from '@/components/table/stageFrames';
 import { BLOW_LINES } from '@/components/table/combatTimes';
 import { setFightFrame } from '@/services/labs/fightFrame';
@@ -57,6 +57,19 @@ it('one clock for all of them; the way to a player is under the cards, its head 
   expect(screen.getByText('4')).toBeTruthy();
   act(() => { jest.advanceTimersByTime(210); });
   expect(screen.queryByText('4')).toBeNull();
+});
+
+it('the lane\'s plan gives way as the pause ends, once, and stays away; it is back only when more damage is to come', () => {
+  const s = renderHook(({ out }: { out: number | boolean | null }) => usePlanOut(out, false), { initialProps: { out: false } as { out: number | boolean | null } });
+  expect(mockTimed).toEqual([]);
+  s.rerender({ out: 150 });
+  expect(mockTimed).toEqual([{ to: 0, ms: 200, delay: 150 }]);
+  s.rerender({ out: 150 });
+  s.rerender({ out: true });
+  s.rerender({ out: null });
+  expect(mockTimed).toHaveLength(1);
+  s.rerender({ out: false });
+  expect(mockTimed.slice(1)).toEqual([{ to: 1, ms: 200 }]);
 });
 
 it('the frames: laid out once the cards stand, none drawn twice, corners at once when asked for', () => {

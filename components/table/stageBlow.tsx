@@ -59,6 +59,24 @@ export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm }: 
   );
 }, (a, b) => a.run === b.run && a.calm === b.calm);
 
+/**
+ * What the lane said would come (its totals, what gets through) gives way to the blow: one opacity, worn by the parts
+ * that say it (PlanView, PlanText). `out`: a number, they fade so many ms from now; true, they are gone and stay so;
+ * false, they stand (more damage is still to come); null: none is drawn, nothing changes.
+ */
+export function usePlanOut(out: number | boolean | null, calm: boolean) {
+  const o = useSharedValue(out === true ? 0 : 1), was = useRef(out ?? false);
+  useEffect(() => {
+    const had = was.current;
+    if (out === null || had === out) { if (typeof out !== 'number') return; } else was.current = out;
+    if (out === true && had !== false) return;
+    const fade = { duration: calm ? C.still : C.planOut, easing: Easing.linear };
+    o.value = typeof out === 'number' ? withDelay(out, withTiming(0, fade)) : withTiming(out ? 0 : 1, fade);
+  }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useAnimatedStyle(() => ({ opacity: o.value }));
+}
+export const PlanView = Animated.View, PlanText = Animated.Text;
+
 interface Part { t: SharedValue<number>; p: ArrowPath | undefined; color: string; dark: string; calm: boolean }
 /** How far it is drawn, 0 to 1. */
 function drawn(t: number, at: number, calm: boolean): number {

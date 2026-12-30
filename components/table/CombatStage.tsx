@@ -32,10 +32,10 @@ import { laneView, type LaneView, seatOfCard } from './laneSpots';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { Z } from './layers';
-import { useBlowLife, useBlowOn, useBlowPhase } from './blowClock';
+import { blowLead, useBlowLife, useBlowOn, useBlowPhase } from './blowClock';
 import { AimEdge, PartLight } from './stageAims';
 import { framesOf, laneArrows } from './stageArrows';
-import { BlowArrows } from './stageBlow';
+import { BlowArrows, PlanText, PlanView, usePlanOut } from './stageBlow';
 import { finishMotions, type Motions, setHoming } from './stageClock';
 import { StageFrames } from './stageFrames';
 import { fightAt, partAt, PAST_W, pillRoom, stageLayout, type StageLayout, WIDE } from './stageLayout';
@@ -114,12 +114,12 @@ function leaving(model: StageModel, layout: StageLayout, next: StageModel | null
 }
 
 /** A total and its words; the number alone where it stands in a line of its own. It alone is drawn again when a death is seen. */
-function Sum({ state, held, of, now, words, red }: { state: TableState; held: readonly HeldPlace[]; of: string; now: number; words?: string; red?: boolean }) {
+function Sum({ state, held, of, now, words, red, out }: { state: TableState; held: readonly HeldPlace[]; of: string; now: number; words?: string; red?: boolean; out?: ReturnType<typeof usePlanOut> }) {
   const styles = useThemedStyles(createStyles), n = useSum(state, held, of, now);
   if (words === undefined) return <>{n || ''}</>;
   if (!n) return null;
-  const say = <Text style={styles.at} numberOfLines={1}>{words}</Text>;
-  return <>{red ? say : null}<Text style={[styles.sum, red && styles.red]}>{n}</Text>{red ? null : say}</>;
+  const say = <PlanText style={[styles.at, out]} numberOfLines={1}>{words}</PlanText>;
+  return <>{red ? say : null}<PlanText style={[styles.sum, red && styles.red, out]}>{n}</PlanText>{red ? null : say}</>;
 }
 
 export const CombatStage = memo(function CombatStage(p: StageProps) {
@@ -262,6 +262,8 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   useEffect(() => { if (!open) wasLine.current = line; }, [open, line]);
   const l = layout ?? now.frame;
   const m = model;
+  /** The lane's totals and what gets through: gone as the arrows start, and not said again once it is all dealt. */
+  const planned = usePlanOut(blow ? blowLead(blow.blow) - COMBAT_TIMES.planOut : m ? !!m.dealt : null, reduce);
   if (!l) return null;
   const { geo } = l;
   const base = geo.attacker;
@@ -330,14 +332,14 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       const waits = wide !== undefined && t.part !== null && t.part !== wide;
       const spot = waits ? opened?.totals.get(t.key) : layout.totals.get(t.key) ?? (t.part === null ? layout.asides.get(t.key) ?? (m.kind === 'defend' && !m.input.others?.some((o) => o.key === t.key) ? layout.totals.get('you') : undefined) : undefined);
       if (!spot) continue;
-      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <Text style={styles.aside} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}><Sum state={state} held={held} of={t.key} now={t.total ?? 0} /></Text></Text>, { w: 74 })); continue; }
+      if (layout.asides.has(t.key)) { things.push(label(`tot:${t.key}`, spot.x, spot.y, <PlanText style={[styles.aside, planned]} numberOfLines={1}>{tw('stage.at', { name: t.name })} <Text style={styles.asideN}><Sum state={state} held={held} of={t.key} now={t.total ?? 0} /></Text></PlanText>, { w: 74 })); continue; }
       const mineToSend = m.picking === 'attack', live = mineToSend && !!t.more && !waits;
       if (!t.total && !wasSum(t.key) && !(mineToSend && t.more > 0)) continue;
       const red = m.kind !== 'attack';
       const words = m.kind === 'watch' && m.attacker !== null ? tw('stage.whoAt', { who: state.players[m.attacker].name, name: t.name }) : m.kind === 'defend' ? (t.planeswalker ? tw('stage.at', { name: t.name }) : tw('stage.atYou')) : tw('stage.at', { name: t.name });
       things.push(label(`tot:${t.key}`, spot.x, spot.y - 1, (
         <Pressable disabled={!live} accessible={!waits} accessibilityElementsHidden={waits} importantForAccessibility={waits ? 'no-hide-descendants' : 'auto'} onPress={() => p.onAll?.(t.key)} hitSlop={{ top: 8, bottom: 10, left: 10, right: 10 }} style={[styles.total, { maxWidth: m.kind === 'attack' ? Math.max(90, (waits ? partW(opened!) : nameW) + 8) : 190 }]} accessibilityRole={mineToSend && t.more ? 'button' : 'text'} accessibilityLabel={mineToSend && t.more ? `${words} ${t.total ?? 0}. ${tw('stage.allAt', { name: t.name })}` : `${words} ${t.total ?? 0}`} testID={mineToSend && t.more ? `lane-all-${t.key}` : `lane-total-${t.key}`}>
-          <Sum state={state} held={held} of={t.key} now={t.total ?? 0} words={words} red={red} />
+          <Sum state={state} held={held} of={t.key} now={t.total ?? 0} words={words} red={red} out={planned} />
           {mineToSend && t.more ? <Text style={styles.all}>{tw('stage.all')}</Text> : null}
         </Pressable>
       ), { w: width, touch: live, gone: waits }));
@@ -372,12 +374,12 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
       }
       if (m.dealt) continue;
       if (m.kind === 'defend') {
-        if (!f.blockers.length) things.push(label(`place:${key}`, c.x, c.place, <View style={[styles.place, { width: c.placeW, height: c.placeW * CARD_RATIO }]}><Text style={styles.placeN} testID={`lane-through-${key}`}>{f.blocked ? '–' : f.through ?? ''}</Text></View>, { w: 60 }));
+        if (!f.blockers.length) things.push(label(`place:${key}`, c.x, c.place, <PlanView style={[styles.place, planned, { width: c.placeW, height: c.placeW * CARD_RATIO }]}><Text style={styles.placeN} testID={`lane-through-${key}`}>{f.blocked ? '–' : f.through ?? ''}</Text></PlanView>, { w: 60 }));
         const need = p.needs?.get(f.attacker.iids[0]);
         if (need) things.push(label(`word:${key}`, c.x, c.word, <Text style={styles.word} testID={`lane-needs-${key}`}>{tw('stage.needs', { n: need })}</Text>, { w: 90 }));
       // (Not over those who fell there, while they fade.)
       } else if (m.blocked && !f.blockers.length && f.through !== null && !held.some((h) => h.at.in === 'blockers' && h.at.of === key) && !going.some((g) => !g.home && Math.abs(g.spot.x + g.spot.w / 2 - c.x) < g.spot.w + 10 && Math.abs(g.spot.y - c.place) < g.spot.w * CARD_RATIO)) {
-        things.push(label(`thr:${key}`, c.x, c.place, <View style={styles.through}><Text style={styles.arrow}>↑</Text><Text style={styles.throughN} testID={`lane-through-${key}`}>{f.blocked ? 0 : f.through}</Text></View>, { w: 60 }));
+        things.push(label(`thr:${key}`, c.x, c.place, <PlanView style={[styles.through, planned]}><Text style={styles.arrow}>↑</Text><Text style={styles.throughN} testID={`lane-through-${key}`}>{f.blocked ? 0 : f.through}</Text></PlanView>, { w: 60 }));
       }
     }
     if (p.refused) {
@@ -401,7 +403,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
 
   /** The blow's arrows and the frame of each fight, where they lie now. */
   const plan = blow?.plans[blow.beat], ends = blow && blow.beat < blow.plans.length - 1 ? COMBAT_TIMES.strike + COMBAT_TIMES.strikeRest : undefined;
-  const run = plan && plan.arrows.length ? `${blowNo(blow!.blow)}:${blow!.beat}` : null, arrows = plan && layout ? laneArrows(plan, layout) : [];
+  const run = plan && plan.arrows.length ? `${blowNo(blow!.blow)}:${blow!.beat}` : null, arrows = plan && layout ? laneArrows(plan, layout, Math.min(1.2, PixelRatio.getFontScale())) : [];
   const fights = m && layout && !geo.fold ? [...m.fights.values()].map((f) => ({ key: f.attacker.key, blockers: f.blockers.map((b) => b.key) })) : [];
   // (A pile that now stands one by one, or the other way round: as many creatures, other cards.)
   for (const f of layout && m ? m.fights.values() : []) {

@@ -27,6 +27,8 @@ export const COMBAT_TIMES = {
   notYet: 2400,
   /** The blow (1.5 times the drawn one): a short pause; the first strike's lines, then its rest; */
   blowIn: 350,
+  /** (the lane's plan, its totals and what gets through, is gone as the pause ends: it fades this long) */
+  planOut: 200,
   strike: 450,
   strikeRest: 750,
   /** the blow, and the hold before the lane closes: together the time the arrows have (blowPlan.ts), one after another; */
