@@ -14,6 +14,7 @@ jest.mock('react-native-safe-area-context', () => {
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from '@/components/table/ByHandSheet';
+import type { TableEvent } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { BASE, LiveTable } from '../rules/newDecksHelpers';
 
@@ -61,6 +62,21 @@ describe("a card's By hand sheet", () => {
     rerender(<CardByHandSheet state={g.t} rules={r} iid={ogre} onClose={() => {}} />);
     fireEvent.press(screen.getByLabelText('End: a change of control · until end of turn'));
     expect(g.t.cards[ogre].controller).toBe(1);
+  });
+
+  it('a card of yours that the computer controls: tapped, phased out and moved from the sheet, each line says whose it is now', () => {
+    const g = new LiveTable({ ...BASE }, [['Bear'], ['Ogre']]).put(0, 'Bear');
+    g.act({ kind: 'start' });
+    const bear = g.field('Bear')[0], r = controls(g);
+    g.act({ kind: 'by_hand', seat: 0, edit: { what: 'control', iid: bear, to: 1, until: 'permanent' } });
+    g.log = [];
+    // (As the table does it: the sheet hands the moves of a card of yours to the table's own `dispatch`, a plain move by hand.)
+    const dispatch = (e: TableEvent | TableEvent[] | null) => { if (e) g.act({ kind: 'manual', seat: 0, events: Array.isArray(e) ? e : [e] }); return true; };
+    const sheet = () => <CardByHandSheet state={g.t} rules={r} iid={bear} onClose={() => {}} dispatch={dispatch} />;
+    const { rerender } = render(sheet());
+    for (const press of ['Tap', 'Phase out', 'Phase in', 'Graveyard']) { fireEvent.press(screen.getByText(press)); rerender(sheet()); }
+    expect(g.t.players[0].zones.graveyard).toContain(bear);
+    expect(notes(g)).toEqual(["By hand: tapped Ana's Bear", "By hand: Ana's Bear phased out", "By hand: Ana's Bear phased in", "By hand: Ana's Bear → graveyard"]);
   });
 
   it('suspend by hand: time counters on a card in exile, removable one at a time', () => {
