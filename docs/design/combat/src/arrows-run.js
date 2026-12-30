@@ -31,6 +31,17 @@
       hits: [{ f: ['hellkite', 'viper', 'shaman', 'goblin', 'tyrant'], t: 'P:ana', n: 15, mine: 1 }, { f: 'atarka', t: 'shinobi', n: 6, mine: 1 }, { f: 'tyrant', t: 'celebrant', n: 1, mine: 1 }, { f: 'knight', t: 'a7', n: 2, mine: 1 }, { f: 'shinobi', t: 'atarka', n: 5 }, { f: 'celebrant', t: 'tyrant', n: 4 }, { f: 'a7', t: 'knight', n: 3 }],
       res: { shinobi: 'dead', atarka: 'dead', celebrant: 'dead', tyrant: '6/1', a7: 'dead', knight: 'dead' }, lives: { ana: 31 } },
   };
+  /* The two busy cases the thinner arrows are judged on (thin.mjs). */
+  SC.eight = { lane: 1, strip: 'Combat damage', labels: [['at Ana', 57], ['at Beto', 135]], crowd: 1,
+    cards: [['hellkite', X7[0], 'atk'], ['atarka', X7[1], 'atk'], ['goblin', X7[2], 'atk'], ['tyrant', X7[3], 'atk'], ['shaman', X7[4], 'atk'], ['knight', X7[5], 'atk'], ['viper', X7[6], 'atk'], ['shinobi', X7[1], 'blk'], ['celebrant', X7[3], 'blk'], ['a7', X7[5], 'blk']],
+    hits: [{ f: ['hellkite', 'viper', 'shaman', 'tyrant'], t: 'P:ana', n: 14, mine: 1 }, { f: 'atarka', t: 'shinobi', n: 6, mine: 1 }, { f: 'tyrant', t: 'celebrant', n: 1, mine: 1 }, { f: 'knight', t: 'a7', n: 2, mine: 1 }, { f: 'goblin', t: 'P:beto', n: 1, mine: 1, k: 0.7 }, { f: 'shinobi', t: 'atarka', n: 5 }, { f: 'celebrant', t: 'tyrant', n: 4 }, { f: 'a7', t: 'knight', n: 3 }],
+    res: { shinobi: 'dead', atarka: 'dead', celebrant: 'dead', tyrant: '6/1', a7: 'dead', knight: 'dead' }, lives: { ana: 31, beto: 40 } };
+  SC.six = { spell: 1, step: 90, strip: 'Ana casts Fiery Tempest · respond or pass', words: ['<b>Fiery Tempest</b> · 3 to each', '<b>Fiery Tempest</b> · 3 to each · 3 die'],
+    cards: [['shinobi', 113, 'opr'], ['celebrant', 261, 'opr'], ['shaman', 68, 'mer'], ['tyrant', 148, 'mer'], ['atarka', 228, 'mer'], ['knight', 308, 'mer']], lit: ['shinobi', 'celebrant', 'shaman', 'tyrant', 'atarka', 'knight'],
+    hits: [{ f: 'S', t: 'shinobi', n: 3, mine: 1 }, { f: 'S', t: 'celebrant', n: 3, mine: 1 }, { f: 'S', t: 'shaman', n: 3 }, { f: 'S', t: 'tyrant', n: 3 }, { f: 'S', t: 'atarka', n: 3 }, { f: 'S', t: 'knight', n: 3 }],
+    res: { shinobi: '5/1', celebrant: 'dead', shaman: 'dead', tyrant: '6/2', atarka: '6/1', knight: 'dead' }, lives: {} };
+  /** The arrow's sizes in points: today's build (stageBlow.tsx at a4747825) unless the page sets others. */
+  const size = () => Object.assign({ sw: 2.5, ol: 1, oa: 0.72, hl: 12, hw: 11, notch: 3.4, hs: 1, ha: 0.75, fs: 11, fw: 700, lh: 16, pad: 4, ba: 1 }, window.__arrow);
   const WHAT = {
     t: ['Today', 'A thin line shoots out and fades, all at once. No head. Gone before the lane closes.', [['Stands', '645 ms, bright for about 290'], ['Parts', 'up to 8']]],
     a: ['A · each hit its own arrow', 'Every hit is an arrow with a head. All at once, and they stay until the moment ends. Yours gold; what comes at you or yours in the harm red.', [['Stands', 'about 1,600 ms in combat, 1,100 ms after a spell'], ['Gives way', 'nothing, the clock is the same'], ['Parts', '2 per arrow, 16 at most']]],
@@ -88,11 +99,12 @@
     if (side) { const ox = -dy / L * 5 * side, oy = dx / L * 5 * side; from = { x: from.x + ox, y: from.y + oy }; to = { x: to.x + ox, y: to.y + oy }; }
     const old = opt === 't', two = !!h.two, tone = opt === 'a' || opt === 'c' ? (h.mine ? 'gold' : 'red') : 'gold', under = toP && s.lane && !old && !Array.isArray(h.f);
     const g = (layer) => { const e = el('div', 'ag ' + tone); e.style.cssText = 'left:' + from.x + 'px;top:' + from.y + 'px;transform:rotate(' + ang + 'rad)'; layer.appendChild(e); return e; };
-    const HEAD = 11, a0 = two ? HEAD - 3 : 0, a1 = old ? L : L - HEAD + 3;
-    const shaft = el('i', 'ar-s' + (old ? ' old' : '')); shaft.style.cssText = 'left:' + a0 + 'px;width:' + (a1 - a0) + 'px;transform-origin:' + (two ? '50%' : '0') + ' 50%;transform:scaleX(.001)'; g(under ? UN : OV).appendChild(shaft);
-    const col = tone === 'red' ? '#d96070' : '#e9c400', svg = '<svg viewBox="0 0 12 11" width="12" height="11"><path d="M1 1 11.200 5.500 1 10 3.400 5.500Z" fill="' + col + '" stroke="#05070a" stroke-opacity=".75" stroke-linejoin="round"/></svg>';
-    const heads = []; if (!old) { const gh = g(OV); heads.push(gh.appendChild(el('i', 'ar-h', svg))); if (two) heads.push(gh.appendChild(el('i', 'ar-h', svg))); }
-    let num = null; if (!old && (h.show || toP)) { const k = two ? 0.68 : 0.56; num = el('b', 'ar-n ' + tone, String(h.n)); num.style.left = (from.x + (to.x - from.x) * k) + 'px'; num.style.top = (from.y + (to.y - from.y) * k) + 'px'; OV.appendChild(num); }
+    const A = size(), HEAD = A.hl - 1, a0 = two ? HEAD - 3 : 0, a1 = old ? L : L - HEAD + A.notch - 0.4;
+    const shaft = el('i', 'ar-s' + (old ? ' old' : '')); shaft.style.cssText = 'left:' + a0 + 'px;width:' + (a1 - a0) + 'px;transform-origin:' + (two ? '50%' : '0') + ' 50%;transform:scaleX(.001)' + (old ? '' : ';top:' + (-A.sw / 2) + 'px;height:' + A.sw + 'px;box-shadow:0 0 0 ' + A.ol + 'px rgba(5,7,10,' + A.oa + ')'); g(under ? UN : OV).appendChild(shaft);
+    const col = tone === 'red' ? '#d96070' : '#e9c400', svg = '<svg viewBox="0 0 ' + A.hl + ' ' + A.hw + '" width="' + A.hl + '" height="' + A.hw + '"><path d="M1 1 ' + (A.hl - 0.8) + ' ' + A.hw / 2 + ' 1 ' + (A.hw - 1) + ' ' + A.notch + ' ' + A.hw / 2 + 'Z" fill="' + col + '" stroke="#05070a" stroke-width="' + A.hs + '" stroke-opacity="' + A.ha + '" stroke-linejoin="round"/></svg>';
+    const headCss = 'top:' + (-A.hw / 2) + 'px;width:' + A.hl + 'px;height:' + A.hw + 'px';
+    const heads = []; if (!old) { const gh = g(OV); heads.push(gh.appendChild(el('i', 'ar-h', svg))); if (two) heads.push(gh.appendChild(el('i', 'ar-h', svg))); heads.forEach((e) => { e.style.cssText = headCss; }); }
+    let num = null; if (!old && (h.show || toP)) { const k = h.k ?? (two ? 0.68 : 0.56); num = el('b', 'ar-n ' + tone, String(h.n)); num.style.left = (from.x + (to.x - from.x) * k) + 'px'; num.style.top = (from.y + (to.y - from.y) * k) + 'px'; num.style.font = A.fw + ' ' + A.fs + 'px/' + A.lh + 'px WS'; num.style.minWidth = (A.lh + 2) + 'px'; num.style.padding = '0 ' + A.pad + 'px'; num.style.borderColor = 'rgba(' + (tone === 'red' ? '217,96,112,' : '233,196,0,') + A.ba + ')'; OV.appendChild(num); }
     return { shaft, heads, num, L, two, old, HEAD };
   }
   function draw(a, t0, ms) {
@@ -113,7 +125,7 @@
     const pair = (h) => (opt === 'a' || opt === 'c') && s.hits.some((o) => o.f === h.t && o.t === h.f);
     if (hits.length > 8) { const keep = new Set([...hits].sort((a, b) => b.n - a.n).slice(0, 8)); hits.forEach((h) => { h.quiet = !keep.has(h); }); }
     const arrows = hits.map((h) => h.quiet ? null : h).map((h) => h && arrow(h, s, pair(h) ? 1 : 0));
-    const T0 = s.spell ? 0 : 350, DRAW = opt === 'c' ? 200 : 240, STEP = opt === 'c' ? 120 : 0, beat = s.spell ? 330 : 495, END = s.spell ? 330 + 1050 : 495 + 1350;
+    const T0 = s.spell ? 0 : 350, DRAW = opt === 'c' ? 200 : 240, STEP = opt === 'c' ? (s.step ?? 120) : 0, beat = s.spell ? 330 : 495, END = s.spell ? 330 + 1050 : 495 + 1350;
     const lives = { ...s.lives }, left = {}; for (const h of s.hits) if (!h.t.startsWith('P:')) left[h.t] = (left[h.t] ?? 0) + 1;
     const land = (h) => { for (const x of h.back ? [h, h.back] : [h]) { if (x.t.startsWith('P:')) { const p = x.t.slice(2); lives[p] -= x.n; life(p, lives[p]); } else if (--left[x.t] === 0) result(s, x.t); } };
     if (s.spell) TB.querySelector('.plate').innerHTML = s.words[1];
