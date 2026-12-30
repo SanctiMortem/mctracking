@@ -34,6 +34,7 @@ import { Animated, StyleSheet } from 'react-native';
 import { CARD_RATIO } from '@/components/table/BoardCard';
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { SHOW } from '@/components/table/showTimes';
+import { CARD_W } from '@/components/table/tableSizes';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
 import type { TableState } from '@/game/types';
@@ -191,6 +192,21 @@ it.each([['one of yours', 1, ME, 'Bear 0'], ['one of theirs, their board large',
   expect(onTable(id)).toBe(true);
   whole((await watch([id], await quiet(p, by, 'Test Murder', p.real(of, name))))[id]);
   expect([find(`slot-${id}`), find(`tile-${id}`)]).toEqual([null, null]);
+});
+
+/** Where the show's copy of it was drawn, the first time it was: left, top, width. */
+const copyAt = async (id: string) => {
+  for (let f = 0; f < 60 && !copied(id); f++) await act(async () => { await jest.advanceTimersByTimeAsync(1000 / 60); });
+  const s = StyleSheet.flatten((find(`show-hit-${id}`) ?? find(`show-dead-${id}`))!.props.style) as { left: number; top: number; width: number };
+  return [s.left, s.top, s.width];
+};
+it.each([['nobody asked', false, false], ['asked for an instant, passed on at once (the automatic pass)', true, false], ['the same, less motion', true, true]])('%s: the copy comes up over the card, as large as it is', async (_what, asked, calm) => {
+  mockCalm.on = calm;
+  const p = await start(), id = p.seen(ME, 'Bear 0'), [left, top] = slot(id);
+  if (asked) { await act(async () => { murder(p, 1, p.real(ME, 'Bear 0')); }); await act(async () => { p.until(() => !p.snap.stack.items.length); }); } else { const news = await quiet(p, 1, 'Test Murder', p.real(ME, 'Bear 0')); await act(async () => { news(); }); }
+  expect(p.shown.players[ME].zones.battlefield).not.toContain(id);
+  // (Your board begins under the line, 256 down; the stand-in camera draws it at its own size.)
+  expect(await copyAt(id)).toEqual([left, top + 256, CARD_W]);
 });
 
 it('only the picture: where it was, no taps, not read out; the graveyard has it at once', async () => {
