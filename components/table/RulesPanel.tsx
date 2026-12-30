@@ -1510,7 +1510,7 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
               {/* Read large inside its own group, as with the shown cards: right over the strip it was tapped in. */}
               {big && mine.includes(big) ? large : null}
               {mine.length ? strip(mine) : null}
-              {rest.map(row)}
+              {rest.length ? <View style={styles.choiceRows}>{rest.map(row)}</View> : null}
             </View>
           );
         })}
@@ -2305,6 +2305,8 @@ const createStyles = (t: AppTheme) => ({
   itemHead: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
   itemTop: { borderLeftWidth: 3, borderLeftColor: t.colors.priority, paddingLeft: 8 },
   peekCard: { alignItems: 'center' as const },
+  /** Players, spells: the room between rows that the sheet itself gives, and the strip's own under a heading. */
+  choiceRows: { gap: 8, paddingVertical: 6 },
   choiceStrip: { gap: 8, paddingVertical: 6, paddingHorizontal: 2 },
   choice: { width: 104, alignItems: 'center' as const, gap: 3, padding: 4, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
   choiceOn: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface, transform: [{ translateY: -6 }] },
