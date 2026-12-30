@@ -42,11 +42,13 @@ export function bowOf(source: Box, to: Box | Point, way: readonly Box[], table: 
   const l = Math.min(table.x + 3, card ? Infinity : b.x), r = Math.max(table.x + table.width - 3, card ? -Infinity : b.x), top = Math.min(table.y + 3, card ? Infinity : b.y), foot = Math.max(table.y + table.height - 3, card ? -Infinity : b.y);
   const hits = (p: Point, c: Box) => p.x > c.x - 2 && p.x < c.x + c.width + 2 && p.y > c.y - 2 && p.y < c.y + c.height + 2;
   const along = (w: Bow) => Array.from({ length: 23 }, (_, k) => on(w, (k + 1) / 24));
+  /** What stopped the bows before this one: it mostly stops this one too, so it is asked first (a full table has many cards, and few are ever in the way). */
+  const stops: Box[] = [];
   const free = (w: Bow) => {
-    for (let k = 1; k < 24; k++) {
-      const p = on(w, k / 24);
-      if (p.x < l || p.x > r || p.y < top || p.y > foot || way.some((c) => hits(p, c))) return false;
-    }
+    const line = along(w);
+    for (const c of stops) for (const p of line) if (hits(p, c)) return false;
+    for (const p of line) if (p.x < l || p.x > r || p.y < top || p.y > foot) return false;
+    for (const c of way) for (const p of line) if (hits(p, c)) { stops.push(c); return false; }
     return true;
   };
   const spark = bent(e.from, e.to, side);
@@ -55,14 +57,17 @@ export function bowOf(source: Box, to: Box | Point, way: readonly Box[], table: 
   const wide = (m: number): Bow => { const ctl = { x: (a.x + b.x) / 2 - (dy / d) * m, y: (a.y + b.y) / 2 + (dx / d) * m }; return { ...ends(ctl, ctl), ctl }; };
   // (Boards are drawn at different sizes: it goes by the widest card that is in this arrow's way.)
   const line = along(spark), size = Math.max(1, ...board.filter((c) => line.some((p) => hits(p, c))).map((c) => c.width / CARD));
-  for (let m = 32 * size; m <= Math.min(110 * size, 0.6 * d); m += 6 * size) for (const s of [side, -side]) {
-    const w = wide(m * s);
-    if (!free(w)) continue;
-    // (The two of a pair do not lie on each other.)
-    const more = answers ? wide((m + 16 * size) * s) : null;
-    return more && free(more) ? more : w;
-  }
-  return spark;
+  const first = (from: number, most: number, step: number): Bow | null => {
+    for (let m = from; m <= most; m += step) for (const s of [side, -side]) {
+      const w = wide(m * s);
+      // (The two of a pair do not lie on each other.)
+      if (free(w)) return (answers && [16 * size, 16].map((more) => wide((m + more) * s)).find(free)) || w;
+    }
+    return null;
+  };
+  // By the cards' size, in steps small enough not to step over a way; then as for small cards (the contract, section 11.4).
+  const from = 32 * size, most = Math.min(110 * size, 0.6 * d);
+  return first(from, most, Math.max(6, (most - from) / 20)) ?? (size > 1 ? first(32, Math.min(110, 0.6 * d), 6) : null) ?? spark;
 }
 
 export interface BowArrow {

@@ -53,6 +53,13 @@ describe('where it lies', () => {
     expect([clear(there), clear(back)]).toEqual([true, true]);
     expect(Math.abs(far(there) - far(back))).toBeGreaterThan(7);
   });
+  it('a way as narrow as on the film (a blocked fight at 375): neither steps over it, and they do not lie on each other', () => {
+    const at = ([x, y, width, height]: number[]) => ({ x, y, width, height }), T = at([0, 106, 375, 607]), giant = at([110.5, 252.77, 42, 58.52]), courser = at([236.74, 397.24, 36.04, 50.22]);
+    const way = [[109.6, 240.5, 43.9, 61.1], [29.2, 309.5, 43.9, 61.1], [82.8, 309.5, 43.9, 61.1], [136.3, 309.5, 43.9, 61.1], [189.9, 309.5, 43.9, 61.1], [29.2, 375.1, 43.9, 61.1], [82.8, 375.1, 43.9, 61.1], [136.3, 375.1, 43.9, 61.1], [189.9, 375.1, 43.9, 61.1]].map(at);
+    const there = bowOf(giant, courser, way, T), back = bowOf(courser, giant, way, T, true);
+    for (const b of [there, back]) expect(Array.from({ length: 23 }, (_, i) => on(b, (i + 1) / 24)).filter((p) => way.some((c) => p.x > c.x - 2 && p.x < c.x + c.width + 2 && p.y > c.y - 2 && p.y < c.y + c.height + 2))).toEqual([]);
+    expect(Math.abs(Math.abs(far(there)) - Math.abs(far(back)))).toBeGreaterThan(5);
+  });
   it('small cards in its way, large ones elsewhere: no wider for those', () => {
     const c = card(200, 300);
     expect(bowOf(a, b, [c, card(60, 560, 92, 128)], TABLE)).toEqual(bowOf(a, b, [c], TABLE));
