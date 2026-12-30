@@ -89,7 +89,7 @@ describe('the game menu', () => {
     const p = menuPhone(table(1), { game: { restart } });
     await p.settle();
     more();
-    expect(sheetRows()).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Hand order: by mana cost', 'Fix the game by hand ›', REPORT, 'New game', 'Leave the table']);
+    expect(sheetRows()).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Hand order: by mana cost', 'Frame around a fight: Plate', 'Fix the game by hand ›', REPORT, 'New game', 'Leave the table']);
     press('New game');
     expect(restart).not.toHaveBeenCalled();
     expect(sheetRows()).toEqual(['Start a new game', 'Keep playing']);
@@ -98,8 +98,8 @@ describe('the game menu', () => {
     const p = menuPhone(table(2), { game: { restart: () => {} } });
     await p.settle();
     more();
-    // Only one of the two settings applies (nobody is away from a game on this phone): that one itself, no sheet for it.
-    expect(sheetRows().map((r) => r.replace(/^Board show: .*/, 'Board show'))).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Hand order: by mana cost', 'Board show', 'Fix the game by hand ›', REPORT, 'New game', 'Concede…', 'Leave the table']);
+    // The board show and the frame around a fight: behind one row.
+    expect(sheetRows().map((r) => r.replace(/^Board show: .*/, 'Board show'))).toEqual(['Game log', 'The stack', 'Roll a die or flip a coin…', 'Show the board as a list', 'Hand order: by mana cost', 'Animations and recap ›', 'Fix the game by hand ›', REPORT, 'New game', 'Concede…', 'Leave the table']);
   });
   test('Fix the game by hand: every row does what it did', async () => {
     const t = table();
@@ -131,16 +131,17 @@ describe('the game menu', () => {
     const p = menuPhone(table(), host);
     await p.settle();
     more(); press('Animations and recap ›');
-    const [show, recap] = sheetRows();
+    const [show, frame, recap] = sheetRows();
+    expect(frame).toBe('Frame around a fight: Plate');
     expect(show).toMatch(/^Board show: /);
     expect(recap).toMatch(/^Recap when I come back: /);
     press(show);
     expect(sheetRows()[0]).toMatch(/^Board show: /);
     expect(sheetRows()[0]).not.toBe(show);
     press(recap);
-    expect(sheetRows()[1]).toBe(recap.endsWith('on') ? 'Recap when I come back: off' : 'Recap when I come back: on');
-    press(sheetRows()[1]);
-    expect(sheetRows()[1]).toBe(recap);
+    expect(sheetRows()[2]).toBe(recap.endsWith('on') ? 'Recap when I come back: off' : 'Recap when I come back: on');
+    press(sheetRows()[2]);
+    expect(sheetRows()[2]).toBe(recap);
   });
   test('engine off: the rows and the order they had, all at the top', async () => {
     const p = menuPhone(table(), { ...host, engine: false });

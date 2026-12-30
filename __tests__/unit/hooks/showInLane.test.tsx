@@ -63,6 +63,7 @@ const CARDS: Record<string, Spec> = {
   'Test Exile': ['Instant', '{0}', null, 'Exile target creature.'],
   'Test Wings': ['Instant', '{0}', null, 'Target creature gains flying until end of turn.'],
   'Test Bolt': ['Instant', '{0}', null, 'Test Bolt deals 1 damage to target creature.'],
+  'Test Sweep': ['Instant', '{0}', null, 'Test Sweep deals 2 damage to each creature.'],
   'Test Murder': ['Instant', '{0}', null, 'Destroy target creature.'],
 };
 const none = async () => [];
@@ -72,7 +73,7 @@ const dispatch = () => true;
 
 function phone() {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
-  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Forest'] })));
+  const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Test Sweep', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
   for (const s of [1, 2, 3]) gate.welcome(s);
   let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
@@ -167,11 +168,41 @@ it('an attacker that dies: the total it was part of changes as its death is seen
   murder(p, 1, p.real(0, 'Bear 0'));
   await pass(1200);
   p.until(() => !p.snap.stack.items.length);
-  await pass(200);
+  await pass(100);
   expect(sum()).toBe(was);
   await pass(600);
   expect(sum()).not.toBe(was);
   expect(screen.getByTestId('show-stage')).toBeTruthy();
+});
+
+/** What one creature's numbers were on the show's card, one after another, while it was up. */
+async function numbersOf(id: string, ms: number) {
+  const said: string[] = [];
+  for (let i = 0; i < ms; i += 50) {
+    await pass(50);
+    const at = screen.queryByTestId(`show-hit-${id}`), n = at && within(at).queryAllByText(/^\d+\/\d+$/).map((x) => [x.props.children].flat().join('')).join();
+    if (n && n !== said[said.length - 1]) said.push(n);
+  }
+  return said;
+}
+it('one that lives of a spell nobody was stopped for: the table has shown its new number, the show never puts the old one back', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 2');
+  murder(p, 0, p.real(1, 'Wolf 2'), true, 'Test Growth');
+  for (let i = 0; i < 5; i++) await pass(1000);
+  murder(p, 0, '', true, 'Test Sweep');
+  expect(await numbersOf(wolf, 3000)).toEqual(['5/3']);
+});
+
+it.each(['up', 'on its way in', 'under a finger'])('…stopped for it, the show %s as it resolves: one change, never back', async (how) => {
+  const p = await fight(), bear = p.seen(0, 'Bear 0');
+  murder(p, 1, p.real(0, 'Bear 0'), false, 'Test Bolt');
+  if (how !== 'on its way in') { await pass(1200); expect(await numbersOf(bear, 50)).toEqual(['2/2']); }
+  if (how === 'under a finger') {
+    act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId('table-wrap'); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchStart?: (e: unknown) => void }).onTouchStart?.({ nativeEvent: { touches: [{}], pageX: 5, pageY: 5 } }); });
+    await pass(100);
+  }
+  p.until(() => !p.snap.stack.items.length);
+  expect(await numbersOf(bear, 3000)).toEqual(how === 'up' ? ['2/2', '2/1'] : ['2/1']);
 });
 
 it('a creature of theirs that does not fight: it is lit in its small picture', async () => {
@@ -641,7 +672,8 @@ describe('one story, from the stop to its result', () => {
     await pass(500);
     expect(screen.getByTestId(`show-left-${bear}`)).toBeTruthy();
     expect(drawnAs(`show-left-${bear}`).transform).toEqual([{ scale: 1.2 }]);
-    expect(screen.queryAllByTestId('blow-line').every((l) => l.props.accessibilityHint === '-1')).toBe(true);
+    // (Its arrow too: whole where it goes, stageBlow.tsx `calm`.)
+    expect(screen.queryAllByTestId('blow-line')).toHaveLength(1);
   });
 
   it('BUDGET, the show itself: few drawings from its start to its end, and every motion on the native driver', async () => {

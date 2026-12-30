@@ -71,7 +71,7 @@ it('the result: a line from the spell\'s foot to each, up to six; none before it
   const first = stageOf(stop(M({ aims: ['a'] })), places(), new Map(), at());
   expect(first.lines).toEqual([]);
   const s = stageOf(show(M({ dies: ['a'] }), table(ALL.slice(1)), table(ALL, { targets: ['a'] })), places(), new Map([['a', spots.get('a') as Stood]]), at(), first);
-  expect(s.lines).toEqual([{ x1: 187.5, y1: 60 + 300 - 56, x2: 27, y2: 60 + 424 }]);
+  expect(s.lines).toEqual([{ x1: 187.5, y1: 60 + 300 - 56, x2: 27, y2: 60 + 424, iid: 'a', red: expect.any(Boolean), n: null }]);
   expect(s.lit.map((k) => [k.iid, k.fate, k.box])).toEqual([['a', 'dead', first.lit[0].box]]);
   expect(stageOf(show(M({ aims: ['a', 'b', 'c'], life: [{ seat: 0, n: -3 }, { seat: 2, n: -3 }, { seat: 3, n: -3 }, { seat: 1, n: 3 }] })), places(), new Map(), at()).lines).toHaveLength(6);
 });

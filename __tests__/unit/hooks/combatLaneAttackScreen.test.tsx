@@ -305,11 +305,11 @@ it.each([['the lane open', false], ['the lane folded away: it comes back first',
   expect(folded()).toBe(false);
   expect(edges()).toEqual([]);
   if (away) { await pass(COMBAT_TIMES.blowIn + 40); expect(screen.queryAllByTestId('blow-line')).toHaveLength(0); await pass(COMBAT_TIMES.fold.edge); } else await pass(COMBAT_TIMES.blowIn + 40);
-  // (Two fights and one hit on the player.)
-  expect(screen.queryAllByTestId('blow-line')).toHaveLength(3);
+  // (Two fights, one of them answered, and one hit on the player.)
+  expect(screen.queryAllByTestId('blow-line')).toHaveLength(4);
   expect(life()).toBe(was);
   expect(screen.queryByTestId(`lane-fell-${mineA}`)).toBeNull();
-  await pass(COMBAT_TIMES.blow);
+  await pass(3 * COMBAT_TIMES.arrowStep + COMBAT_TIMES.arrow);
   expect(screen.getByTestId(`lane-fell-${mineA}`)).toBeTruthy();
   expect(at(mineA).opacity).toBeCloseTo(0.42);
   expect(at(mineB).opacity).toBe(1);

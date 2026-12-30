@@ -1,73 +1,93 @@
 /**
- * The lines of the damage moment (stageBlow.tsx), the real ones. On Gabo's phone none showed: each was drawn a point wide
- * before its blow was known, then given its length as a new width, and on iOS and Android react-native-svg goes on showing
- * what it drew for the first size. A browser draws it again, so the frames had them. `mockSvg` keeps the first size too.
+ * The arrows of the damage moment (stageBlow.tsx) and the frames around the fights (stageFrames.tsx), the real ones. On
+ * Gabo's phone the lines before them never showed: made ready a point wide, then given their length as a new width, and
+ * react-native-svg goes on showing what it drew for the first size. So: no drawing changes its size, only its place.
  */
-import { render, screen } from '@testing-library/react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 jest.unmock('@/components/table/stageBlow');
-const mockClock: { value: number }[] = [];
-const mockTimed: { to: number; ms: number }[] = [];
+jest.unmock('@/components/table/stageFrames');
+const mockTimed: { to: number; ms: number; delay?: number }[] = [];
+let mockAt = 1;
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: require('react-native').View },
-  Easing: { bezier: () => 'curve' },
-  useSharedValue: (v: number) => { const r = require('react').useRef(null); if (!r.current) mockClock.push(r.current = { value: v }); return r.current; },
+  default: { View: require('react-native').View, Text: require('react-native').Text },
+  Easing: { linear: 'linear', bezierFn: () => (x: number) => x },
+  useSharedValue: (v: number) => { const r = require('react').useRef(null); if (!r.current) r.current = { value: v }; return r.current; },
   useAnimatedStyle: (f: () => object) => f(),
-  withTiming: (to: number, o: { duration: number }) => { mockTimed.push({ to, ms: o.duration }); return 0.3; },
+  withDelay: (delay: number, v: number) => { mockTimed[mockTimed.length - 1].delay = delay; return v; },
+  withTiming: (to: number, o: { duration: number }) => { mockTimed.push({ to, ms: o.duration }); return to * mockAt; },
 }));
-/**
- * As the phone's: a length in percent is worked out from the size of the view around it the first time it is drawn, and
- * kept until a prop of the drawing itself changes (RNSVGNode canvasWidth and path; VirtualView the same).
- */
-jest.mock('react-native-svg', () => {
-  const React = require('react'), { View, StyleSheet: S } = require('react-native');
-  const Room = React.createContext(0);
-  const points = (w: number | string, room: number) => (typeof w === 'number' ? w : (parseFloat(w) / 100) * room);
-  const Rect = ({ width }: { width: number | string }) => { const room = React.useContext(Room), first = React.useRef({ width, room }); if (first.current.width !== width) first.current = { width, room }; return React.createElement(View, { testID: 'painted', style: { width: points(width, first.current.room) } }); };
-  const Svg = ({ width, children }: { width: number | string; children: unknown }) => { const around = React.useContext(Room); return React.createElement(Room.Provider, { value: points(width, around) }, children); };
-  const none = () => null;
-  return { __esModule: true, default: Svg, Rect, Defs: none, LinearGradient: none, Stop: none, mockRoom: Room, flat: S.flatten };
-});
-import * as mockSvg from 'react-native-svg';
+jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => false }));
 
-import { BLOW_LINES, COMBAT_TIMES } from '@/components/table/combatTimes';
-import { BlowLines, type BlowPath } from '@/components/table/stageBlow';
+import type { ArrowPath, Frame } from '@/components/table/stageArrows';
+import { BlowArrows, usePlanOut } from '@/components/table/stageBlow';
+import { StageFrames } from '@/components/table/stageFrames';
+import { BLOW_LINES } from '@/components/table/combatTimes';
+import { setFightFrame } from '@/services/labs/fightFrame';
 
-type Style = { left: number; top: number; width: number; height: number; opacity: number; transformOrigin: string; transform: Record<string, string | number>[] };
+type Style = Record<string, number | string> & { transform: Record<string, string | number>[] };
 const styleOf = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as object) as Style;
-const paths = () => screen.getAllByTestId('blow-path');
-/** From where to where a line shows once it is stretched. */
-const ends = (i: number) => {
-  const s = styleOf(paths()[i]), painted = styleOf(screen.getAllByTestId('painted')[i]).width;
-  const turn = parseFloat(String(s.transform.find((x) => 'rotate' in x)!.rotate)), stretch = Number(s.transform.find((x) => 'scaleX' in x)?.scaleX ?? 1);
-  const long = painted * stretch, y = s.top + s.height / 2;
-  return [s.left, y, s.left + long * Math.cos(turn), y + long * Math.sin(turn)].map((x) => Math.round(x * 10) / 10);
-};
-const P: BlowPath[] = [{ x1: 100, y1: 250, x2: 60, y2: 120 }, { x1: 200, y1: 250, x2: 200, y2: 40 }], Q: BlowPath[] = [{ x1: 10, y1: 20, x2: 310, y2: 20 }];
-const Around = ({ children }: { children: React.ReactNode }) => { const { Provider } = (mockSvg as unknown as { mockRoom: React.Context<number> }).mockRoom; return <Provider value={1}>{children}</Provider>; };
-const at = (beat: number, p: BlowPath[]) => <Around><BlowLines paths={p} beat={beat} color="gold" light="white" /></Around>;
+const P = (o: Partial<ArrowPath> = {}): ArrowPath => ({ x: 10, y: 20, angle: 0, length: 111, k: 1, red: false, n: null, nx: 0, ny: 0, s: 1, under: false, at: 0, ...o });
+const draw = (arrows: ArrowPath[], run: string | null, next?: number) => <BlowArrows arrows={arrows} run={run} next={next} calm={false} />;
+beforeEach(() => { mockTimed.length = 0; mockAt = 1; jest.useFakeTimers(); });
+afterEach(() => jest.useRealTimers());
 
-it('made ready before the blow is known, a line goes all the way from the one that strikes to the one struck; the next beat too', () => {
-  const { rerender } = render(at(-1, []));
-  expect(paths()).toHaveLength(BLOW_LINES);
-  expect(paths().every((n) => styleOf(n).opacity === 0)).toBe(true);
+it('made ready beforehand, eight of them, none to be seen', () => {
+  render(draw([], null));
+  expect([screen.getAllByTestId('blow-shaft').length, screen.getAllByTestId('blow-head').length]).toEqual([BLOW_LINES, BLOW_LINES]);
+  expect(screen.getAllByTestId('blow-head').every((n) => styleOf(n).opacity === 0)).toBe(true);
   expect(mockTimed).toEqual([]);
-  rerender(at(0, P));
-  P.forEach((p, i) => expect(ends(i)).toEqual([p.x1, p.y1, p.x2, p.y2]));
-  expect(paths().map((n) => styleOf(n).opacity)).toEqual([1, 1, ...Array(BLOW_LINES - 2).fill(0)]);
-  rerender(at(1, Q));
-  expect(ends(0)).toEqual([10, 20, 310, 20]);
-  expect(styleOf(paths()[1]).opacity).toBe(0);
-  expect(mockTimed).toEqual([{ to: 1, ms: COMBAT_TIMES.line }, { to: 1, ms: COMBAT_TIMES.line }]);
 });
 
-it('no size changes on the way: a line is turned and stretched from its own end, nothing is laid out or drawn again', () => {
-  const { rerender } = render(at(-1, []));
-  const size = () => paths().map((n) => { const s = styleOf(n); return [s.width, s.height, s.transformOrigin]; });
-  const before = size();
-  rerender(at(0, P));
-  expect(size()).toEqual(before);
-  expect(new Set(before.map((x) => x[2]))).toEqual(new Set(['left center']));
+it('one clock for all of them; the way to a player is under the cards, its head over them; before another beat they leave by themselves', () => {
+  const s = render(draw([], null));
+  s.rerender(draw([P(), P({ under: true, at: 120, n: 4 })], '1:0', 1200));
+  expect(mockTimed).toEqual([{ to: 400, ms: 400 }, { to: 0, ms: 150, delay: 1050 }]);
+  expect(styleOf(screen.getByTestId('blow-under')).zIndex).toBe(0);
+  expect(screen.getByTestId('blow-under').children).toHaveLength(1);
+  expect(screen.getByText('4')).toBeTruthy();
+  const shaft = styleOf(screen.getAllByTestId('blow-shaft')[1]);
+  expect([shaft.left, shaft.width]).toEqual([10, 103]);
+  // At the end they fade as they stand, and then are ready again.
+  mockTimed.length = 0;
+  s.rerender(draw([], null));
+  expect(mockTimed).toEqual([{ to: 0, ms: 200 }]);
+  expect(screen.getByText('4')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(210); });
+  expect(screen.queryByText('4')).toBeNull();
+});
+
+it('the lane\'s plan gives way as the pause ends, once, and stays away; it is back only when more damage is to come', () => {
+  const s = renderHook(({ out }: { out: number | boolean | null }) => usePlanOut(out, false), { initialProps: { out: false } as { out: number | boolean | null } });
+  expect(mockTimed).toEqual([]);
+  s.rerender({ out: 150 });
+  expect(mockTimed).toEqual([{ to: 0, ms: 200, delay: 150 }]);
+  s.rerender({ out: 150 });
+  s.rerender({ out: true });
+  s.rerender({ out: null });
+  expect(mockTimed).toHaveLength(1);
+  s.rerender({ out: false });
+  expect(mockTimed.slice(1)).toEqual([{ to: 1, ms: 200 }]);
+});
+
+it('the frames: laid out once the cards stand, none drawn twice, corners at once when asked for', () => {
+  const f: Frame[] = [{ key: 'a', x: 1, y: 2, width: 30, height: 90 }];
+  const frame = (o: { frames?: Frame[]; ground?: string; final?: boolean }) => <StageFrames frames={o.frames ?? f} on final={!!o.final} k={1} ground={o.ground ?? 'g'} />;
+  const s = render(frame({}));
+  expect(screen.queryByTestId('fight-frame-a')).toBeNull();
+  act(() => { jest.advanceTimersByTime(2000); });
+  expect(styleOf(screen.getByTestId('fight-frame-a'))).toMatchObject({ left: 1, top: 2, width: 30, height: 90, borderRadius: 7 });
+  expect(styleOf(screen.getByTestId('fight-frames')).opacity).toBe(0.5);
+  act(() => setFightFrame('corners'));
+  expect(screen.getByTestId('fight-frame-a').children).toHaveLength(4);
+  act(() => setFightFrame('plate'));
+  expect(screen.getByTestId('fight-frame-a').children).toHaveLength(0);
+  // Elsewhere: gone at once, back where the cards then stand.
+  s.rerender(frame({ frames: [{ ...f[0], x: 50 }], ground: 'h' }));
+  s.rerender(frame({ frames: [{ ...f[0], x: 50 }], ground: 'h', final: true }));
+  expect(styleOf(screen.getByTestId('fight-frame-a')).left).toBe(1);
+  act(() => { jest.advanceTimersByTime(2000); });
+  expect(styleOf(screen.getByTestId('fight-frame-a')).left).toBe(50);
 });
