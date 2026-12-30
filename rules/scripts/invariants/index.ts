@@ -14,14 +14,15 @@ import { combatSteps, priority, rememberActor } from './priority';
 import { sba } from './sba';
 import { manaHasColor, newObject, typesTogether } from './objects';
 import { layout, triggerOrder } from './order';
-import { goesOn, questionTruth, takenBack } from './questions';
+import { goesOn, handIsAnswer, questionTruth, takenBack } from './questions';
 import { faceDownNamed, lastingIsSaid, lineForChange, saysWhatFollows } from './sentences';
+import { chanceSecret, choiceSecret, maskedValues, placeSecret } from './secret';
 import { TWINS } from './twin';
 import { byHand, freshMemory, type Check, type Memory, type Violation } from './types';
 import { readable } from './words';
 import { commanderHome, zones } from './zones';
 
-export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, triggerOrder, layout, questionTruth, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange];
+export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, choiceSecret, placeSecret, chanceSecret, maskedValues, triggerOrder, layout, questionTruth, handIsAnswer, takenBack, saysWhatFollows, lastingIsSaid, faceDownNamed, lineForChange];
 export type { Check, Violation } from './types';
 
 export class Watch {
