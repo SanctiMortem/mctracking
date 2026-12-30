@@ -97,6 +97,18 @@ const sameBoard = (a: Box | null, b: Box | null) => !!a && !!b && Math.abs(a.x -
 /** A turn as this phone saw it: how the table stood as it began, whether something went by unshown, the items this player was stopped for, what was acted out. */
 const newTurn = (start: TableState) => ({ start, missed: false, seen: new Set<string>(), life: new Map<number, number>(), gone: new Set<string>() });
 
+/** The damage on each creature that the newest fight in the show says itself, by its numbers (sceneOf: each pair once, and no more of them than it draws). */
+export function saidBy(q: readonly Shown[]): Map<string, number> {
+  const said = new Map<string, number>(), pairs = new Set<string>();
+  for (const x of [...q].reverse().find((s) => s.moment.kind === 'combat')?.moment.strikes ?? []) {
+    const pair = `${x.from}>${x.to}`;
+    if (pairs.has(pair) || pairs.size >= MAX_STROKES) continue;
+    pairs.add(pair);
+    said.set(x.to, (said.get(x.to) ?? 0) + x.n);
+  }
+  return said;
+}
+
 /** After a touch the board may have moved: the stop's picture comes back, measured again, once it rests this long. */
 const REST_MS = 900;
 
@@ -215,6 +227,8 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), [setQueue]);
   /** Plays these now, whatever was on. */
   const play = useCallback((items: Shown[]) => setQueue(() => items), [setQueue]);
+  /** What the fight in it says of each creature: the number that floats up from the card is not said twice (combatLook.tsx). */
+  const said = useCallback(() => saidBy(store.items), [store]);
   // The stop's picture: gone under a finger (the board may be moving), back once it rests.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; if (!store.touched) { store.touched = true; store.tell(); } }, [stop, store]);
@@ -226,7 +240,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const aim = useMemo(() => (stopped && live && !hold ? aimOf(stopped, state) : null), [stopped?.item.id, stopped?.why, live, hold, state]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
-    store, done, stop, play, touch, rest,
+    store, done, stop, play, touch, rest, said,
     // (Read where they are drawn, in the show's layer: the table does not hear of them.)
     get now() { return store.now; },
     get gone() { return store.now?.gone ?? gone.current; },

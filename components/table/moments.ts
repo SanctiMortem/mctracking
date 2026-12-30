@@ -88,6 +88,41 @@ const REMOVES = ['exile', 'bounce', 'return_to_hand', 'destroy', 'sacrifice', 's
 const KEPT = 40;
 
 /**
+ * A long time's moments as they came. What resolved is in the stack's own order; the fight and what has no stack item of
+ * its own go where the turn's events put them: each moment by the first event that is surely its own. One that left no
+ * trace stays on the side it always had (after the fight), never moved by a guess. `waiting`: on the stack already as it began.
+ */
+function inOrder(groups: Group[], fight: Group[], loose: Group[], all: GameEvent[], waiting: ReadonlySet<string>): Group[] {
+  const events = all.filter((e) => e.kind === 'damage' || e.kind === 'dies' || e.kind === 'leaves' || e.kind === 'life' || e.kind === 'cast');
+  const struck = events.findIndex((e) => e.kind === 'damage' && e.combat);
+  const at = (g: Group): number => {
+    // (Deaths nobody explains are told together: once the last of them has happened.)
+    if (g.kind === 'deaths') return events.reduce((n, e, k) => (e.kind === 'dies' && !!e.obj.iid && g.dies.includes(e.obj.iid) ? k : n), -1);
+    const own = events.findIndex((e) => (e.kind === 'damage' && !e.combat && g.sources.some((s) => s.iid === e.source.iid) && (e.toObj?.iid ? !!g.strikes?.some((x) => x.to === e.toObj!.iid) || g.dies.includes(e.toObj.iid) : g.life.some((l) => l.seat === e.toSeat)))
+      || (e.kind === 'dies' && !!e.obj.iid && g.dies.includes(e.obj.iid)) || (e.kind === 'leaves' && !!e.obj.iid && g.leaves.includes(e.obj.iid)));
+    if (own >= 0) return own;
+    // Life says no cause: only when every such change came before the fight was one of them surely its.
+    const lives = events.flatMap((e, k) => (e.kind === 'life' && g.life.some((l) => l.seat === e.seat && l.n * e.delta > 0) ? [k] : []));
+    return lives.length && lives[lives.length - 1] < struck ? lives[0] : -1;
+  };
+  // The stack is empty before damage is dealt: a spell cast before it, or what already waited there, had resolved.
+  // (A spell of an earlier turn has no cast written down; a copy never has.)
+  const before = (g: Group) => {
+    const k = at(g), i = g.items[0];
+    return (k >= 0 && k < struck) || waiting.has(i.id) || (g.kind === 'spell' && !i.copy && events.findIndex((e) => e.kind === 'cast' && !!e.iid && e.iid === i.source.iid) < struck);
+  };
+  const first = fight.length ? groups.reduce((n, g, k) => (before(g) ? k + 1 : n), 0) : 0;
+  const out = [...groups.slice(0, first), ...fight, ...groups.slice(first)];
+  const when = new Map(out.map((g) => [g, fight.includes(g) ? struck : at(g)]));
+  for (const g of loose) {
+    const mine = at(g), k = mine < 0 ? -1 : out.findIndex((x) => when.get(x)! > mine);
+    when.set(g, mine);
+    out.splice(k < 0 ? out.length : k, 0, g);
+  }
+  return out;
+}
+
+/**
  * `long`: the two states are minutes apart (a player came back), not one step. Then much of what happened between them
  * is not written down, so "nothing else could have done it" proves nothing: only what is said outright, or adds up
  * exactly, gets a cause.
@@ -208,11 +243,7 @@ export function momentsBetween(before: TableState, after: TableState, { long = f
 
   const fight = combat.life.length || combat.dies.length || combat.strikes?.length ? [combat] : [];
   const dead = nobody.dies.length ? [nobody] : [];
-  // Over a long time the attack goes after what was cast before it (a spell of an earlier turn has no cast written down).
-  const struck = events.findIndex((e) => e.kind === 'damage' && e.combat);
-  const castAt = (g: Group) => events.findIndex((e) => e.kind === 'cast' && !!e.iid && e.iid === g.items[0]?.source.iid);
-  const first = long && fight.length ? groups.reduce((n, g, k) => (g.kind === 'spell' && castAt(g) < struck ? k + 1 : n), 0) : 0;
-  const out = (long ? [...groups.slice(0, first), ...fight, ...groups.slice(first), ...others, ...dead] : [...fight, ...dead, ...groups, ...others])
+  const out = (long ? inOrder(groups, fight, [...others, ...dead], events, new Set(was.stack.items.map((i) => i.id))) : [...fight, ...dead, ...groups, ...others])
     .filter((g) => (g.aims.length > 0 && g.items.some((i) => stopped?.has(i.id))) || g.life.some((l) => l.n) || g.dies.length || g.leaves.length || (g.kind === 'combat' && g.strikes?.length) || (g.kind !== 'spell' && (g.aims.length || g.aimsAt.length))
       // A trigger with nothing to point at is still told, unless it is yours on your own turn: you did it.
       || (g.kind === 'triggered' && !(g.by === ME && after.activeSeat === ME)));
