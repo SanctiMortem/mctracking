@@ -317,3 +317,10 @@ under the name. An arrow that stands 1.6 s may not lie on words. These differ fr
     card, so at 56% the numbers pile up (`planeswalker-at1200`).
 13. Accepted as filmed: a spell's arrows start under the spell's own card, so those to cards the spell covers are
     mostly hidden (the cards' own skull and light say it); the number about 1 clear at 320; the smaller number on iPad.
+
+## After the preview session's measurement of 5f6e0613 (2026-12-30)
+
+14. **The damage-division labels** ("3☠", "2☠", the "3" and "0" under a fight) are part of the lane's plan: they fade
+    with the totals, 150 to 350 ms, and come back only in the one case of point 10.
+15. **A spell's survivors wait for their arrow**: their red numbers show on the frame their arrow lands, as the dead
+    already do, not from the first drawing. If that would hold back the table's rows, tell me and leave it.
