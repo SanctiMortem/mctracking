@@ -66,7 +66,7 @@ for (let i = 0; !locked; i++) { try { fs.mkdirSync(lock); locked = true; } catch
 beat = setInterval(() => { try { const n = new Date(); fs.utimesSync(lock, n, n); } catch {} }, 30_000);
 profile = fs.mkdtempSync(path.join(os.tmpdir(), 'combat-'));
 const cport = await freePort();
-chrome = spawn(os.homedir() + '/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-x64/chrome-headless-shell', ['--headless', '--no-sandbox', `--remote-debugging-port=${cport}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', detached: true });
+chrome = spawn(os.homedir() + '/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-x64/chrome-headless-shell', ['--headless', '--no-sandbox', ...(process.env.DPR ? [`--force-device-scale-factor=${process.env.DPR}`] : []), `--remote-debugging-port=${cport}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', detached: true });
 let t; for (let i = 0; i < 120 && !t; i++) { await sleep(250); try { t = (await (await fetch(`http://127.0.0.1:${cport}/json`)).json()).find((x) => x.type === 'page'); } catch {} }
 if (!t) throw new Error('No browser');
 const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
@@ -88,6 +88,7 @@ for (const spec of sizes) {
   // `@es`: in Spanish; that and --short stop at the picks (a, a2, a3, b, b2).
   const short = lang !== 'en' || args.includes('--short');
   // (The large card: at the pixels the device itself has, 3 on a phone, 2 on an iPad and an SE.)
+  // (DPR: the browser itself starts at it. Only pretended, it rounds a 1.5-point line to 2 and a half-point edge to 1.)
   const dpr = process.env.DPR ? +process.env.DPR : only.includes('big') && width < 820 && height !== 667 ? 3 : 2;
   const insets = height < 500 ? '0,21' : width >= 700 ? '24,20' : height < 700 ? '20,0' : '44,34';
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: false });
