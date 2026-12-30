@@ -1,7 +1,8 @@
 /**
  * Unit tests — services/matchEvents.ts
  *
- * All service functions depend on the DB — covered by integration tests.
+ * The database is a stand-in that answers in order and keeps what was written. Neon's HTTP driver has no
+ * transactions, so the service writes one statement after another: the event first, then the player's counters.
  * Pure logic (event formatting in hooks/useEventLog.ts) can run without DB.
  *
  * TRACK-009 (EPIC-03)
@@ -21,7 +22,6 @@ jest.mock('@/services/db', () => {
       select: jest.fn().mockReturnValue(chainable()),
       insert: jest.fn().mockReturnValue(chainable()),
       update: jest.fn().mockReturnValue(chainable()),
-      transaction: jest.fn(),
     },
   };
 });
@@ -30,7 +30,10 @@ jest.mock('drizzle-orm', () => ({
   and: jest.fn((...args: any[]) => args),
   eq: jest.fn((a: any, b: any) => ({ eq: [a, b] })),
   desc: jest.fn((a: any) => ({ desc: a })),
-  sql: jest.fn(),
+  inArray: jest.fn((a: any, b: any) => ({ inArray: [a, b] })),
+  isNotNull: jest.fn((a: any) => ({ isNotNull: a })),
+  // As text, so a test can read what a counter is set to.
+  sql: (parts: TemplateStringsArray, ...values: any[]) => parts.reduce((out, p, i) => `${out}${p}${i < values.length ? values[i] : ''}`, ''),
 }));
 
 jest.mock('@/db/schema', () => ({
@@ -56,12 +59,40 @@ function mockChainResolves(data: any[]) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  mockDb.select.mockReset();
+  mockDb.insert.mockReset();
+  mockDb.update.mockReset();
 });
+
+/** The next reads answer these rows, in order. */
+const reads = (...rows: any[][]) => rows.forEach((r) => mockDb.select.mockReturnValueOnce(mockChainResolves(r)));
+/** The next insert gives back the row it was sent, as Postgres does; what it was sent is kept. */
+function inserts(id: string) {
+  const sent: any[] = [];
+  mockDb.insert.mockImplementationOnce(() => {
+    const chain = mockChainResolves([]);
+    chain.values = jest.fn((rows: any[]) => { sent.push(...rows); chain.then = (resolve: any) => resolve(rows.map((r) => ({ id, ...r }))); return chain; });
+    return chain;
+  });
+  return sent;
+}
+/** The next updates answer these rows, in order; what each one set is kept. */
+function updates(...rows: any[][]) {
+  const set: any[] = [];
+  rows.forEach((r) => mockDb.update.mockImplementationOnce(() => {
+    const chain = mockChainResolves(r);
+    chain.set = jest.fn((v: any) => { set.push(v); return chain; });
+    return chain;
+  }));
+  return set;
+}
+/** The statement fails. */
+const failing = (why: string) => { const chain = mockChainResolves([]); chain.then = (_: any, reject: any) => reject(new Error(why)); return chain; };
+const flat = (x: unknown) => String(x).replace(/\s+/g, ' ');
 
 // ─── recordEvent ─────────────────────────────────────────────────────────────
 
-describe('recordEvent (integration only)', () => {
+describe('recordEvent', () => {
   it('returns { notFound: true } for a non-existent matchId', async () => {
     const chain = mockChainResolves([]);
     mockDb.select.mockReturnValueOnce(chain);
@@ -108,168 +139,67 @@ describe('recordEvent (integration only)', () => {
     expect(result).toEqual({ forbidden: true });
   });
 
+  const inMatch = [{ status: 'in_progress' }], seated = [{ id: 'p1' }];
+
   it('life_change: inserts MatchEvent and increments participation.life_total by delta', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    const insertedEvent = { id: 'ev1', matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: 5, isUndone: false };
-    const txInsertChain = mockChainResolves([insertedEvent]);
-    const txUpdateChain = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockReturnValue(txUpdateChain),
-      };
-      return fn(tx);
-    });
-
-    const result = await recordEvent({
-      matchId: 'm1', participationId: 'p1',
-      eventType: 'life_change', delta: 5,
-    });
-    expect('data' in result).toBe(true);
+    reads(inMatch, seated);
+    const sent = inserts('ev1'), set = updates([]);
+    const result = await recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: 5 });
+    expect(result).toMatchObject({ data: { id: 'ev1', eventType: 'life_change', delta: 5, isUndone: false } });
+    expect(sent).toEqual([{ matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: 5, commanderIdSource: null, turnDurationSeconds: null, isUndone: false }]);
+    expect(set).toEqual([{ lifeTotal: 'life_total + 5' }]);
   });
 
   it('life_change: inserts MatchEvent and decrements participation.life_total by |delta|', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    const insertedEvent = { id: 'ev2', matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: -3, isUndone: false };
-    const txInsertChain = mockChainResolves([insertedEvent]);
-    const txUpdateChain = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockReturnValue(txUpdateChain),
-      };
-      return fn(tx);
-    });
-
-    const result = await recordEvent({
-      matchId: 'm1', participationId: 'p1',
-      eventType: 'life_change', delta: -3,
-    });
-    expect('data' in result).toBe(true);
-    if ('data' in result) {
-      expect(result.data.delta).toBe(-3);
-    }
+    reads(inMatch, seated);
+    inserts('ev2');
+    const set = updates([]);
+    const result = await recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: -3 });
+    expect(result).toMatchObject({ data: { delta: -3 } });
+    expect(set).toEqual([{ lifeTotal: 'life_total + -3' }]);
   });
 
   it('poison_change: inserts MatchEvent and updates participation.poison_counters', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    const insertedEvent = { id: 'ev3', eventType: 'poison_change', delta: 2 };
-    const txInsertChain = mockChainResolves([insertedEvent]);
-    const txUpdateChain = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockReturnValue(txUpdateChain),
-      };
-      return fn(tx);
-    });
-
-    const result = await recordEvent({
-      matchId: 'm1', participationId: 'p1',
-      eventType: 'poison_change', delta: 2,
-    });
+    reads(inMatch, seated);
+    inserts('ev3');
+    const set = updates([]);
+    const result = await recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'poison_change', delta: 2 });
     expect('data' in result).toBe(true);
+    expect(set).toEqual([{ poisonCounters: 'poison_counters + 2' }]);
   });
 
-  it('commander_damage: inserts MatchEvent and updates JSONB commander_damage[commander_id]', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    const insertedEvent = { id: 'ev4', eventType: 'commander_damage', delta: 7, commanderIdSource: 'cmd-x' };
-    const txInsertChain = mockChainResolves([insertedEvent]);
-    const txUpdateChain = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockReturnValue(txUpdateChain),
-      };
-      return fn(tx);
-    });
-
-    const result = await recordEvent({
-      matchId: 'm1', participationId: 'p1',
-      eventType: 'commander_damage', delta: 7, commanderIdSource: 'cmd-x',
-    });
+  it('commander_damage: inserts MatchEvent and updates JSONB commander_damage[commander_id], and the life it cost', async () => {
+    reads(inMatch, seated);
+    const sent = inserts('ev4'), set = updates([]);
+    const result = await recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'commander_damage', delta: 7, commanderIdSource: 'cmd-x' });
     expect('data' in result).toBe(true);
+    expect(sent[0].commanderIdSource).toBe('cmd-x');
+    expect(Object.keys(set[0]).sort()).toEqual(['commanderDamage', 'lifeTotal']);
+    expect(set[0].lifeTotal).toBe('life_total + -7');
+    expect(flat(set[0].commanderDamage)).toContain('jsonb_build_object( cmd-x::text');
   });
 
   it('commander_damage: adds to existing JSONB key (accumulates across events)', async () => {
-    // Same as above — the SQL expression accumulates via COALESCE + addition
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    const insertedEvent = { id: 'ev5', eventType: 'commander_damage', delta: 3, commanderIdSource: 'cmd-x' };
-    const txInsertChain = mockChainResolves([insertedEvent]);
-    const txUpdateChain = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockReturnValue(txUpdateChain),
-      };
-      return fn(tx);
-    });
-
-    const result = await recordEvent({
-      matchId: 'm1', participationId: 'p1',
-      eventType: 'commander_damage', delta: 3, commanderIdSource: 'cmd-x',
-    });
-    expect('data' in result).toBe(true);
+    reads(inMatch, seated);
+    inserts('ev5');
+    const set = updates([]);
+    await recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'commander_damage', delta: 3, commanderIdSource: 'cmd-x' });
+    // What is there already, or nothing, and this on top; the other commanders' damage stays.
+    expect(flat(set[0].commanderDamage)).toMatch(/^commander_damage \|\| .*COALESCE\(\(commander_damage->>cast\(cmd-x as text\)\)::int, 0\) \+ 3/);
   });
 
-  it('transaction rolls back: if participation update fails, MatchEvent is NOT inserted', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const partChain = mockChainResolves([{ id: 'p1' }]);
-    mockDb.select.mockReturnValueOnce(partChain);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const txInsertChain = mockChainResolves([{ id: 'ev-fail' }]);
-      const tx = {
-        insert: jest.fn().mockReturnValue(txInsertChain),
-        update: jest.fn().mockImplementation(() => { throw new Error('DB write failed'); }),
-      };
-      return fn(tx);
-    });
-
-    await expect(
-      recordEvent({
-        matchId: 'm1', participationId: 'p1',
-        eventType: 'life_change', delta: -5,
-      }),
-    ).rejects.toThrow('DB write failed');
+  it('a participation update that fails is told to the caller, after the MatchEvent was written (no transactions on Neon HTTP)', async () => {
+    reads(inMatch, seated);
+    const sent = inserts('ev-fail');
+    mockDb.update.mockReturnValueOnce(failing('DB write failed'));
+    await expect(recordEvent({ matchId: 'm1', participationId: 'p1', eventType: 'life_change', delta: -5 })).rejects.toThrow('DB write failed');
+    expect(sent).toHaveLength(1);
   });
 });
 
 // ─── undoLastEvent ────────────────────────────────────────────────────────────
 
-describe('undoLastEvent (integration only)', () => {
+describe('undoLastEvent', () => {
   it('returns { notFound: true } for a non-existent matchId', async () => {
     const chain = mockChainResolves([]);
     mockDb.select.mockReturnValueOnce(chain);
@@ -291,164 +221,56 @@ describe('undoLastEvent (integration only)', () => {
     expect(result).toEqual({ noEvents: true });
   });
 
+  const inMatch = [{ status: 'in_progress' }];
+  const event = (over: Record<string, unknown> = {}) => ({ id: 'ev1', participationId: 'p1', eventType: 'life_change', delta: -5, isUndone: false, commanderIdSource: null, debounceGroupId: null, createdAt: '2026-12-02T20:00:00.000Z', ...over });
+  /** One press of Undo: the match, its newest events, the match again, then the event is marked and the counters go back. */
+  const undoing = (e: ReturnType<typeof event>) => { reads(inMatch, [e], inMatch); return updates([{ ...e, isUndone: true }], []); };
+
   it('marks the most recent non-undone event as is_undone=true', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const lastEvent = { id: 'ev1', participationId: 'p1', eventType: 'life_change', delta: -5, isUndone: false, commanderIdSource: null };
-    const eventChain = mockChainResolves([lastEvent]);
-    mockDb.select.mockReturnValueOnce(eventChain);
-
-    const undoneEvent = { ...lastEvent, isUndone: true };
-    const txUpdateChain1 = mockChainResolves([undoneEvent]);
-    const txUpdateChain2 = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        update: jest.fn()
-          .mockReturnValueOnce(txUpdateChain1)
-          .mockReturnValueOnce(txUpdateChain2),
-      };
-      return fn(tx);
-    });
-
+    const set = undoing(event());
     const result = await undoLastEvent('m1');
-    expect('data' in result).toBe(true);
-    if ('data' in result) {
-      expect(result.data.isUndone).toBe(true);
-    }
+    expect(result).toMatchObject({ data: { id: 'ev1', isUndone: true } });
+    expect(set[0]).toEqual({ isUndone: true });
   });
 
   it('reverts participation.life_total by -delta for life_change undo', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const lastEvent = { id: 'ev1', participationId: 'p1', eventType: 'life_change', delta: -5, isUndone: false, commanderIdSource: null };
-    const eventChain = mockChainResolves([lastEvent]);
-    mockDb.select.mockReturnValueOnce(eventChain);
-
-    const undoneEvent = { ...lastEvent, isUndone: true };
-    const txUpdateChain1 = mockChainResolves([undoneEvent]);
-    const txUpdateChain2 = mockChainResolves([]);
-
-    let updateCallArgs: any[] = [];
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        update: jest.fn((...args: any[]) => {
-          updateCallArgs.push(args);
-          if (updateCallArgs.length === 1) return txUpdateChain1;
-          return txUpdateChain2;
-        }),
-      };
-      return fn(tx);
-    });
-
-    const result = await undoLastEvent('m1');
-    expect('data' in result).toBe(true);
-    // The transaction should have two update calls: mark undone + revert snapshot
-    expect(updateCallArgs).toHaveLength(2);
+    const set = undoing(event());
+    await undoLastEvent('m1');
+    expect(set).toEqual([{ isUndone: true }, { lifeTotal: 'life_total + 5' }]);
   });
 
   it('reverts participation.poison_counters for poison_change undo', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const lastEvent = { id: 'ev2', participationId: 'p1', eventType: 'poison_change', delta: 3, isUndone: false, commanderIdSource: null };
-    const eventChain = mockChainResolves([lastEvent]);
-    mockDb.select.mockReturnValueOnce(eventChain);
-
-    const undoneEvent = { ...lastEvent, isUndone: true };
-    const txUpdateChain1 = mockChainResolves([undoneEvent]);
-    const txUpdateChain2 = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        update: jest.fn()
-          .mockReturnValueOnce(txUpdateChain1)
-          .mockReturnValueOnce(txUpdateChain2),
-      };
-      return fn(tx);
-    });
-
-    const result = await undoLastEvent('m1');
-    expect('data' in result).toBe(true);
+    const set = undoing(event({ eventType: 'poison_change', delta: 3 }));
+    await undoLastEvent('m1');
+    expect(set[1]).toEqual({ poisonCounters: 'poison_counters + -3' });
   });
 
-  it('reverts participation.commander_damage JSONB key for commander_damage undo', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const lastEvent = { id: 'ev3', participationId: 'p1', eventType: 'commander_damage', delta: 7, isUndone: false, commanderIdSource: 'cmd-x' };
-    const eventChain = mockChainResolves([lastEvent]);
-    mockDb.select.mockReturnValueOnce(eventChain);
-
-    const undoneEvent = { ...lastEvent, isUndone: true };
-    const txUpdateChain1 = mockChainResolves([undoneEvent]);
-    const txUpdateChain2 = mockChainResolves([]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        update: jest.fn()
-          .mockReturnValueOnce(txUpdateChain1)
-          .mockReturnValueOnce(txUpdateChain2),
-      };
-      return fn(tx);
-    });
-
-    const result = await undoLastEvent('m1');
-    expect('data' in result).toBe(true);
+  it('reverts participation.commander_damage JSONB key for commander_damage undo, and the life it cost', async () => {
+    const set = undoing(event({ eventType: 'commander_damage', delta: 7, commanderIdSource: 'cmd-x' }));
+    await undoLastEvent('m1');
+    expect(set[1].lifeTotal).toBe('life_total + 7');
+    expect(flat(set[1].commanderDamage)).toContain('::int, 0) + -7)');
   });
 
   it('repeated undo N times: all events undone, participation back to initial state', async () => {
-    // First undo
-    const matchChain1 = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain1);
-
-    const event1 = { id: 'ev1', participationId: 'p1', eventType: 'life_change', delta: -5, isUndone: false, commanderIdSource: null };
-    const eventChain1 = mockChainResolves([event1]);
-    mockDb.select.mockReturnValueOnce(eventChain1);
-
-    const txUpdateChain1a = mockChainResolves([{ ...event1, isUndone: true }]);
-    const txUpdateChain1b = mockChainResolves([]);
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = { update: jest.fn().mockReturnValueOnce(txUpdateChain1a).mockReturnValueOnce(txUpdateChain1b) };
-      return fn(tx);
-    });
-
-    const result1 = await undoLastEvent('m1');
-    expect('data' in result1).toBe(true);
-
-    // Second undo — no more events
-    const matchChain2 = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain2);
-
-    const eventChain2 = mockChainResolves([]);
-    mockDb.select.mockReturnValueOnce(eventChain2);
-
-    const result2 = await undoLastEvent('m1');
-    expect(result2).toEqual({ noEvents: true });
+    const back: any[] = [];
+    for (const e of [event({ id: 'ev2', delta: 4 }), event()]) {
+      const set = undoing(e);
+      expect('data' in (await undoLastEvent('m1'))).toBe(true);
+      back.push(set[1].lifeTotal);
+    }
+    // +4 and −5 were written: both are taken back, the newest first.
+    expect(back).toEqual(['life_total + -4', 'life_total + 5']);
+    reads(inMatch, []);
+    expect(await undoLastEvent('m1')).toEqual({ noEvents: true });
   });
 
-  it('transaction: if snapshot revert fails, is_undone stays false (atomic)', async () => {
-    const matchChain = mockChainResolves([{ status: 'in_progress' }]);
-    mockDb.select.mockReturnValueOnce(matchChain);
-
-    const lastEvent = { id: 'ev1', participationId: 'p1', eventType: 'life_change', delta: -5, isUndone: false, commanderIdSource: null };
-    const eventChain = mockChainResolves([lastEvent]);
-    mockDb.select.mockReturnValueOnce(eventChain);
-
-    const txUpdateChain1 = mockChainResolves([{ ...lastEvent, isUndone: true }]);
-
-    mockDb.transaction.mockImplementationOnce(async (fn: any) => {
-      const tx = {
-        update: jest.fn()
-          .mockReturnValueOnce(txUpdateChain1)
-          .mockImplementationOnce(() => { throw new Error('Snapshot revert failed'); }),
-      };
-      return fn(tx);
-    });
-
+  it('a revert that fails is told to the caller, after the event was marked undone (no transactions on Neon HTTP)', async () => {
+    reads(inMatch, [event()], inMatch);
+    const set = updates([{ ...event(), isUndone: true }]);
+    mockDb.update.mockReturnValueOnce(failing('Snapshot revert failed'));
     await expect(undoLastEvent('m1')).rejects.toThrow('Snapshot revert failed');
+    expect(set).toEqual([{ isUndone: true }]);
   });
 });
 

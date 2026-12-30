@@ -33,6 +33,7 @@ import { MatchSetupForm } from '@/components/match/MatchSetupForm';
 import { QuickSetupForm } from '@/components/match/setup/QuickSetupForm';
 
 configure({ asyncUtilTimeout: 10000 }); // the first render loads modules, slow on a busy machine
+jest.setTimeout(30000); // …and a test must outlast its waits: jest's own five seconds cut it before they were over
 
 const commander = (name: string) => ({ id: `c-${name}`, name, colorIdentity: ['G'], isPartner: false });
 const players = [
