@@ -31,6 +31,7 @@ class Value { value: number; constructor(v: number) { this.value = v; } setValue
 const run = { start: (f?: (r: object) => void) => { void f; }, stop: nothing, reset: nothing };
 const easing = new Proxy({}, { get: () => () => (x: number) => x });
 export const Easing = easing;
+export const ReduceMotion = { System: 'system', Always: 'always', Never: 'never' } as const;
 export const Animated = { Value, View, Text, Image, timing: () => run, spring: () => run, sequence: () => run, parallel: () => run, delay: () => run, loop: () => run, multiply: () => 0, add: () => 0, createAnimatedComponent: (c: unknown) => c };
 
 // react-native-reanimated
