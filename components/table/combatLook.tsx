@@ -84,11 +84,16 @@ export function useDamageHits(state: TableState, on: boolean): Hits {
 
 /**
  * The numbers over the table. It keeps them itself, so when they come and when they go what was hit is drawn, not the
- * table inside. `show`: what the live show says itself (a player's damage) is not said twice.
+ * table inside. `show`: what the live show says itself (a player's damage) is not said twice; `said`: nor a creature's,
+ * when the show has all of it. (Asked as the hits are drawn: by then the show has heard of the same step.)
  */
-export function FloatingHits({ state, on, show, children }: { state: TableState; on: boolean; show: BoardShowMode; children: ReactNode }) {
+export function FloatingHits({ state, on, show, said, children }: { state: TableState; on: boolean; show: BoardShowMode; said: () => ReadonlyMap<string, number>; children: ReactNode }) {
   const all = useDamageHits(state, on);
-  const hits = useMemo(() => (show === 'all' ? new Map([...all].filter(([k]) => !k.startsWith('seat:'))) : show !== 'off' ? new Map([...all].filter(([k]) => k !== 'seat:0')) : all), [all, show]);
+  const hits = useMemo(() => {
+    if (show === 'off' || !all.size) return all;
+    const told = said();
+    return new Map([...all].filter(([k, h]) => (k.startsWith('seat:') ? show !== 'all' && k !== 'seat:0' : told.get(k) !== h.n)));
+  }, [all, show, said]);
   return <DamageHits.Provider value={hits}>{children}</DamageHits.Provider>;
 }
 

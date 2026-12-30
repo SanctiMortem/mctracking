@@ -69,6 +69,8 @@ const SETTLE_MS = 300;
 const DRAW_MS = 380;
 const MAX_ARROWS = 8;
 const CAST_W = 76;
+/** A card whose own place is not known: as wide as its board's cards, within these. */
+const PLACED_LEAST = 42, PLACED_MOST = 120;
 /** The words keep clear of the hand at the table's foot. */
 const HAND_ROOM = 118;
 
@@ -96,6 +98,18 @@ const sameBoard = (a: Box | null, b: Box | null) => !!a && !!b && Math.abs(a.x -
 
 /** A turn as this phone saw it: how the table stood as it began, whether something went by unshown, the items this player was stopped for, what was acted out. */
 const newTurn = (start: TableState) => ({ start, missed: false, seen: new Set<string>(), life: new Map<number, number>(), gone: new Set<string>() });
+
+/** The damage on each creature that the newest fight in the show says itself, by its numbers (sceneOf: each pair once, and no more of them than it draws). */
+export function saidBy(q: readonly Shown[]): Map<string, number> {
+  const said = new Map<string, number>(), pairs = new Set<string>();
+  for (const x of [...q].reverse().find((s) => s.moment.kind === 'combat')?.moment.strikes ?? []) {
+    const pair = `${x.from}>${x.to}`;
+    if (pairs.has(pair) || pairs.size >= MAX_STROKES) continue;
+    pairs.add(pair);
+    said.set(x.to, (said.get(x.to) ?? 0) + x.n);
+  }
+  return said;
+}
 
 /** After a touch the board may have moved: the stop's picture comes back, measured again, once it rests this long. */
 const REST_MS = 900;
@@ -215,6 +229,8 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), [setQueue]);
   /** Plays these now, whatever was on. */
   const play = useCallback((items: Shown[]) => setQueue(() => items), [setQueue]);
+  /** What the fight in it says of each creature: the number that floats up from the card is not said twice (combatLook.tsx). */
+  const said = useCallback(() => saidBy(store.items), [store]);
   // The stop's picture: gone under a finger (the board may be moving), back once it rests.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; if (!store.touched) { store.touched = true; store.tell(); } }, [stop, store]);
@@ -226,7 +242,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const aim = useMemo(() => (stopped && live && !hold ? aimOf(stopped, state) : null), [stopped?.item.id, stopped?.why, live, hold, state]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
-    store, done, stop, play, touch, rest,
+    store, done, stop, play, touch, rest, said,
     // (Read where they are drawn, in the show's layer: the table does not hear of them.)
     get now() { return store.now; },
     get gone() { return store.now?.gone ?? gone.current; },
@@ -342,6 +358,17 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     return { num: c, tip: { x: c.x - 22, y: c.y } };
   };
+  /** How wide that board's cards are drawn now (one of them on the board itself, before one in the combat lane): a card shown in its middle is as large as they are. */
+  const wide = new Map<number, number>();
+  const widthOn = (seat: number): number => {
+    let w = wide.get(seat);
+    if (w === undefined) {
+      let one: Stood | null = null;
+      for (const iid of s.after.players.find((p) => p.seat === seat)?.zones.battlefield ?? []) { const b = places.card(iid); if (b && (!one || !b.lane)) one = b; if (one && !one.lane) break; }
+      wide.set(seat, (w = Math.max(PLACED_LEAST, Math.min(PLACED_MOST, one?.width ?? PLACED_LEAST))));
+    }
+    return w;
+  };
   /** Where a card it did something to stands. The small boards draw only creatures: the rest are shown in the middle of theirs. */
   const beside = new Map<number, number>();
   const stands = (iid: string, place: Box | null | undefined, t: TableState): Box | null => {
@@ -350,10 +377,11 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const r = seat === undefined ? null : out(places.board(seat));
     if (!r || seat === undefined) return null;
     // Side by side from the middle out, then the next row.
-    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / 46)), c = k % cols;
+    const w = widthOn(seat), step = w + 4;
+    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / step)), c = k % cols;
     beside.set(seat, k + 1);
-    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 46;
-    return inside({ x: r.x + r.width / 2 - 21 + x, y: r.y + r.height / 2 - 21 * CARD_RATIO + Math.floor(k / cols) * 24, width: 42, height: 42 * CARD_RATIO });
+    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * step;
+    return inside({ x: r.x + r.width / 2 - w / 2 + x, y: r.y + r.height / 2 - (w * CARD_RATIO) / 2 + Math.floor(k / cols) * w * (4 / 7), width: w, height: w * CARD_RATIO });
   };
   /** Where one that is gone stood. In the combat lane its place is held while this is told (laneHold.ts); where it could not be (the lane closed with it, one of a pile), just beside who lies there now; and a sum told after the lane has closed does not know the place any more. */
   const stood = (iid: string): Box | null => {
