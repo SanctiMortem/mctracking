@@ -41,6 +41,7 @@ import { canTap, poolOfWay, spendTotal, spentAnswer, surelySpent, tapped, unitsO
 import { likeHand } from './handOrder';
 import { type HandOrder, useHandOrderChoice } from './handOrderChoice';
 import { manaAmountWords } from './manaAmount';
+import { manaWords } from './logWords';
 import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
@@ -426,11 +427,11 @@ export function ManaButton({ rules, state, tall }: { rules: RulesControls; /** F
 }
 
 /** One of the bottom bar's two turn buttons (also the by-hand Next turn / Draw with the engine off). */
-export function TurnButton({ label, sub, onPress, big, primary, called, disabled, a11y, active, compact, stacked, roomy }: { /** A narrow bar with room to spare: a long word is not cut ("bloquear"). */ roomy?: boolean; label: string; /** A few words under the label: where Next step goes. */ sub?: string; /** The landscape column: fills its row. */ stacked?: boolean; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+export function TurnButton({ gives, tight, label, sub, onPress, big, primary, called, disabled, a11y, active, compact, stacked, roomy }: { /** The narrowest phones, with other buttons beside it: narrower than `compact`. */ tight?: boolean; /** Long words go on two lines before the button runs off the screen ("Siguiente turno"). */ gives?: boolean; /** A narrow bar with room to spare: a long word is not cut ("bloquear"). */ roomy?: boolean; label: string; /** A few words under the label: where Next step goes. */ sub?: string; /** The landscape column: fills its row. */ stacked?: boolean; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }} accessibilityHint={sub}
-      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), roomy && compact && !stacked && styles.turnBtnRoomy, stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
+      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), roomy && compact && !stacked && styles.turnBtnRoomy, tight && styles.turnBtnBigTight, gives && styles.turnBtnGives, stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big && sub ? 1 : 2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</Text>
       {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={compact ? 2 : 1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
     </Pressable>
@@ -1168,7 +1169,7 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
       {first.length ? <Text style={styles.manaSection}>{tw('resolvePay.makeMana')}</Text> : null}
       {first.map((f) => (
         <Row key={`first-${f.key}`} disabled={f.unpaid} label={`${tw(f.cost ? 'pay.firstCost' : 'pay.firstUse', { name: f.name, cost: f.cost ?? '' })}${f.iids.length > 1 ? ` ×${f.iids.length}` : ''}`}
-          hint={`${f.label}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
+          hint={`${manaWords(f.label)}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
       ))}
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
@@ -1267,7 +1268,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
                       <ManaText style={styles.manaLabel} numberOfLines={2} accessibilityLabel={undefined}>{several ? title : label}</ManaText>
                       {alive ? <Text style={styles.hint}>{creatureWords(alive)}</Text> : null}
                       <ManaText style={styles.hint}>
-                        {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
+                        {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${manaWords(src.label)}`}
                       </ManaText>
                     </View>
                   </Pressable>
@@ -2229,6 +2230,8 @@ const createStyles = (t: AppTheme) => ({
   // The main button never gives way to its neighbours (UX-06: it read "N…").
   // From 84 it grows into the room there is, whatever it says: asking for its words' width, it pushed the bar off the screen.
   turnBtnBigCompact: { width: 84, minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
+  turnBtnGives: { flexShrink: 1 },
+  turnBtnBigTight: { width: 82, minWidth: 70, paddingHorizontal: 2 },
   turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },

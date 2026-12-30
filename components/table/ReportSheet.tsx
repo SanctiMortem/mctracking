@@ -15,6 +15,7 @@ import {
 } from './faultReport';
 import { ManaText } from './ManaText';
 import { bothClosed, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { logWords } from './logWords';
 import { tw } from './words';
 
 /** Lines offered at first, and after "Something earlier". */
@@ -90,7 +91,7 @@ export const ReportSheet = memo(function ReportSheet({ visible, moment, line, li
         {reports.map((r) => (
           <View key={r.id} style={styles.item} testID="report-item">
             <View style={styles.itemWords}>
-              {r.about.text ? <ManaText style={styles.itemAbout} numberOfLines={3}>{r.about.text}</ManaText> : null}
+              {r.about.text ? <ManaText style={styles.itemAbout} numberOfLines={3}>{logWords(r.about.text)}</ManaText> : null}
               <Text style={styles.itemReason}>{tw(`report.reason.${r.reason}`)}</Text>
               {r.note ? <Text style={styles.itemNote} numberOfLines={3}>“{r.note}”</Text> : null}
               <Text style={styles.itemState}>{r.shared ? `✓ ${tw('report.shared')}` : tw('report.onPhone')} · {day(r.at)}</Text>
@@ -114,7 +115,7 @@ export const ReportSheet = memo(function ReportSheet({ visible, moment, line, li
             <Pressable key={`${l.seq}-${i}`} onPress={() => setPicked(l)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => [styles.row, pressed && styles.pressed]} testID="report-line">
               <View style={[styles.dot, on && styles.dotOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
               <Text style={styles.turn}>{l.turn > 0 ? `T${l.turn}` : '—'}</Text>
-              <ManaText style={[styles.lineText, on && styles.lineOn]}>{l.text}</ManaText>
+              <ManaText style={[styles.lineText, on && styles.lineOn]}>{logWords(l.text)}</ManaText>
             </Pressable>
           );
         })}

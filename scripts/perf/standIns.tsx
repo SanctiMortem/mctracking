@@ -22,6 +22,7 @@ export function Pressable({ children, style, onPress, testID, accessibilityLabel
 export const StyleSheet = { create: <T,>(s: T) => s, flatten: (s: unknown): object => (Array.isArray(s) ? Object.assign({}, ...s.map((x) => StyleSheet.flatten(x))) : (s as object) || {}), hairlineWidth: 0.5, absoluteFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, absoluteFillObject: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } };
 export const Platform = { OS: 'ios', select: (o: Record<string, unknown>) => o.ios ?? o.default };
 export const useWindowDimensions = () => ({ width: 390, height: 844, scale: 3, fontScale: 1 });
+export const PixelRatio = { get: () => 3, getFontScale: () => 1, roundToNearestPixel: (n: number) => Math.round(n * 3) / 3 };
 export const Dimensions = { get: useWindowDimensions, addEventListener: () => ({ remove: nothing }) };
 export const AppState = { currentState: 'active', addEventListener: () => ({ remove: nothing }) };
 export const AccessibilityInfo = { isScreenReaderEnabled: async () => false, isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove: nothing }), announceForAccessibility: nothing };
@@ -30,6 +31,7 @@ class Value { value: number; constructor(v: number) { this.value = v; } setValue
 const run = { start: (f?: (r: object) => void) => { void f; }, stop: nothing, reset: nothing };
 const easing = new Proxy({}, { get: () => () => (x: number) => x });
 export const Easing = easing;
+export const ReduceMotion = { System: 'system', Always: 'always', Never: 'never' } as const;
 export const Animated = { Value, View, Text, Image, timing: () => run, spring: () => run, sequence: () => run, parallel: () => run, delay: () => run, loop: () => run, multiply: () => 0, add: () => 0, createAnimatedComponent: (c: unknown) => c };
 
 // react-native-reanimated

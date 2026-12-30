@@ -8,10 +8,11 @@ import { useRef, useSyncExternalStore } from 'react';
 import type { TableState } from '@/game';
 
 import type { StageFight, StageInput } from './stageLayout';
+import type { StageCardInfo, StageModel } from './stageModel';
 
 type Input = Omit<StageInput, 'width' | 'height' | 'line'>;
 /** One such place: the card's key, whose id the show tells it by, and where among the others it was. */
-export interface HeldPlace { key: string; iids: string[]; /** The totals as they were while it lived, by their key: drawn until its death is seen (useSum). */ sums?: ReadonlyMap<string, number>; at: { in: 'pictures'; seat: number; i: number } | { in: 'fight'; seat: number | null; group: string; g: number; i: number; /** As it was: who stood in front of it took room too. */ was: StageFight } | { in: 'blockers'; of: string; i: number } | { in: 'others'; key: string; i: number } }
+export interface HeldPlace { key: string; iids: string[]; /** The totals as they were while it lived, by their key: drawn until its death is seen (useSum). */ sums?: ReadonlyMap<string, number>; /** Those that blocked it, as they stood: they leave the lane as its death is seen, not before (useStaying). */ mates?: readonly StageCardInfo[]; at: { in: 'pictures'; seat: number; i: number } | { in: 'fight'; seat: number | null; group: string; g: number; i: number; /** As it was: who stood in front of it took room too. */ was: StageFight } | { in: 'blockers'; of: string; i: number } | { in: 'others'; key: string; i: number } }
 
 const fightsOf = (o: Input) => [...o.parts.flatMap((p) => p.groups.flatMap((g) => g.fights)), ...(o.foes ?? [])];
 
@@ -31,7 +32,7 @@ export function placeIn(o: Input, key: string): HeldPlace['at'] | null {
 const into = <T,>(list: readonly T[], i: number, x: T): T[] => [...list.slice(0, i), x, ...list.slice(i)];
 
 /** The lane with those places still in it. (Attackers first: a blocker's place is under its attacker's.) */
-export function withHeld<I extends Input>(input: I, held: readonly HeldPlace[]): I {
+export function withHeld<I extends Input>(input: I, held: readonly HeldPlace[], /** Of those who blocked it, who still stands there. */ stays?: ReadonlySet<string>): I {
   let o: I = input;
   const dead = new Set(held.map((h) => h.key));
   const order = (h: HeldPlace) => (h.at.in === 'fight' ? h.at.g * 1000 : 1e6) + h.at.i;
@@ -41,7 +42,7 @@ export function withHeld<I extends Input>(input: I, held: readonly HeldPlace[]):
     else if (at.in === 'others') o = { ...o, others: o.others?.map((q) => (q.key === at.key ? { ...q, ids: into(q.ids, at.i, key) } : q)) };
     else if (at.in === 'fight') {
       // (Those in front of it may stand elsewhere now, so only their room is kept.)
-      const mine: StageFight = { ...at.was, blockers: at.was.blockers.map((b) => (dead.has(b) ? b : b.startsWith('~') ? b : `~${b}`)) };
+      const mine: StageFight = { ...at.was, blockers: at.was.blockers.map((b) => (dead.has(b) || stays?.has(b) ? b : b.startsWith('~') ? b : `~${b}`)) };
       if (at.seat === null) { if (o.foes) o = { ...o, foes: into(o.foes, at.i, mine) }; }
       else o = { ...o, parts: o.parts.map((p) => (p.seat !== at.seat ? p : { ...p, groups: p.groups.some((g) => g.key === at.group) ? p.groups.map((g) => (g.key === at.group ? { ...g, fights: into(g.fights, at.i, mine) } : g)) : into(p.groups, at.g, { key: at.group, fights: [mine] }) })) };
     } else {
@@ -81,6 +82,30 @@ export function strike(ids: readonly string[]): void { if (!ids.length) return; 
 /** A total of the lane as it is to be drawn now: without the card that died only once its death was seen. Heard only by the number itself. */
 export function useSum(state: TableState, held: readonly HeldPlace[], key: string, now: number): number {
   return useSyncExternalStore(listen, () => held.find((h) => h.sums && tellsOf(state, h.iids) && !h.iids.every((x) => struck.has(x)))?.sums?.get(key) ?? now);
+}
+
+/** The places whose death was not seen yet and that somebody blocked: those stay in the lane until then. (Heard only while there is one: the lane is drawn once more, as they leave.) */
+export function useStaying(state: TableState, held: readonly HeldPlace[]): string {
+  return useSyncExternalStore(listen, () => held.filter((h) => h.mates?.length && tellsOf(state, h.iids) && !h.iids.every((x) => struck.has(x))).map((h) => h.key).join(' '));
+}
+/** `stays`: the fights whose attacker died, unseen yet, with the cards still in front of it. */
+export interface HeldModel extends StageModel { stays?: { key: string; blockers: string[] }[] }
+/** The lane with the places still in it, and in front of those in `staying` whoever blocked them and is still on the table. */
+export function heldModel(m: StageModel, held: readonly HeldPlace[], staying: string, here: (iid: string) => boolean): HeldModel {
+  const on = new Set(staying.split(' ')), fights = new Set([...m.cards.values()].flatMap((c) => (c.role === 'picture' ? [] : c.iids)));
+  const stays = held.flatMap((h) => { const mates = on.has(h.key) ? (h.mates ?? []).filter((c) => c.iids.every((x) => here(x) && !fights.has(x))) : []; return mates.length ? [{ key: h.key, mates }] : []; });
+  if (!stays.length) return { ...m, input: withHeld(m.input, held) };
+  // (They are no pictures of their player's yet.)
+  const mates = stays.flatMap((x) => x.mates), busy = new Set(mates.flatMap((c) => c.iids)), cards = new Map(m.cards), now = new Map<string, string | null>();
+  for (const [key, c] of m.cards) {
+    if (!c.iids.some((x) => busy.has(x))) continue;
+    const iids = c.iids.filter((x) => !busy.has(x));
+    cards.delete(key); now.set(key, iids[0] ?? null);
+    if (iids.length) cards.set(iids[0], { ...c, key: iids[0], iids });
+  }
+  for (const c of mates) cards.set(c.key, c);
+  const input = { ...m.input, parts: m.input.parts.map((p) => (p.pictures.some((k) => now.has(k)) ? { ...p, pictures: p.pictures.flatMap((k) => (now.has(k) ? now.get(k) ?? [] : [k])) } : p)) };
+  return { ...m, cards, input: withHeld(input, held, new Set(mates.map((c) => c.key))), stays: stays.map((x) => ({ key: x.key, blockers: x.mates.map((c) => c.key) })) };
 }
 
 /** The bounced cards whose picture has reached the hand. */

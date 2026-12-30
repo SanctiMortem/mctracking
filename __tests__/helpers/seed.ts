@@ -32,7 +32,7 @@ export async function seedTestData() {
     .insert(commanders)
     .values({
       name: 'Atraxa, Praetors Voice',
-      colors: ['W', 'U', 'B', 'G'],
+      colorIdentity: ['W', 'U', 'B', 'G'],
       isPartner: false,
       createdBy: TEST_USER_ID,
     })
@@ -42,7 +42,7 @@ export async function seedTestData() {
     .insert(commanders)
     .values({
       name: 'Thrasios, Triton Hero',
-      colors: ['U', 'G'],
+      colorIdentity: ['U', 'G'],
       isPartner: true,
       createdBy: TEST_USER_ID,
     })
@@ -52,7 +52,7 @@ export async function seedTestData() {
     .insert(commanders)
     .values({
       name: 'Tymna the Weaver',
-      colors: ['W', 'B'],
+      colorIdentity: ['W', 'B'],
       isPartner: true,
       createdBy: TEST_USER_ID,
     })
@@ -62,7 +62,7 @@ export async function seedTestData() {
     .insert(commanders)
     .values({
       name: 'Kenrith, the Returned King',
-      colors: ['W', 'U', 'B', 'R', 'G'],
+      colorIdentity: ['W', 'U', 'B', 'R', 'G'],
       isPartner: false,
       createdBy: TEST_USER_ID,
     })

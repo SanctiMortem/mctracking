@@ -71,16 +71,16 @@ const DECK = { name: 'D', commanders: [] };
 const undo = () => {};
 const dispatch = () => true;
 
-function phone() {
+function phone(/** Whose. */ who = ME) {
   for (const id of Object.keys(mockTaps)) delete mockTaps[id];
   const t = new JudgeTable(CARDS, [0, 1, 2, 3].map((seat) => ({ battlefield: [...(seat ? HERS : MINE), 'Forest', 'Forest'], hand: ['Test Murder', 'Test Balm', 'Test Recall', 'Test Growth', 'Test Wither', 'Test Dull', 'Test Bolt', 'Test Freeze', 'Test Exile', 'Test Wings', 'Test Sweep', 'Forest'] })));
   const gate = new AliasedTable(t.engine, rngOf(9));
-  for (const s of [1, 2, 3]) gate.welcome(s);
-  let view = JSON.parse(JSON.stringify((gate.welcome(ME) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
+  for (const s of [0, 1, 2, 3]) if (s !== who) gate.welcome(s);
+  let view = JSON.parse(JSON.stringify((gate.welcome(who) as Extract<ServerMessage, { t: 'welcome' }>).view)) as TableState;
   let shown: TableState = view;
   function Phone() {
-    const s = swapSeats(view, ME, 0), snap = snapshotOf(s);
-    const state = snap ? { ...s, rules: swapSnapshotSeats(snap, ME, 0) as unknown as TableState['rules'] } : s;
+    const s = swapSeats(view, who, 0), snap = snapshotOf(s);
+    const state = snap ? { ...s, rules: swapSnapshotSeats(snap, who, 0) as unknown as TableState['rules'] } : s;
     shown = state;
     const game: BoardGame = { state, log: [], canUndo: false, undo, dispatch };
     const { game: wrapped, rules } = useRulesEngine(game, t.catalog);
@@ -98,7 +98,7 @@ function phone() {
       const { messages } = gate.handle(seat, said);
       const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
       if (rej) throw new Error(`${rej.reason}: ${JSON.stringify(action)}`);
-      const m = messages.get(ME);
+      const m = messages.get(who);
       if (m?.t === 'update') act(() => { view = applyPatch(view, JSON.parse(JSON.stringify(m.patch))); s.rerender(<Phone />); });
     },
     /** This card in the table's own ids, and in the phone's. */
@@ -120,8 +120,8 @@ function phone() {
 type P = ReturnType<typeof phone>;
 
 /** Bear 0 and Bear 1 at Ana, Bear 2 at the next; Ana blocks Bear 0 with two of hers, one of them the first. */
-async function fight() {
-  const p = phone();
+async function fight(who = ME) {
+  const p = phone(who);
   await p.settle();
   p.send(ME, { kind: 'advance', seat: ME, until: 'declare_attackers' } as RulesAction);
   p.until(() => p.snap.pending?.kind === 'combat' && p.snap.pending.seat === ME);
@@ -173,6 +173,22 @@ it('an attacker that dies: the total it was part of changes as its death is seen
   await pass(600);
   expect(sum()).not.toBe(was);
   expect(screen.getByTestId('show-stage')).toBeTruthy();
+});
+
+it.each([0, 1])('an attacker that dies: those that blocked it leave in the same drawing its number goes in (phone of seat %i)', async (seat) => {
+  const p = await fight(seat), bear = p.seen(seat ? 1 : 0, 'Bear 0'), wolves = ['Wolf 0', 'Wolf 1'].map((n) => p.seen(seat ? 0 : 1, n)), stood = wolves.map(inLane);
+  const sum = () => screen.queryAllByTestId(/^lane-(total|all)-/).map((n) => JSON.stringify(within(n).queryAllByText(/^\d+$/).map((x) => x.props.children))).join(), was = sum();
+  murder(p, 1, p.real(0, 'Bear 0'));
+  await pass(1200);
+  p.until(() => !p.snap.stack.items.length);
+  const there = () => wolves.every((id, i) => { const g = screen.queryByTestId(`stage-card-${id}`); return !!g && Math.abs(inLane(id).x - stood[i].x) < 1 && Math.abs(inLane(id).y - stood[i].y) < 1; });
+  const went: [boolean, boolean][] = [];
+  for (let i = 0; i < 30; i++) { went.push([there(), sum() === was]); if (!went[went.length - 1][1]) break; await pass(50); }
+  expect(went.length).toBeGreaterThan(3);
+  expect(went.filter(([stands, same]) => stands !== same)).toEqual([]);
+  for (let i = 0; i < 5; i++) await pass(1000);
+  expect(screen.queryByTestId(`show-dead-${bear}`)).toBeNull();
+  expect(there()).toBe(false);
 });
 
 /** What one creature's numbers were on the show's card, one after another, while it was up. */
@@ -376,10 +392,13 @@ it.each(['no combat', 'the lane open'])('BUDGET, %s: entering draws nothing of t
   expect(tableDrawn()).toEqual({});
   // It resolves. (The news itself draws the table, the show's coming does not; the event line says its own a second later.)
   p.until(() => !p.snap.stack.items.length);
+  const news = tableDrawn().LightCard ?? 0;
   drawn(() => {});
   await pass(900);
   expect(screen.getByTestId(`show-dead-${id}`)).toBeTruthy();
-  expect(tableDrawn()).toEqual({});
+  // (In the lane its two blockers turn into small pictures now, as its death is seen, where they did with the news: those two cards, no more than before in all.)
+  expect(tableDrawn()).toEqual(where === 'no combat' ? {} : { LightCard: 2 });
+  if (where !== 'no combat') expect(news + 2).toBeLessThanOrEqual(4);
   await pass(900);
   drawn(() => {});
   for (let i = 0; i < 12; i++) await pass(250);

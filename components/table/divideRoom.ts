@@ -8,26 +8,30 @@ import type { RulesSnapshot } from '@/rules/engine/live';
 
 import type { DivideAsk } from './damageAsk';
 import { PAST_W, stageLayout } from './stageLayout';
-import { stageModel } from './stageModel';
+import { type StageLook, stageModel } from './stageModel';
 
 /** The least from the middle of one number to the next, for a finger. (Two blockers of one attacker stand 27 apart on the lowest phone.) */
 const LEAST = 24;
 
 export function roomToDivide(state: TableState, snap: RulesSnapshot, ask: DivideAsk, width: number, height: number): boolean {
   const apart = new Set(ask.rows.flatMap((r) => (r.iid ? [r.iid] : [])));
-  const look = { pick: { ask: null, active: false, pairs: new Map(), sent: false, follows: false }, damage: () => 0, tramples: (iid: string) => ask.rows.some((r) => r.iid === iid && r.parts.some((x) => x.past)) };
+  return roomApart(state, snap, { pick: { ask: null, active: false, pairs: new Map(), sent: false, follows: false }, damage: () => 0, tramples: (iid: string) => ask.rows.some((r) => r.iid === iid && r.parts.some((x) => x.past)) }, apart, width, height);
+}
+
+/** Whether the blockers of these attackers can stand one by one here. */
+export function roomApart(state: TableState, snap: RulesSnapshot, look: StageLook, apart: ReadonlySet<string>, width: number, height: number): boolean {
   // (Nothing piled among them: as it always stood.)
   const piled = [...stageModel(state, snap, look).fights.values()].some((f) => apart.has(f.attacker.key) && f.blockers.some((b) => b.iids.length > 1));
   if (!piled) return true;
   const m = stageModel(state, snap, { ...look, apart }), at = stageLayout({ ...m.input, width, height, line: height / 2 });
   const xs: number[] = [];
   // What each fight's blockers take of the lane's far row, the tile for what goes past them included.
-  const rows = m.input.parts.flatMap((p, part) => p.groups.flatMap((g) => g.fights.map((f) => {
+  const rows = [...m.input.parts.map((p, part) => ({ part, fights: p.groups.flatMap((g) => g.fights) })), { part: -1, fights: m.input.foes ?? [] }].flatMap(({ part, fights }) => fights.map((f) => {
     const on = f.blockers.flatMap((b) => { const s = at.spots.get(b); return s ? [s] : []; }), c = at.columns.get(f.key);
     const ends = [...on.flatMap((s) => [s.x, s.x + s.w]), ...(c && f.past ? [c.past - PAST_W / 2, c.past + PAST_W / 2] : [])];
     if (apart.has(f.key)) xs.push(...on.map((s) => s.x + s.w / 2));
     return { part, mine: apart.has(f.key), left: Math.min(...ends), right: Math.max(...ends) };
-  })));
+  }));
   const over = (a: { left: number; right: number }, left: number, right: number) => a.left < right && a.right > left;
   for (const r of rows) {
     if (!r.mine || r.right < r.left) continue;

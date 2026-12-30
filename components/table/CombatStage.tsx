@@ -27,7 +27,7 @@ import { COMBAT_TIMES, type Motion, TRAVEL_MAX } from './combatTimes';
 import type { DividePart } from './damageAsk';
 import { DraggableCard } from './DragLayer';
 import { allWidth, NAME_SCALE, nameFit } from './laneNames';
-import { type HeldPlace, placeIn, useStillTold, useSum, withHeld } from './laneHold';
+import { type HeldModel, heldModel, type HeldPlace, placeIn, useStaying, useStillTold, useSum } from './laneHold';
 import { laneView, type LaneView, seatOfCard } from './laneSpots';
 import { ptBox, ptSaid, ptText, type PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
@@ -137,12 +137,15 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
     const lie = (x: string) => state.players.some((q) => q.zones.battlefield.includes(x)), here = new Set([...p.model.cards.values()].flatMap((c) => c.iids));
     const left = [...lastRaw.cards.values()].filter((c) => !c.iids.some((x) => here.has(x) || lie(x)));
     const sums = left.length ? new Map(lastRaw.totals.flatMap((t) => (t.total ? [[t.key, t.total] as const] : []))) : undefined;
-    if (left.length) held = [...held, ...left.map((c) => ({ key: c.key, iids: c.iids, sums }))].flatMap((h) => { const at = placeIn(lastRaw.input, h.key); return at ? [{ key: h.key, iids: h.iids, at, sums: h.sums }] : []; });
+    if (left.length) held = [...held, ...left.map((c) => ({ key: c.key, iids: c.iids, sums, mates: [...lastRaw.cards.values()].filter((b) => b.role === 'blocker' && b.of === c.key && b.iids.every(lie)) }))].flatMap((h) => { const at = placeIn(lastRaw.input, h.key); return at ? [{ key: h.key, iids: h.iids, at, sums: h.sums, mates: h.mates }] : []; });
   }
   if (held.length && (!p.model || !p.shows)) held = [];
   if (held !== holding && (held.length || holding.length)) setHeld(held);
+  // Those that blocked an attacker that died stand there until its death is seen: they leave in the drawing its number goes in.
+  const staying = useStaying(state, held);
   /** The lane as it is to be laid out: with those places. */
-  const raw = useMemo(() => (p.model && held.length ? { ...p.model, input: withHeld(p.model.input, held) } : p.model), [p.model, held]);
+  const raw = useMemo<HeldModel | null>(() => (p.model && held.length ? heldModel(p.model, held, staying, (x) => state.players.some((q) => q.zones.battlefield.includes(x))) : p.model), [p.model, held, staying]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stays = raw?.stays;
   const folded = useMemo(() => (p.whole && raw ? foldOf(raw) : null), [p.whole, raw]);
   // One opponent's part at the full width: this phone's own look at the lane, for this combat only. (Kept here: a tap
   // on a name draws the lane again, not the table.) Nothing happens out of sight: blocks arriving and the damage, dealt or
@@ -207,12 +210,16 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   motions.now = now.ms;
   const { going } = now;
   useLayoutEffect(() => { if (measured) mounted.current = true; }, [measured]);
-  useLayoutEffect(() => { setHoming(new Set(going.filter((g) => g.mine && g.home).flatMap((g) => g.iids))); }, [going]);
+  // (Yours that stay a moment longer are not at home yet either.)
+  const away = folded || !stays ? '' : stays.flatMap((x) => x.blockers).flatMap((k) => { const c = raw!.cards.get(k)!; return c.mine ? c.iids : []; }).join(' ');
+  const homing = useRef<string[]>([]);
+  homing.current = away ? away.split(' ') : [];
+  useLayoutEffect(() => { setHoming(new Set([...homing.current, ...going.filter((g) => g.mine && g.home).flatMap((g) => g.iids)])); }, [going, away]);
   useEffect(() => {
     if (!kept.going.length && (kept.layout || !kept.frame)) return;
     const t = setTimeout(() => {
       // (Its place in the row first, then the one that walked there goes: never a moment with neither.)
-      setHoming(new Set());
+      setHoming(new Set(homing.current));
       setKept((k) => ({ ...k, going: [], frame: k.layout }));
     }, motions.still ? COMBAT_TIMES.still : Math.max(kept.ms.cards, kept.layout ? 0 : kept.ms.edge));
     return () => clearTimeout(t);
@@ -410,7 +417,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
   /** The blow's arrows and the frame of each fight, where they lie now. */
   const plan = blow?.plans[blow.beat], ends = blow && blow.beat < blow.plans.length - 1 ? COMBAT_TIMES.strike + COMBAT_TIMES.strikeRest : undefined;
   const run = plan && plan.arrows.length ? `${blowNo(blow!.blow)}:${blow!.beat}` : null, arrows = plan && layout ? laneArrows(plan, layout, Math.min(1.2, PixelRatio.getFontScale())) : [];
-  const fights = m && layout && !geo.fold ? [...m.fights.values()].map((f) => ({ key: f.attacker.key, blockers: f.blockers.map((b) => b.key) })) : [];
+  const fights = m && layout && !geo.fold ? [...m.fights.values()].map((f) => ({ key: f.attacker.key, blockers: f.blockers.map((b) => b.key) })).concat(stays ?? []) : [];
   // (A pile that now stands one by one, or the other way round: as many creatures, other cards.)
   for (const f of layout && m ? m.fights.values() : []) {
     const cards = f.blockers.length, n = f.blockers.reduce((t, b) => t + b.iids.length, 0), had = split.current.of.get(f.attacker.key);
@@ -451,7 +458,7 @@ export const CombatStage = memo(function CombatStage(p: StageProps) {
         ))}
         <Go edge to={{ x: 0, y: open ? geo.far : shut - 1 }} from={{ y: shut - 1 }} style={[styles.hair, { width }]} pointerEvents="none" testID="lane-hairline" />
         {m?.picking === 'attack' && !p.whole ? shown.map(({ seat, i }, k) => <PartLight key={`light:${seat}`} x={geo.dx[i]} width={geo.dw[i]} height={geo.near} color={T.accent} first={!k} last={k === shown.length - 1} />) : null}
-        <BlowArrows arrows={arrows} run={run} next={ends} calm={reduce} />
+        <BlowArrows arrows={arrows} run={run} next={ends} calm={reduce} cut />
         <StageFrames frames={framesOf(fights, l)} on={open} final={!!blow || !!m?.blocked} k={geo.f} ground={ground} />
         {things}
         {m?.picking === 'block' ? <AimEdge spots={aimed.map((a) => a.s)} middles={aimed.map((a) => a.x)} top={geo.far - 20} bottom={geo.near - 4} color={T.accent} ratio={CARD_RATIO} /> : null}

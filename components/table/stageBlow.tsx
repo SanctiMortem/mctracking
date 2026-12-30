@@ -5,7 +5,7 @@
  */
 import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { seeThrough } from './color';
@@ -16,32 +16,41 @@ import { ARROW, type ArrowPath } from './stageArrows';
 
 /** The curve they are drawn with. */
 const DRAWN = Easing.bezierFn(0, 0, 0.58, 1);
+/**
+ * Times and fades, never a way travelled: they run as they are with less motion too (`calm` says what is not to travel). Left
+ * to the phone's setting, Reanimated puts a value at its end at once, a waiting one too: every arrow was there together, and
+ * those of the first strike were gone before they came.
+ */
+const steady = (to: number, ms: number) => withTiming(to, { duration: ms, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
+const after = (wait: number, to: number, ms: number) => withDelay(wait, steady(to, ms), ReduceMotion.Never);
 
 /**
  * `run`: a new one starts the arrows; null: made ready, none out. `last`: they stand until `run` is null or another; else
  * they are gone by `next`, ms from their start. `calm`: nothing travels, each fades in whole at its own time.
  */
-export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, z = Z.laneBlow }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** Over what; 0: over what comes before it only. */ z?: number }) {
+export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, cut = false, z = Z.laneBlow }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** With less motion what they lie on goes at once: they go in that same drawing, or they would point at other cards. */ cut?: boolean; /** Over what; 0: over what comes before it only. */ z?: number }) {
   const T = useTableColors();
   const t = useSharedValue(0), out = useSharedValue(1);
   // (They stay as they were while they leave.)
   const [shown, setShown] = useState<{ run: string | null; arrows: ArrowPath[] }>({ run: null, arrows: [] });
   let now = shown;
   if (run !== null && shown.run !== run) setShown(now = { run, arrows });
+  else if (run === null && shown.run !== null && calm && cut) setShown(now = { run, arrows: [] });
   const was = useRef<string | null>(null);
   useEffect(() => {
     if (run === null) {
       if (was.current === null) return;
       was.current = null;
-      out.value = withTiming(0, { duration: C.arrowsOut, easing: Easing.linear });
+      if (calm && cut) { out.value = 0; return; }
+      out.value = steady(0, C.arrowsOut);
       const gone = setTimeout(() => setShown({ run: null, arrows: [] }), C.arrowsOut);
       return () => clearTimeout(gone);
     }
     was.current = run;
     const ms = Math.max(0, ...now.arrows.map((a) => a.at)) + C.arrowNumber + C.arrowNumberIn;
     t.value = 0; out.value = 1;
-    t.value = withTiming(ms, { duration: ms, easing: Easing.linear });
-    if (next !== undefined) out.value = withDelay(next - C.arrowsNext, withTiming(0, { duration: C.arrowsNext, easing: Easing.linear }));
+    t.value = steady(ms, ms);
+    if (next !== undefined) out.value = after(next - C.arrowsNext, 0, C.arrowsNext);
   }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = useAnimatedStyle(() => ({ opacity: out.value }));
   const dark = T.bg, slots = Array.from({ length: BLOW_LINES }, (_, i) => now.arrows[i]);
@@ -75,8 +84,8 @@ export function usePlanOut(out: number | boolean | null, calm: boolean) {
     const had = was.current;
     if (out === null || had === out) { if (typeof out !== 'number') return; } else was.current = out;
     if (out === true && had !== false) return;
-    const fade = { duration: calm ? C.still : C.planOut, easing: Easing.linear };
-    o.value = typeof out === 'number' ? withDelay(out, withTiming(0, fade)) : withTiming(out ? 0 : 1, fade);
+    const ms = calm ? C.still : C.planOut;
+    o.value = typeof out === 'number' ? after(out, 0, ms) : steady(out ? 0 : 1, ms);
   }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
   return useAnimatedStyle(() => ({ opacity: o.value }));
 }
