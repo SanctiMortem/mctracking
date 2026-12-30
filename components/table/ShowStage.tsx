@@ -204,7 +204,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
           <Animated.View testID="show-dim" style={[styles.at, styles.dim, { left: stage.dim.x, top: stage.dim.y, width: stage.dim.width, height: Math.max(0, stage.dim.height - bottom), opacity: v.dim.interpolate({ inputRange: [0, 1], outputRange: [0, DIM] }) }]} />
           {stage.source ? card(stage.source, true) : null}
           {stage.lit.map((k) => card(k, false))}
-          <BlowArrows arrows={shot?.arrows ?? []} run={shot?.arrows.length && !leaving ? told.key : null} calm={calm} />
+          {/* (Under the spell and its words, over the cards.) */}
+          <BlowArrows z={0} arrows={shot?.arrows ?? []} run={shot?.arrows.length && !leaving ? told.key : null} calm={calm} />
           {stage.nums.map((n) => (
             <Num key={n.key} n={n} lands={shot ? shot.lands.get(n.key) ?? shot.all : null} calm={calm} />
           ))}

@@ -8,7 +8,7 @@ import type { StageLayout } from './stageLayout';
 import type { Box } from './tableLayout';
 
 /** An arrow at scale 1: how far inside the source's edge it begins, and inside the target's its tip ends; the head; how far each of a pair keeps to its own right. */
-export const ARROW = { out: 3, into: 7, head: 11, tuck: 8, aside: 5, says: 0.56, under: 1, clear: 12 } as const;
+export const ARROW = { out: 3, into: 7, head: 11, tuck: 8, aside: 5, says: 0.56, under: 1, clear: 12, slant: 24 } as const;
 
 export interface ArrowPath {
   /** Its start, its way (radians) and its length to the tip. */
@@ -55,19 +55,21 @@ export function laneArrows(plan: BeatPlan, l: StageLayout, /** How much larger t
     const room = ARROW.clear * k, half = Math.max(0, d.width / 2 - room);
     return { x: x === null ? d.x : Math.max(d.x - half, Math.min(d.x + half, x)), y: d.y + NAME_H * letters + ARROW.under };
   };
+  /** An arrow never slants across another player's part: with the name too far to the side it goes straight up, to the lane's top line. */
+  const reach = (from: Point, to: Point): Point => (to.y < from.y && Math.abs(to.x - from.x) > ARROW.slant * k ? { x: from.x, y: l.geo.far } : to);
   return plan.arrows.flatMap((a, i) => {
     const o = { k, red: a.red, n: a.says ? a.n : null, at: i * plan.step };
     if (a.crowd) {
       // (It leaves from where the lane's total stood, which is gone by now: its sum takes that place.)
-      const key = `p${a.seat}`, at = l.totals.get(key) ?? l.asides.get(key) ?? (a.seat === 0 ? l.totals.get('you') : undefined), to = player(a.seat!, null);
-      if (!at || !to) return [];
-      const foot = { x: at.x, y: at.y + SUM_MID }, far = Math.hypot(to.x - foot.x, to.y - foot.y) || 1, room = Math.min(1, (SUM_ROOM * k) / far);
+      const key = `p${a.seat}`, at = l.totals.get(key) ?? l.asides.get(key) ?? (a.seat === 0 ? l.totals.get('you') : undefined), aim = player(a.seat!, null);
+      if (!at || !aim) return [];
+      const foot = { x: at.x, y: at.y + SUM_MID }, to = reach(foot, aim), far = Math.hypot(to.x - foot.x, to.y - foot.y) || 1, room = Math.min(1, (SUM_ROOM * k) / far);
       return [{ ...pathOf({ x: foot.x + (to.x - foot.x) * room, y: foot.y + (to.y - foot.y) * room }, to, o), nx: foot.x, ny: foot.y }];
     }
     const from = box(a.from), aimed = box(a.to);
     if (!from) return [];
     if (aimed) return [pathOf(...between(from, aimed, k), { ...o, pair: a.pair })];
-    const to = a.seat === undefined ? null : player(a.seat, mid(from).x);
+    const aim = a.seat === undefined ? null : player(a.seat, mid(from).x), to = aim && reach(mid(from), aim);
     return to ? [pathOf(edge(from, to, ARROW.out * k), to, { ...o, under: true })] : [];
   });
 }
