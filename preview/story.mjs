@@ -1,6 +1,7 @@
 /** PREVIEW ONLY. The show redesign (combat-show-contract.md): each of its cases from the act to gone, a frame and a measure every 50 ms.
  *  `--only lane --scenes st,st-1,st-2`; STORY_TAG names the pictures. Works on the older show too, for its times (`st-u1`, `st-u2`). */
 import fs from 'node:fs'; import path from 'node:path';
+import { ARROWS } from './arrows.mjs';
 const S3 = ['Swamp', 'Swamp', 'Swamp'], ME = [[0, 'Centaur Courser']];
 // id: moment, seat, card, lands, at, options.
 const CASES = {
@@ -68,7 +69,7 @@ export async function story(k) {
     const [m, seat, card, lands, at, o = {}] = CASES[id], rows = [], J = JSON.stringify; let clock = 0, t0 = 0;
     say(`CASE ${id} ${size}: ${card} by ${seat}`);
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: o.calm ? 'reduce' : 'no-preference' }] });
-    await start(m); await ev(PAGE); await ev('window.__stackOnly=true'); await sleep(700); if (o.calm) say('  reduce motion in the page:', await ev(`matchMedia('(prefers-reduced-motion: reduce)').matches`));
+    await start(m); await ev(PAGE); if (process.env.STORY_ARROWS) await ev(ARROWS); await ev('window.__stackOnly=true'); await sleep(700); if (o.calm) say('  reduce motion in the page:', await ev(`matchMedia('(prefers-reduced-motion: reduce)').matches`));
     await setMode(o.mode ?? 'stops'); if (o.hold) say('  hold everything:', (await ev(`__tp.act(0,{kind:'hold',seat:0,on:true,mode:'${o.hold === 'next' ? 'next' : 'all'}'})`)) ?? 'yes'); await sleep(600);
     say('  boxes of 1, 2, 3 (middle):', J(await ev('__boxes()')), '| pictures watched', await ev('__base()'), '|', await ev('__tp.where()')); save(id, '0-before', await grab());
     await ev('__clock.stop()'); clock = t0 = await ev('__clock.now()');
@@ -76,7 +77,7 @@ export async function story(k) {
     const film = async (phase, end, { most = 8000, marks = [] } = {}) => {
       const from = clock, frames = []; let zero = null, prev = ''; const todo = [...marks];
       while (clock - from < most) {
-        clock = await ev(`__clock.to(${clock}+${STEP},__others)`); const x = await ev('__story()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
+        clock = await ev(`__clock.to(${clock}+${STEP},__others)`); const x = await ev('__story()'); if (process.env.STORY_ARROWS) x.arr = await ev('__arrows()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
         const drawn = !!(x.spell || x.cards?.length); if (zero === null && drawn) { zero = clock; if (phase === 'enter' || o.own) { say('   moved before it was drawn:', JSON.stringify(x.rows)); await ev('__base()'); } say(`   ${phase}: first drawn at ${x.ms} ms (${Math.round(clock - from)} after this began)`); }
         const s = short(x); if (s !== prev) console.log(`      ${String(x.ms).padStart(5)}${zero === null ? '' : ' +' + Math.round(clock - zero)}: ${s}`); prev = s;
         if (Math.round(clock - from) % 50 < STEP && (drawn || (zero !== null && frames.length < 90))) { const d = await grab(); frames.push([`${Math.round(clock - (zero ?? from))}`, d]); while (todo.length && clock - zero >= todo[0] - 5) save(id, `${phase}-${String(todo.shift()).padStart(4, '0')}`, d); }

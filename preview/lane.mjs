@@ -13,6 +13,7 @@ import { paying } from './pay.mjs';
 import { story } from './story.mjs';
 import { pile } from './pile.mjs';
 import { hurt } from './hurt.mjs';
+import { arrows } from './arrows.mjs';
 
 export const CLOCK = `(()=>{const P=performance,pn=P.now.bind(P),nR=window.requestAnimationFrame.bind(window),nI=window.setInterval.bind(window),cT=window.clearTimeout.bind(window),cI=window.clearInterval.bind(window),epoch=Date.now()-pn();
 let skew=0,froze=null,id=1e6;const v=()=>froze??pn()-skew,q=new Map();P.now=v;Date.now=()=>Math.round(epoch+v());
@@ -694,6 +695,7 @@ export async function lane({ size, width, height, open, ev, send, say, press, bu
   if (['creature', 'held', 'folded', 'side', 'mine', 'dies', 'bounce', 'hurt', 'face', 'other', 'fight', 'draw', 'recap', 'away', 'lane', 'blocker', 'tap', 'two', 'last', 'wide', 'small', 'land', 'blow', 'watch'].some((x) => want('hl-' + x))) await highlights({ want, width, height, real, ev, send, say, button, sleep, grab, keep, start, grids, click, words, goOn });
   if (['one', 'off', 'none', 'two', 'four', 'free', 'conv', 'n1', 'n2', 'n3', 'n4', 'n5'].some((x) => asks('py-' + x))) await paying({ want: asks, size, ev, send, say, sleep, start, click, out, taken, mouse });
   if (asks('tokens')) await pile({ size, ev, send, say, sleep, start, click, out, taken, grids, button });
+  if (asks('arrows')) await arrows({ size, width, height, ev, send, say, sleep, start, click, out, taken, grids, button });
   if (asks('hurt')) await hurt({ size, width, ev, send, say, sleep, start, out, taken });
   if (asks('st')) await story({ size, width, height, ev, send, say, sleep, start, click, out, taken, grids, button });
   if (['stop', 'words', 'list', 'note', 'block', 'attack'].some((x) => asks('sy-' + x))) await sayings({ want: asks, size, width, height, ev, send, say, sleep, start, click, out, taken, mouse });
