@@ -467,9 +467,10 @@ it('a small board of theirs: the place of the one that died stays, empty, until 
   const small = [1, 2, 3].find((s) => screen.queryByTestId(`glance-${s}`))!, id = p.seen(small, 'Wolf 0');
   murder(p, 0, p.real(small, 'Wolf 0'), true);
   await pass(900);
-  expect(screen.getByTestId(`gap-${id}`)).toBeTruthy();
+  // (Its picture, which stood there until the show's copy covered it, is out of sight; its place is kept.)
+  expect(StyleSheet.flatten(screen.getByTestId(`tile-${id}`, { includeHiddenElements: true }).props.style)).toMatchObject({ opacity: 0 });
   for (let i = 0; i < 14; i++) await pass(250);
-  expect(screen.queryByTestId(`gap-${id}`)).toBeNull();
+  expect(screen.queryByTestId(`tile-${id}`, { includeHiddenElements: true })).toBeNull();
 });
 
 describe('one story, from the stop to its result', () => {
