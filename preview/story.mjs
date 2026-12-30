@@ -83,6 +83,7 @@ export async function story(k) {
         clock = await ev(`__clock.to(${clock}+${STEP},__others)`); const x = await ev('__story()'); if (process.env.STORY_ARROWS) x.arr = await ev('__arrows()'); x.ms = Math.round(clock - t0); x.phase = phase; rows.push(x);
         const drawn = !!(x.spell || x.cards?.length); if (zero === null && drawn) { zero = clock; if (phase === 'enter' || o.own) { say('   moved before it was drawn:', JSON.stringify(x.rows)); await ev('__base()'); } say(`   ${phase}: first drawn at ${x.ms} ms (${Math.round(clock - from)} after this began)`); }
         if (process.env.STORY_ARROWS && Math.round(clock - from) % 50 < Math.min(STEP, 16)) fs.writeFileSync(path.join(out, `${name(id, 'f-' + String(Math.round((clock - from) / 50) * 50).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
+        if (process.env.STORY_FILM && clock - from < 3200) fs.writeFileSync(path.join(out, `${name(id, 'g-' + String(Math.round(clock - from)).padStart(4, '0'))}.png`), Buffer.from(await grab(), 'base64'));
         const s = short(x); if (s !== prev) console.log(`      ${String(x.ms).padStart(5)}${zero === null ? '' : ' +' + Math.round(clock - zero)}: ${s}`); prev = s;
         if (Math.round(clock - from) % 50 < STEP && (drawn || (zero !== null && frames.length < 90))) { const d = await grab(); frames.push([`${Math.round(clock - (zero ?? from))}`, d]); while (todo.length && clock - zero >= todo[0] - 5) save(id, `${phase}-${String(todo.shift()).padStart(4, '0')}`, d); }
         if (end(x, clock - (zero ?? Infinity), clock - from)) break;
