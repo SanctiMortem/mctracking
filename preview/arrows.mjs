@@ -60,7 +60,7 @@ export async function arrows({ size, width, height, ev, send, say, sleep, start,
     await sleep(1800); save(m, '0-before', await grab()); const before = await ev('__arrows()');
     console.log('    BEFORE ' + JSON.stringify({ frames: before.frames, plan: before.plan, track: before.track, top: before.top, lane: before.lane }));
     await ev('__clock.stop()'); const t0 = await ev('__clock.now()'), dealt = await ev('__dealt()');
-    if (m !== 'srb') { say(`  pressed ${press}:`, await button(press)); } await ev('window.__still=false');
+    if (m === 'srb') press = 'Pass to'; say(`  pressed ${press}:`, await button(press)); await ev('window.__still=false');
     // On until the damage is there: that moment is 0.
     let at = t0, k = 0; while ((await ev('__dealt()')) === dealt && k < 400) { k++; at = await ev(`__clock.to(${t0 + k * STEP + k * 1e-3},__others)`); }
     if ((await ev('__dealt()')) === dealt) { say('  NOT REACHED: no damage', await ev('__tp.where()')); save(m, 'not-reached', await grab()); await ev('__clock.go()'); continue; }

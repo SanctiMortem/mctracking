@@ -12,7 +12,7 @@ for (const file of process.argv.slice(2)) {
   const runs = []; let cur = null;
   for (const x of rows) {
     const live = x.arrows ?? []; if (!live.length) { cur = null; continue; }
-    const key = JSON.stringify(live.map((a) => [a.L, a.a, a.from])), most = Math.max(...live.map((a) => a.head));
+    const key = JSON.stringify(live.map((a) => [Math.round(a.L), a.a.toFixed(2)])), most = Math.max(...live.map((a) => a.head));
     if (!cur || cur.key !== key || most < cur.most - 0.3) runs.push(cur = { key, most: 0, rows: [] }); cur.most = Math.max(cur.most, most); cur.rows.push(x);
   }
   console.log(`\n=== ${name}`);
@@ -28,13 +28,13 @@ for (const file of process.argv.slice(2)) {
       const starts = go ? go.ms - back(of(go).head) * 200 - z : null, lands = done ? done.ms - z : null; land.push(lands);
       const at = (p) => first.cards.filter((c) => inside(p, c.at) && c.o > 0.05).sort((x, y) => x.at[2] - y.at[2]), pull = (p, k) => [p[0] + Math.cos(a.a) * k, p[1] + Math.sin(a.a) * k];
       const src = a.z === 'middle' ? null : at(pull(a.from, -1.5))[0], to = a.z === 'over' ? at(pull(a.tip, 1))[0] : null;
-      const num = run.rows.at(-1).numbers?.find((q) => { const c = [q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2], dx = c[0] - a.from[0], dy = c[1] - a.from[1], along = dx * Math.cos(a.a) + dy * Math.sin(a.a), off = Math.abs(-dx * Math.sin(a.a) + dy * Math.cos(a.a)); return off < 2 && along > -16 && along < a.L + 2; });
+      const stand = run.rows.findLast((x) => x.open !== false && x.layers?.over > 0.99) ?? run.rows.at(-1), num = stand.numbers?.find((q) => { const c = [q.at[0] + q.at[2] / 2, q.at[1] + q.at[3] / 2], dx = c[0] - a.from[0], dy = c[1] - a.from[1], along = dx * Math.cos(a.a) + dy * Math.sin(a.a), off = Math.abs(-dx * Math.sin(a.a) + dy * Math.cos(a.a)); return off < 2 && along > -16 && along < a.L + 2; });
       say.push({ a, to, lands, src });
       const who = to ? `${to.who}${to.seat ? '' : ' (yours)'}` : a.tip[1] > a.from[1] ? 'you' : 'player', aimed = (s) => JSON.stringify(s.a.z === 'over' ? s.to?.i : 'p');
       let res = null, what = '';
       if (to) {
         const k = to.lit ? (x) => x.cards.find((c) => c.i === to.i && c.lit) : (x) => x.cards.find((c) => c.i === to.i && !c.lit), was = k(first), ch = run.rows.find((x) => { const c = k(x); return x.fell?.includes(to.i) || (c && (c.pt !== was.pt || c.o < was.o - 0.02)); });
-        res = ch ? ch.ms - z : null; const e = k(run.rows.at(-1)); what = run.rows.at(-1).fell?.includes(to.i) || /^dead/.test(e?.pt ?? '') ? 'skull' : e && e.pt !== was.pt ? e.pt.split(' ').find((q) => q.includes('/')) + ' ' + colour(e.pt.slice(e.pt.indexOf('rgb'))) : '';
+        res = ch ? ch.ms - z : null; const e = k(run.rows.at(-1)); what = run.rows.at(-1).fell?.includes(to.i) || /^dead/.test(e?.pt ?? '') ? 'skull' : e && e.pt !== was.pt && e.pt.includes('/') ? e.pt.split(' ').find((q) => q.includes('/')) + ' ' + colour(e.pt.slice(e.pt.indexOf('rgb'))) : ch ? 'dims' : '';
         a.last = !first.arrows.slice(i + 1).some((q) => { const o = at([q.tip[0] + Math.cos(q.a), q.tip[1] + Math.sin(q.a)])[0]; return q.z === 'over' && o?.i === to.i; });
       }
       const verdict = !to ? 'see lives' : !a.last ? 'a later arrow shows it' : res === null ? 'NO CHANGE SEEN' : `${Math.round(res - lands)} ms after`;
@@ -47,7 +47,7 @@ for (const file of process.argv.slice(2)) {
     if (!story) console.log('Lives: ' + (moves.join(' | ') || 'none change'));
     const nums = say.filter((s) => s.num);
     if (nums.length) {
-      const last = run.rows.at(-1), low = Math.min(...last.cards.filter((c) => !c.lit && c.at[1] > (last.track?.[1] ?? 0) && c.o > 0.02).map((c) => c.at[1]));
+      const last = run.rows.findLast((x) => x.open !== false && x.layers?.over > 0.99) ?? run.rows.at(-1), low = Math.min(...last.cards.filter((c) => !c.lit && c.at[1] > (last.track?.[1] ?? 0) && c.o > 0.02).map((c) => c.at[1]));
       console.log('Numbers: ' + nums.map((s) => { const N = s.num.at, o = nums.filter((q) => q !== s && over(q.num.at, N).every((v) => v > 0.5)).map((q) => `LIES ON ${q.num.t}`), c = last.cards.filter((q) => q.o > 0.05 && over(q.at, N).every((v) => v > 0.5)).map((q) => q.who); return `${s.num.t} ${JSON.stringify(N)} at ${s.num.part}% of its way${last.track && !story ? `, ${(N[1] - last.track[1] - last.track[3]).toFixed(1)} under the track, ${(low - N[1] - N[3]).toFixed(1)} over the first card` : ''}${o.length ? ' ' + o.join() : ''}${c.length ? ' over ' + c.join() : ''}`; }).join(' | '));
     }
     for (const s of say.filter((q) => !q.to)) { const d = first.doors?.map((q) => [q, Math.abs(q.at[0] + q.at[2] / 2 - s.a.tip[0])]).sort((p, q) => p[1] - q[1])[0]; if (!story) console.log(`Tip of ${s.src?.who ?? 'the shared arrow'}: ${JSON.stringify(s.a.tip)}, from ${JSON.stringify(s.a.from)}, shaft on "${s.a.z}"; ${s.a.tip[1] < s.a.from[1] ? `nearest name ${d?.[0].t}, its foot at ${d && (d[0].at[1] + d[0].at[3]).toFixed(1)}, ${d && d[1].toFixed(1)} to the side; the lane's top line at ${first.top?.[1]}` : `the gold line at ${(first.lane && first.lane[1] + first.lane[3])}`}`); }

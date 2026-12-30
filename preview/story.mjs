@@ -59,7 +59,10 @@ export async function story(k) {
   const setMode = async (mode) => {
     const rowSays = `[...document.querySelectorAll('*')].filter((x)=>(x.innerText??'').trim().startsWith(${JSON.stringify(PRE)})&&x.getBoundingClientRect().width>0).at(-1)`;
     const r = await ev(`(()=>{const e=[...document.querySelectorAll('[data-testid="bottom-bar"] [role="button"]')].filter((x)=>x.getBoundingClientRect().width&&!/[\\p{L}\\d]/u.test(x.innerText)).at(0);if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})()`); if (!r) return say('  NO MENU BUTTON');
-    await click(r.x, r.y); await sleep(900); const wish = MENU[mode === 'all' ? 1 : 0]; let is = '';
+    await click(r.x, r.y); await sleep(900);
+    // (Newer menus keep it one page in.)
+    if (!(await ev(`!!${rowSays}`)) && words.menu?.show) { const at = await ev(`(()=>{const e=[...document.querySelectorAll('[aria-modal="true"] [role="button"]')].find((x)=>x.innerText.startsWith(${JSON.stringify(words.menu.show)}));if(!e)return null;const b=e.getBoundingClientRect();return{x:b.x+20,y:b.y+b.height/2}})()`); if (at) { await click(at.x, at.y); await sleep(900); } }
+    const wish = MENU[mode === 'all' ? 1 : 0]; let is = '';
     for (let i = 0; i < 4; i++) { is = await ev(`${rowSays}?.innerText.trim()`); if (is === wish) break; const at = await ev(`(()=>{const e=${rowSays};if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return{x:b.x+20,y:b.y+b.height/2}})()`); if (!at) break; await click(at.x, at.y); await sleep(500); }
     for (let i = 0; i < 3 && (await ev(`!!${rowSays}`)); i++) { if (!i) await click(width / 2, 12); else await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(800); }
     say(`  the menu: "${is}"${is === wish ? '' : ' NOT WHAT WAS ASKED'}; closed ${!(await ev(`!!${rowSays}`))}`);
