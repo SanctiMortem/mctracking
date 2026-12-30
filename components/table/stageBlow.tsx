@@ -96,17 +96,17 @@ function drawn(t: number, at: number, calm: boolean): number {
 const START = 'left center' as const;
 
 function Shaft({ t, p, color, dark, calm }: Part) {
-  const at = p?.at ?? 0, k = p?.k ?? 1, on = !!p, turn = `${p?.angle ?? 0}rad`, height = 2.5 * k;
+  const at = p?.at ?? 0, k = p?.k ?? 1, on = !!p, turn = `${p?.angle ?? 0}rad`, height = 1.5 * k;
   const style = useAnimatedStyle(() => { const e = on ? drawn(t.value, at, calm) : 0; return { opacity: calm ? e : e > 0 ? 1 : 0, transform: [{ rotate: turn }, { scaleX: calm ? 1 : Math.max(0.001, e) }] }; }, [at, calm, on, turn]);
-  return <Animated.View style={[{ position: 'absolute', left: p?.x ?? 0, top: (p?.y ?? 0) - height / 2, width: Math.max(1, (p?.length ?? 0) - ARROW.tuck * k), height, borderRadius: k, backgroundColor: color, outlineWidth: 1, outlineColor: seeThrough(dark, 0.72), outlineStyle: 'solid', transformOrigin: START }, style]} testID="blow-shaft" />;
+  return <Animated.View style={[{ position: 'absolute', left: p?.x ?? 0, top: (p?.y ?? 0) - height / 2, width: Math.max(1, (p?.length ?? 0) - ARROW.tuck * k), height, borderRadius: k, backgroundColor: color, outlineWidth: 0.5, outlineColor: seeThrough(dark, 0.65), outlineStyle: 'solid', transformOrigin: START }, style]} testID="blow-shaft" />;
 }
 
 function Head({ t, p, color, dark, calm }: Part) {
   const at = p?.at ?? 0, k = p?.k ?? 1, on = !!p, turn = `${p?.angle ?? 0}rad`, end = Math.max(0, (p?.length ?? 0) - ARROW.head * k);
   const style = useAnimatedStyle(() => { const e = on ? drawn(t.value, at, calm) : 0; return { opacity: calm ? e : Math.min(1, e / 0.3), transform: [{ rotate: turn }, { translateX: calm ? end : e * end }] }; }, [at, calm, end, on, turn]);
   return (
-    <Animated.View style={[{ position: 'absolute', left: p?.x ?? 0, top: (p?.y ?? 0) - 5.5 * k, width: 12 * k, height: 11 * k, transformOrigin: START }, style]} testID="blow-head">
-      <Svg width={12 * k} height={11 * k} viewBox="0 0 12 11"><Path d="M1 1 L11.2 5.5 L1 10 L3.4 5.5 Z" fill={color} stroke={dark} strokeOpacity={0.75} strokeWidth={1} strokeLinejoin="round" /></Svg>
+    <Animated.View style={[{ position: 'absolute', left: p?.x ?? 0, top: (p?.y ?? 0) - 3.5 * k, width: 9 * k, height: 7 * k, transformOrigin: START }, style]} testID="blow-head">
+      <Svg width={9 * k} height={7 * k} viewBox="0 0 9 7"><Path d="M1 1 L8.2 3.5 L1 6 L2.5 3.5 Z" fill={color} stroke={dark} strokeOpacity={0.7} strokeWidth={0.5} strokeLinejoin="round" /></Svg>
     </Animated.View>
   );
 }
@@ -115,8 +115,8 @@ function Says({ t, p, color, bg, text, font, calm }: Omit<Part, 'dark' | 'p'> & 
   const at = p.at + (calm ? 0 : C.arrowNumber), k = p.s;
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (t.value - at) / C.arrowNumberIn)) }), [at]);
   return (
-    <Animated.View style={[{ position: 'absolute', left: p.nx, top: p.ny - 9 * k, minWidth: 18 * k, paddingHorizontal: 4 * k, borderRadius: 9 * k, borderWidth: 1, borderColor: color, backgroundColor: bg, transform: [{ translateX: '-50%' }] }, style]} testID="blow-number">
-      <Text allowFontScaling={false} style={{ fontFamily: font, fontWeight: '700', fontSize: 11 * k, lineHeight: 16 * k, textAlign: 'center', color: text }}>{p.n}</Text>
+    <Animated.View style={[{ position: 'absolute', left: p.nx, top: p.ny - 8 * k, minWidth: 16 * k, paddingHorizontal: 3 * k, borderRadius: 8 * k, borderWidth: 1, borderColor: seeThrough(color, 0.75), backgroundColor: bg, transform: [{ translateX: '-50%' }] }, style]} testID="blow-number">
+      <Text allowFontScaling={false} style={{ fontFamily: font, fontWeight: '600', fontSize: 10 * k, lineHeight: 14 * k, textAlign: 'center', color: text }}>{p.n}</Text>
     </Animated.View>
   );
 }

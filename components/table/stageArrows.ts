@@ -7,8 +7,8 @@ import type { BeatPlan } from './blowPlan';
 import type { StageLayout } from './stageLayout';
 import type { Box } from './tableLayout';
 
-/** An arrow at scale 1: how far inside the source's edge it begins, and inside the target's its tip ends; the head; how far each of a pair keeps to its own right. */
-export const ARROW = { out: 3, into: 7, head: 11, tuck: 8, aside: 5, says: 0.56, walker: 0.25, under: 1, clear: 12, slant: 24 } as const;
+/** An arrow at scale 1: how far inside the source's edge it begins, and inside the target's its tip ends; how far before the tip the head's drawing begins, and the shaft ends (0.4 behind the head's notch); how far each of a pair keeps to its own right. */
+export const ARROW = { out: 3, into: 7, head: 8, tuck: 5.9, aside: 5, says: 0.56, walker: 0.25, under: 1, clear: 12, slant: 24 } as const;
 
 export interface ArrowPath {
   /** Its start, its way (radians) and its length to the tip. */
@@ -45,7 +45,7 @@ export function pathOf(from: Point, to: Point, o: { k: number; red: boolean; n: 
 /** From one card to another. */
 export const between = (a: Box, b: Box, k: number): [Point, Point] => [edge(a, mid(b), ARROW.out * k), edge(b, mid(a), ARROW.into * k)];
 
-/** What stands at the top of a player's part of the lane, name and life over the lands (CombatStage's `Door`), is this high at the phone's own letter size. The step track reaches this far into the lane (`track`). A number is this high at scale 1, stands this clear of what is around it, and is never smaller than this (nine-point figures). */
+/** What stands at the top of a player's part of the lane, name and life over the lands (CombatStage's `Door`), is this high at the phone's own letter size. The step track reaches this far into the lane (`track`). A number has this much height kept for it at scale 1 (its bead is 16), stands this clear of what is around it, and is never at a smaller scale than this. */
 const NAME_H = 28, TRACK_H = 10, SAID_H = 18, CLEAR = 2, LEAST = 0.82;
 
 /** The arrows of this beat in the lane as it stands. One whose card has no place is left out (its result still shows). */
