@@ -12,6 +12,7 @@ const CASES = {
   'late': ['sr2', 2, 'Murder', S3, ME, { late: 3500 }], 'ability': ['sr', 1, 'Prodigal Pyromancer', [], ME, { ability: true }], 'sweep': ['sr', 1, 'Wrath of God', ['Plains', 'Plains', 'Plains', 'Plains'], [], { hold: true }],
   'a1': ['sra', 1, 'Murder', S3, ME], 'm3': ['srm', 1, 'Last Gasp', ['Swamp', 'Swamp'], ME], 'm1': ['srm', 1, 'Fleeting Distraction', ['Island'], ME], 'next': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { hold: 'next' }],
   'touch': ['sr', 1, 'Murder', S3, ME, { touch: true }],
+  's5': ['as5', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true }], 's6': ['as6', 1, 'Pyroclasm', ['Mountain', 'Mountain'], [], { own: true }],
   'u1': ['sr0', 0, 'Shock', ['Mountain'], [[1, 'Grizzly Bears']], { own: true }], 'u2': ['sr', 1, 'Murder', S3, [[2, 'Serra Angel']], { own: true, mode: 'all' }],
 };
 const PAGE = `(()=>{const n=(x)=>Math.round(x*10)/10,R=(e)=>{const r=e.getBoundingClientRect();return[n(r.x),n(r.y),n(r.width),n(r.height)]},O=(e)=>{let v=1;for(let x=e;x&&x!==document.body;x=x.parentElement)v*=+getComputedStyle(x).opacity;return Math.round(v*100)/100},id=(s,r=document)=>r.querySelector('[data-testid="'+s+'"]'),T=(e)=>(e?.innerText??'').replace(/\\s+/g,' ').trim();
