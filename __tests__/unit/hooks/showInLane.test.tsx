@@ -175,15 +175,34 @@ it('an attacker that dies: the total it was part of changes as its death is seen
   expect(screen.getByTestId('show-stage')).toBeTruthy();
 });
 
-it('one that lives of a spell nobody was stopped for: its numbers from before, until its arrow lands', async () => {
-  const p = await fight(), wolf = p.seen(1, 'Wolf 2'), pt = () => within(screen.getByTestId(`show-hit-${wolf}`)).queryAllByText(/^\d+\/\d+$/).map((x) => [x.props.children].flat().join(''));
+/** What one creature's numbers were on the show's card, one after another, while it was up. */
+async function numbersOf(id: string, ms: number) {
+  const said: string[] = [];
+  for (let i = 0; i < ms; i += 50) {
+    await pass(50);
+    const at = screen.queryByTestId(`show-hit-${id}`), n = at && within(at).queryAllByText(/^\d+\/\d+$/).map((x) => [x.props.children].flat().join('')).join();
+    if (n && n !== said[said.length - 1]) said.push(n);
+  }
+  return said;
+}
+it('one that lives of a spell nobody was stopped for: the table has shown its new number, the show never puts the old one back', async () => {
+  const p = await fight(), wolf = p.seen(1, 'Wolf 2');
   murder(p, 0, p.real(1, 'Wolf 2'), true, 'Test Growth');
   for (let i = 0; i < 5; i++) await pass(1000);
   murder(p, 0, '', true, 'Test Sweep');
-  for (let i = 0; i < 40 && !screen.queryByTestId(`show-hit-${wolf}`); i++) await pass(50);
-  expect(pt()).toEqual(['5/5']);
-  await pass(1200);
-  expect(pt()).toEqual(['5/3']);
+  expect(await numbersOf(wolf, 3000)).toEqual(['5/3']);
+});
+
+it.each(['up', 'on its way in', 'under a finger'])('…stopped for it, the show %s as it resolves: one change, never back', async (how) => {
+  const p = await fight(), bear = p.seen(0, 'Bear 0');
+  murder(p, 1, p.real(0, 'Bear 0'), false, 'Test Bolt');
+  if (how !== 'on its way in') { await pass(1200); expect(await numbersOf(bear, 50)).toEqual(['2/2']); }
+  if (how === 'under a finger') {
+    act(() => { for (let n: ReturnType<typeof screen.getByTestId> | null = screen.getByTestId('table-wrap'); n; n = n.parent) if (typeof n.type === 'string') (n.props as { onTouchStart?: (e: unknown) => void }).onTouchStart?.({ nativeEvent: { touches: [{}], pageX: 5, pageY: 5 } }); });
+    await pass(100);
+  }
+  p.until(() => !p.snap.stack.items.length);
+  expect(await numbersOf(bear, 3000)).toEqual(how === 'up' ? ['2/2', '2/1'] : ['2/1']);
 });
 
 it('a creature of theirs that does not fight: it is lit in its small picture', async () => {

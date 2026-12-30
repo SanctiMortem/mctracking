@@ -445,15 +445,13 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const rgbOf = (hex: string) => { const h = hex.replace('#', ''); const f = h.length === 3 ? h.split('').map((c) => c + c).join('') : h; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0); };
 export const sparkGold = (gold: string, text: string) => { const a = rgbOf(gold), b = rgbOf(text); return `rgb(${a.map((v, i) => Math.round(v * 0.62 + b[i] * 0.38)).join(',')})`; };
 
-export function BoardShow({ show, places, tableRef, bottom, ptFor, ptAt }: {
+export function BoardShow({ show, places, tableRef, bottom, ptFor }: {
   show: ReturnType<typeof useBoardShow>;
   places: Places;
   tableRef: RefObject<View | null>;
   /** What the event line covers of the table: not dimmed. */
   bottom: number;
   ptFor?: (iid: string) => PtView | null;
-  /** The same, of the table as it was. */
-  ptAt?: (at: TableState, iid: string) => PtView | null;
 }) {
   useSyncExternalStore(show.store.subscribe, show.store.version);
   const { now, done, gone, aim, aimKey, touched, hold } = show;
@@ -479,7 +477,7 @@ export function BoardShow({ show, places, tableRef, bottom, ptFor, ptAt }: {
     const t = setTimeout(leave, SHOW.linger);
     return () => clearTimeout(t);
   }, [waits, told?.key]);
-  if (told) return <ShowStage key={told.key} told={told} places={places} gone={gone} tableRef={tableRef} bottom={bottom} ptFor={ptFor} ptAt={ptAt} onDone={leave} onFaded={() => { if (told.result && show.store.left() <= 1) freeLine(); }} onAway={() => { const r = told.result; if (r) { r.end?.(); done(r.moment.id); } setTold(null); }} />;
+  if (told) return <ShowStage key={told.key} told={told} places={places} gone={gone} tableRef={tableRef} bottom={bottom} ptFor={ptFor} onDone={leave} onFaded={() => { if (told.result && show.store.left() <= 1) freeLine(); }} onAway={() => { const r = told.result; if (r) { r.end?.(); done(r.moment.id); } setTold(null); }} />;
   if (!now || key) return null;
   return <Act key={now.moment.id} show={now} places={places} gone={gone} tableRef={tableRef} onDone={() => { now.end?.(); done(now.moment.id); }} />;
 }

@@ -63,7 +63,7 @@ export interface Told {
   again: number;
 }
 
-export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, onDone, onFaded, onAway }: {
+export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone, onFaded, onAway }: {
   told: Told;
   places: Places;
   gone: Map<string, Stood>;
@@ -71,8 +71,6 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
   /** What the event line covers of the table: not dimmed. */
   bottom: number;
   ptFor?: (iid: string) => PtView | null;
-  /** The same, of the table as it was. */
-  ptAt?: (at: TableState, iid: string) => PtView | null;
   /** The result was told, or could not be. */
   onDone: () => void;
   /** On its way back, and out of sight. */
@@ -89,15 +87,13 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
   const value = (n = 0) => new Animated.Value(n);
   const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
-  const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor, ptAt });
-  now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor, ptAt };
+  const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor });
+  now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor };
   const spoken = useMemo(() => (open.aim ? aimWords(open.aim, open.after) : null), [open]);
   const ended = useMemo(() => { if (!result) return null; const w = momentWords(result.moment, result), came = cameWords(result); return came ? { ...w, rest: came } : w; }, [result]);
   const will = useMemo(() => willOf(open), [open]);
-  /** The numbers on its box before it happened; the new ones only once it lands. */
+  /** The numbers on its box before it happened; the new ones only once it lands (but see `late`). */
   const pts = useRef(new Map<string, PtView | null>());
-  /** (A result nobody was stopped for has already happened to the table: its numbers from before are the table's before it.) */
-  const keepPts = (s: Stage, was: TableState) => { for (const k of s.lit) if (!pts.current.has(k.iid)) pts.current.set(k.iid, now.current.ptAt?.(was, k.iid) ?? now.current.ptFor?.(k.iid) ?? null); };
   const run = (to: Animated.Value, toValue: number, duration: number, easing = Easing.linear, delay = 0) => Animated.timing(to, { toValue, duration: calm ? SHOW.still : duration, easing, delay: calm ? 0 : delay, useNativeDriver: true }).start();
 
   const look = async (s: Shown, before: Stage | null) => {
@@ -127,7 +123,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
       void look(open, null).then((s) => {
         if (!live) return;
         if (!s) { if (tries > 0) start(tries - 1); else if (told.result) now.current.onDone(); else now.current.onAway(); return; }
-        keepPts(s, open.before);
+        for (const k of s.lit) pts.current.set(k.iid, now.current.ptFor?.(k.iid) ?? null);
         setStage(s);
         if (calm) v.go.setValue(1); else run(v.go, 1, SHOW.go, EASE);
         run(v.fade, 1, SHOW.fade); run(v.dim, 1, SHOW.dim); run(v.words, 1, SHOW.words);
@@ -138,6 +134,14 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
     start(8);
     return () => { live = false; clearTimeout(timer); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /**
+   * A number changes once and never goes back: the old one stays on a card only where this already covered it as it
+   * happened. Else (nobody was stopped, still on its way in, hidden under a finger) the table has shown the new one.
+   */
+  const late = useRef<boolean | null>(null), veiled = useRef(false);
+  if (result && late.current === null) late.current = !up || veiled.current;
+  useEffect(() => { veiled.current = hidden; }, [hidden]);
 
   // A finger hides all of it at once; after it, the same picture where the board is now, with no second travel.
   const first = useRef(true);
@@ -162,7 +166,6 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
       if (!live) return;
       const n = s?.lines.length ?? 0, land = n ? landsAt(n - 1, stepOf(n)) : calm ? 0 : SHOW.land, lands = new Map<string, number>();
       if (s) {
-        keepPts(s, result.before);
         setStage(s);
         s.lines.forEach((l, i) => lands.set(l.iid ?? `n${l.seat}`, landsAt(i, stepOf(n))));
         // (The hand takes a card as it arrives.)
@@ -194,7 +197,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, ptAt, o
   /** It would be left with no toughness. */
   const shrunk = (iid: string) => { const p = pts.current.get(iid); return !!will?.shrinks?.toughness && !!p && p.toughness - p.damage <= will.shrinks.toughness; };
   const markOf = (iid: string) => (dies || shrunk(iid) ? 'dies' as const : harm ? null : will?.tone === 'good' ? 'good' as const : 'aim' as const);
-  const [ptOf] = useState(() => (iid: string, was: boolean) => (was ? pts.current.get(iid) ?? null : now.current.ptFor?.(iid) ?? null));
+  const [ptOf] = useState(() => (iid: string, was: boolean) => (was && !late.current && pts.current.has(iid) ? pts.current.get(iid)! : now.current.ptFor?.(iid) ?? null));
   const card = (k: Lit, source: boolean) => {
     const s = k.from === 'before' && result ? result.before : (result ?? open).after, c = s.cards[k.iid] ?? open.after.cards[k.iid];
     return <LitCard key={k.iid} k={k} source={source} s={s} c={c} harm={harm} mark={source ? null : markOf(k.iid)} lands={shot ? shot.lands.get(k.iid) ?? shot.all : null} go={v.go} fade={v.fade} calm={calm} ptOf={ptOf} />;
