@@ -69,6 +69,8 @@ const SETTLE_MS = 300;
 const DRAW_MS = 380;
 const MAX_ARROWS = 8;
 const CAST_W = 76;
+/** A card whose own place is not known: as wide as its board's cards, within these. */
+const PLACED_LEAST = 42, PLACED_MOST = 120;
 /** The words keep clear of the hand at the table's foot. */
 const HAND_ROOM = 118;
 
@@ -356,6 +358,17 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     return { num: c, tip: { x: c.x - 22, y: c.y } };
   };
+  /** How wide that board's cards are drawn now (one of them on the board itself, before one in the combat lane): a card shown in its middle is as large as they are. */
+  const wide = new Map<number, number>();
+  const widthOn = (seat: number): number => {
+    let w = wide.get(seat);
+    if (w === undefined) {
+      let one: Stood | null = null;
+      for (const iid of s.after.players.find((p) => p.seat === seat)?.zones.battlefield ?? []) { const b = places.card(iid); if (b && (!one || !b.lane)) one = b; if (one && !one.lane) break; }
+      wide.set(seat, (w = Math.max(PLACED_LEAST, Math.min(PLACED_MOST, one?.width ?? PLACED_LEAST))));
+    }
+    return w;
+  };
   /** Where a card it did something to stands. The small boards draw only creatures: the rest are shown in the middle of theirs. */
   const beside = new Map<number, number>();
   const stands = (iid: string, place: Box | null | undefined, t: TableState): Box | null => {
@@ -364,10 +377,11 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const r = seat === undefined ? null : out(places.board(seat));
     if (!r || seat === undefined) return null;
     // Side by side from the middle out, then the next row.
-    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / 46)), c = k % cols;
+    const w = widthOn(seat), step = w + 4;
+    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / step)), c = k % cols;
     beside.set(seat, k + 1);
-    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 46;
-    return inside({ x: r.x + r.width / 2 - 21 + x, y: r.y + r.height / 2 - 21 * CARD_RATIO + Math.floor(k / cols) * 24, width: 42, height: 42 * CARD_RATIO });
+    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * step;
+    return inside({ x: r.x + r.width / 2 - w / 2 + x, y: r.y + r.height / 2 - (w * CARD_RATIO) / 2 + Math.floor(k / cols) * w * (4 / 7), width: w, height: w * CARD_RATIO });
   };
   /** Where one that is gone stood. In the combat lane its place is held while this is told (laneHold.ts); where it could not be (the lane closed with it, one of a pile), just beside who lies there now; and a sum told after the lane has closed does not know the place any more. */
   const stood = (iid: string): Box | null => {
