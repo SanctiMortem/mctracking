@@ -17,7 +17,7 @@ import { Path } from 'react-native-svg';
 import { aimOf, BoardShow, type Places } from '@/components/table/BoardShow';
 import { SKULL } from '@/components/table/skull';
 
-it('a creature that dies of a hit: a skull where the hit lands and on the card itself, read out as "it dies"', async () => {
+it('a creature that dies of a hit: a skull on the card, read out as "it dies"', async () => {
   jest.useFakeTimers();
   const cards = ['a', 'b'];
   const state = { seq: 2, turn: 1, cards: Object.fromEntries(cards.map((i) => [i, { iid: i, defId: i, controller: 1 }])), defs: Object.fromEntries(cards.map((i) => [i, { id: i, name: i }])), players: [{ seat: 0, name: 'Me', zones: { battlefield: [] } }, { seat: 1, name: 'A', zones: { battlefield: cards } }] };
@@ -27,8 +27,8 @@ it('a creature that dies of a hit: a skull where the hit lands and on the card i
   function Table() { const r = useRef<View>(null); return <BoardShow show={show} places={places} tableRef={r} bottom={60} />; }
   render(<Table />);
   await act(async () => { jest.advanceTimersByTime(300); for (let i = 0; i < 6; i++) await Promise.resolve(); });
-  // Two on the card (its dark edge, then itself), one at the end of the line.
-  expect(screen.UNSAFE_getAllByType(Path as never).filter((n) => n.props.d === SKULL)).toHaveLength(3);
+  // Two on the card: its dark edge, then itself. (Where the hit lands there is the arrow's head.)
+  expect(screen.UNSAFE_getAllByType(Path as never).filter((n) => n.props.d === SKULL)).toHaveLength(2);
   expect(screen.getByTestId('show-mark-dies').props.accessibilityLabel).toBe('it dies');
   jest.useRealTimers();
 });
