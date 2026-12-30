@@ -297,3 +297,16 @@ under the name. An arrow that stands 1.6 s may not lie on words. These differ fr
 7. **Views.** About 7 per arrow (9 with a number), 56 to 72 at eight, instead of the 24 written above. Accepted as
    long as they are made once, stand still, and only three per arrow are ever animated. State when they are made
    (lane opening or blow) and what that costs; a phone decides.
+
+## After the frames of 3c3c6ceb (2026-12-30), decided by the designer
+
+8. **The step track.** The shaft of an arrow to a player passes UNDER the step track ("Attackers › Blockers ›
+   Damage"); its words are never crossed. The number of every arrow to a player, single or shared, sits inside the
+   lane, centred in the gap between the step track and the lane's top row, at least 2 clear of both, never on the
+   track. If that gap cannot hold it, tell me.
+9. **Plates stay inside the lane**: at least 2 from its left and right edges (the iPad's first plate went 3 past).
+10. **The plan fading**: the dashed place with its number, when you defend, fades with it. The plan comes back, by a
+    200 ms fade, in one case only: the game stopped between first strike and the rest, so more damage is to come.
+11. **The older show is NOT part of this build.** With arrows that stand, a fight shown without the lane is a tangle
+    across the cards and its line of words (`oldfull`, `olddefend`). Keep e850ca1e out; the older show stays as on
+    develop until it has a design of its own. This withdraws answer 6.
