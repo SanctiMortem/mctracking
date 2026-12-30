@@ -66,17 +66,20 @@ it('a planeswalker: to its card, with the number; out of sight, to whose it is',
 });
 
 const lay = (spots: Record<string, [number, number, number?]>, o: Partial<StageLayout> = {}) => ({
-  geo: { f: 1, near: 300 }, spots: new Map(Object.entries(spots).map(([k, [x, y, w = 40]]) => [k, { x, y, w, z: 5 }])), more: [], doors: [{ seat: 1, x: 100, y: 10, width: 120 }], totals: new Map([['p1', { x: 100, y: 120 }]]), asides: new Map(), track: { x: 187, y: 0 }, ...o,
+  geo: { f: 1, near: 300, far: 60, v: 1 }, spots: new Map(Object.entries(spots).map(([k, [x, y, w = 40]]) => [k, { x, y, w, z: 5 }])), more: [], doors: [{ seat: 1, x: 100, y: 10, width: 120 }], totals: new Map([['p1', { x: 100, y: 120 }]]), asides: new Map(), columns: new Map(), track: { x: 187, y: 0 }, ...o,
 }) as unknown as StageLayout;
 const tip = (a: { x: number; y: number; angle: number; length: number }) => [a.x + a.length * Math.cos(a.angle), a.y + a.length * Math.sin(a.angle)].map(Math.round);
 
 it('where they lie: 7 inside a card, 1 under a name and never past its part; mine, at the gold line; pairs 10 apart', () => {
-  const m = model([[1, [['m1', ['b1']], ['m2']]]]), l = lay({ m1: [20, 200], b1: [20, 80], m2: [300, 200] });
+  const m = model([[1, [['m1', ['b1']], ['m2']]]]), l = lay({ m1: [20, 200], b1: [20, 80], m2: [300, 200] }), near = lay({ m2: [140, 200] });
   const [a, b, c] = laneArrows(plan(m, [hit('m1', 'b1', 1), hit('m2', 1, 5), hit('b1', 'm1', 1, false)]), l);
   const h = 40 * 1.4;
   expect(Math.abs(tip(a)[1] - (80 + h - 7))).toBeLessThan(2);
   expect(Math.abs(a.x - c.x)).toBeCloseTo(10);
-  expect([tip(b), b.under, a.under, b.n]).toEqual([[148, 39], true, false, 5]);
+  expect([tip(b), b.under, a.under, b.n]).toEqual([[320, 60], true, false, 5]);
+  // Near enough it ends under the name; further to the side, straight up at the lane's top line.
+  expect(tip(laneArrows(plan(m, [hit('m2', 1, 5)]), near)[0])).toEqual([148, 39]);
+  expect([b.ny, b.s]).toEqual([81, 1]);
   const [d] = laneArrows(plan(model([[0, [['b1']]]]), [hit('b1', 0, 4)]), lay({ b1: [200, 150] }, { doors: [] }));
   expect([tip(d), d.red]).toEqual([[220, 300], true]);
 });
@@ -84,7 +87,9 @@ it('where they lie: 7 inside a card, 1 under a name and never past its part; min
 it('the shared one: from where the total stood, its sum in that place, all over the cards', () => {
   const names = ['m1', 'm2', 'm3', 'm4'], m = model([[1, names.map((x): Fight => [x])]]);
   const [a] = laneArrows(plan(m, names.map((x) => hit(x, 1, 2))), lay(Object.fromEntries(names.map((x, i) => [x, [i * 60, 200 + i]]))));
-  expect([a.x, a.y, tip(a), a.under, a.n, a.nx, a.ny]).toEqual([100, 117, [100, 39], false, 8, 100, 128]);
+  expect([a.x, a.y, tip(a), a.under, a.n, a.nx, a.ny]).toEqual([100, 70, [100, 39], false, 8, 100, 81]);
+  // (Between the step track, 70, and the row, 92: 2 clear of both.)
+  expect([a.s, a.middle]).toEqual([1, true]);
 });
 
 it('the frames: 4 around, 2 between two that stand close, none for an unblocked one', () => {

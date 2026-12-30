@@ -29,7 +29,7 @@ import { setFightFrame } from '@/services/labs/fightFrame';
 
 type Style = Record<string, number | string> & { transform: Record<string, string | number>[] };
 const styleOf = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as object) as Style;
-const P = (o: Partial<ArrowPath> = {}): ArrowPath => ({ x: 10, y: 20, angle: 0, length: 111, k: 1, red: false, n: null, nx: 0, ny: 0, under: false, at: 0, ...o });
+const P = (o: Partial<ArrowPath> = {}): ArrowPath => ({ x: 10, y: 20, angle: 0, length: 111, k: 1, red: false, n: null, nx: 0, ny: 0, s: 1, under: false, at: 0, ...o });
 const draw = (arrows: ArrowPath[], run: string | null, next?: number) => <BlowArrows arrows={arrows} run={run} next={next} calm={false} />;
 beforeEach(() => { mockTimed.length = 0; mockAt = 1; jest.useFakeTimers(); });
 afterEach(() => jest.useRealTimers());
