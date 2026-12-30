@@ -324,3 +324,14 @@ under the name. An arrow that stands 1.6 s may not lie on words. These differ fr
     with the totals, 150 to 350 ms, and come back only in the one case of point 10.
 15. **A spell's survivors wait for their arrow**: their red numbers show on the frame their arrow lands, as the dead
     already do, not from the first drawing. If that would hold back the table's rows, tell me and leave it.
+
+## The lead's ruling on a survivor's number (2026-12-30): it changes once and never goes back
+
+16. Point 15 is narrowed. Seen on 1a375c93 with nobody stopped: the small card on the table shows the new number at
+    resolve, the show then covers it with the old one, and the new one comes again on landing (3/3, 3/1, 3/3, 3/1).
+    - Where the show is already up when the spell resolves (the game stopped for it): the lit card holds the old
+      number and shows the new one when its arrow lands. One change.
+    - Where the show starts after the resolve (nobody was stopped): the lit card never shows the old number. It shows
+      the new number from its first drawing; the arrow lands on a number that is already right. One change, at
+      resolve.
+    - The dead are unchanged. No render of the table added, no drawing limit raised, the table's rows not held.
