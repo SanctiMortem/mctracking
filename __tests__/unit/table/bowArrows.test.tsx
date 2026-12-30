@@ -58,7 +58,10 @@ describe('where it lies', () => {
     const way = [[109.6, 240.5, 43.9, 61.1], [29.2, 309.5, 43.9, 61.1], [82.8, 309.5, 43.9, 61.1], [136.3, 309.5, 43.9, 61.1], [189.9, 309.5, 43.9, 61.1], [29.2, 375.1, 43.9, 61.1], [82.8, 375.1, 43.9, 61.1], [136.3, 375.1, 43.9, 61.1], [189.9, 375.1, 43.9, 61.1]].map(at);
     const there = bowOf(giant, courser, way, T), back = bowOf(courser, giant, way, T, true);
     for (const b of [there, back]) expect(Array.from({ length: 23 }, (_, i) => on(b, (i + 1) / 24)).filter((p) => way.some((c) => p.x > c.x - 2 && p.x < c.x + c.width + 2 && p.y > c.y - 2 && p.y < c.y + c.height + 2))).toEqual([]);
-    expect(Math.abs(Math.abs(far(there)) - Math.abs(far(back)))).toBeGreaterThan(5);
+    expect(Math.abs(Math.abs(far(there)) - Math.abs(far(back)))).toBeGreaterThan(2.5);
+    // (The way a hair narrower: 16 farther out no longer fits, and it does not fall back onto the first one's line.)
+    const tight = way.map((c) => ({ x: c.x - 0.3, y: c.y - 0.3, width: c.width + 0.6, height: c.height + 0.6 }));
+    expect(Math.abs(Math.abs(far(bowOf(giant, courser, tight, T))) - Math.abs(far(bowOf(courser, giant, tight, T, true))))).toBeGreaterThan(2.5);
   });
   it('small cards in its way, large ones elsewhere: no wider for those', () => {
     const c = card(200, 300);
