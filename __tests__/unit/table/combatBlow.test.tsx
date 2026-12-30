@@ -7,7 +7,8 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { type BlowNow, blowTimes, useStill, HeldLives, useBlow, useBlowNow } from '@/components/table/blowClock';
+import type { BeatPlan } from '@/components/table/blowPlan';
+import { type BlowNow, blowTimes, useStill, HeldLives, useBlow, useBlowLife, useBlowNow } from '@/components/table/blowClock';
 import { beatAt, blowOf } from '@/components/table/combatBlow';
 import { nextStepSub } from '@/components/table/steps';
 import { snapshotOf } from '@/rules/engine/live';
@@ -61,11 +62,12 @@ function play(g: LiveTable, mine: string[], blocks: Record<string, string>) {
 }
 const named = (s: TableState, iid: string) => (iid.startsWith('p') && !s.cards[iid] ? iid : s.defs[s.cards[iid].defId].name);
 
-it('one line per fight and one per player hit; the dead and the lives', () => {
+it('each hit by itself, both ways in a fight; the dead and the lives', () => {
   const { before, now } = fight(['Oak', 'Elm'], ['Ash', 'Wall'], { Ash: 'Oak' });
   const b = blowOf(before, now)!;
   expect(b.beats).toHaveLength(1);
-  expect(b.beats[0].strokes.map((s) => [named(before, s.from), named(before, s.to), s.n])).toEqual([['Elm', 'p1', 3], ['Oak', 'Ash', 2]]);
+  expect(b.beats[0].strokes.map((s) => [named(before, s.from), named(before, s.to), s.n])).toEqual(expect.arrayContaining([['Elm', 'p1', 3], ['Oak', 'Ash', 2], ['Ash', 'Oak', expect.any(Number)]]));
+  expect(b.beats[0].strokes.map((s) => [named(before, s.from), s.attack])).toEqual(expect.arrayContaining([['Oak', true], ['Ash', false]]));
   expect([...b.beats[0].dead].map((x) => named(before, x))).toEqual(['Oak']);
   expect(b.beats[0].lives[1]).toBe(before.players[1].life - 3);
   // Its blocks came with it (nobody could answer them): they step in first.
@@ -104,7 +106,7 @@ it('the damage after first strike, when the table stopped in between: who fell i
   expect([sub(b), b.step]).toEqual(['to combat damage', 'combat_damage']);
   let seen: BlowNow | null = null;
   function Phone({ state }: { state: TableState }) {
-    useBlow(state, true, () => ({ cards: new Map() }) as unknown as StageModel);
+    useBlow(state, true, () => ({ cards: new Map(), input: { parts: [] } }) as unknown as StageModel);
     return <Now />;
   }
   const Now = () => { seen = useBlowNow(); return null; };
@@ -115,19 +117,29 @@ it('the damage after first strike, when the table stopped in between: who fell i
   s.rerender(<Phone state={c} />);
   const at = seen as unknown as BlowNow;
   expect(at.landed).toBe(-1);
-  expect([...beatAt(at.blow, at.landed)!.dead].map((x) => named(a, x))).toEqual(['Oak']);
+  expect([...beatAt(at.phase.blow, at.landed)!.dead].map((x) => named(a, x))).toEqual(['Oak']);
   s.unmount();
   jest.useRealTimers();
 });
 
 it('the approved times: the pause, the beat, the hold', () => {
   const beat = { firstStrike: false, strokes: [], dead: new Set<string>(), lives: [], hurt: {} };
-  expect(blowTimes({ late: false, beats: [beat] }).map((x) => x.at)).toEqual([T.blowIn, T.blowIn + T.blow, T.blowIn + T.blow + T.hold]);
-  expect(blowTimes({ late: false, beats: [{ ...beat, firstStrike: true }, beat] }).map((x) => x.at)).toEqual([350, 800, 1550, 2045, 3395]);
-  expect(blowTimes({ late: true, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);
+  const plan = (n: number, step: number = T.arrowStep) => ({ arrows: Array(n).fill(null), step }) as unknown as BeatPlan;
+  const times = (beats: number, n: number[], steps?: number[]) => blowTimes({ late: false, beats: Array(beats).fill(beat) }, n.map((x, i) => plan(x, steps?.[i])));
+  // Three arrows, each landing 200 after it starts; the whole no longer than ever.
+  expect(times(1, [3]).map((x) => [x.at, x.hits, x.landed])).toEqual([[350, 0, -1], [550, 1, -1], [670, 2, -1], [790, 3, 0], [2195, 0, 0]]);
+  expect(times(1, [8]).slice(-2).map((x) => x.at)).toEqual([1390, 2195]);
+  expect(times(1, [0]).map((x) => x.at)).toEqual([350, 550, 2195]);
+  // First strike: its last lands within 800, the second beat starts where it did.
+  const two = times(2, [8, 1], [85, 120]);
+  expect(two.filter((x) => x.beat === 0).at(-1)!.at).toBe(1145);
+  expect(two.filter((x) => x.beat === 1).map((x) => x.at)).toEqual([1550, 1750]);
+  expect(two.at(-1)!.at).toBe(3395);
+  const one = [plan(1)];
+  expect(blowTimes({ late: true, beats: [beat] }, one)[0].at).toBe(T.grow.edge + T.blowIn);
   // The lane was folded away: it comes back first. With blockers nobody had seen yet, both at once.
-  expect(blowTimes({ late: false, wait: T.fold.edge, beats: [beat] })[0].at).toBe(T.fold.edge + T.blowIn);
-  expect(blowTimes({ late: true, wait: T.fold.edge, beats: [beat] })[0].at).toBe(T.grow.edge + T.blowIn);
+  expect(blowTimes({ late: false, wait: T.fold.edge, beats: [beat] }, one)[0].at).toBe(T.fold.edge + T.blowIn);
+  expect(blowTimes({ late: true, wait: T.fold.edge, beats: [beat] }, one)[0].at).toBe(T.grow.edge + T.blowIn);
   expect([T.fold.cards, T.fold.edge, T.unfoldLift.cards, T.unfoldLift.edge]).toEqual([280, 280, 200, 200]);
 });
 
@@ -137,12 +149,13 @@ describe('on the screen', () => {
   let touch: (down: boolean) => void = () => {};
   const Board = ({ state }: { state: TableState }) => { tables++; return <Text testID="board">{state.players[1].zones.battlefield.length + state.players[0].zones.battlefield.length}</Text>; };
   function Phone({ state, open }: { state: TableState; open: boolean }) {
-    const b = useBlow(state, open, () => ({ cards: new Map() }) as unknown as StageModel);
+    const b = useBlow(state, open, () => ({ cards: new Map(), input: { parts: [] } }) as unknown as StageModel);
     ended = b.end; touch = b.finger;
     const still = useStill(b.holding);
-    return <>{still(<Board state={state} />)}<HeldLives on={b.holding} state={state} draw={(s) => <Text testID="life">{s.players[1].life}</Text>} /><Beat /></>;
+    return <>{still(<Board state={state} />)}<HeldLives on={b.holding} state={state} draw={(s) => <Life was={s.players[1].life} />} /><Beat /></>;
   }
-  const Beat = () => { const b = useBlowNow(); return <Text testID="beat">{b ? `${b.beat}/${b.landed}` : '-'}</Text>; };
+  const Life = ({ was }: { was: number }) => <Text testID="life">{useBlowLife(1, was)}</Text>;
+  const Beat = () => { const b = useBlowNow(); return <Text testID="beat">{b ? `${b.phase.beat}/${b.landed}` : '-'}</Text>; };
   const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
   const says = (id: string) => screen.getByTestId(id).props.children as string | number;
   beforeEach(() => { jest.useFakeTimers(); tables = 0; });

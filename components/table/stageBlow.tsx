@@ -1,47 +1,107 @@
 /**
- * The lines of the damage moment (CombatStage.tsx): eight views made ready beforehand, each laid where its blow goes when
- * the beat starts, then only stretched and faded, all on one clock of the UI thread. (jest.setup.js stands in for this.)
+ * The arrows of the damage moment (CombatStage.tsx, ShowStage.tsx): made ready beforehand, each laid where its hit goes
+ * when the beat starts, then only stretched, moved and faded, all on one clock of the UI thread. Once drawn an arrow
+ * stands still; they leave as one. (jest.setup.js stands in for this file, stageBlow.test.tsx tests the real one.)
  */
-import { memo, useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { memo, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
+import { seeThrough } from './color';
 import { Z } from './layers';
-import { BLOW_LINES, COMBAT_TIMES } from './combatTimes';
+import { BLOW_LINES, COMBAT_TIMES as C } from './combatTimes';
+import { useTableColors } from './Sheet';
+import { ARROW, type ArrowPath } from './stageArrows';
 
-export interface BlowPath { x1: number; y1: number; x2: number; y2: number }
-const TIP = COMBAT_TIMES.lineTip;
-
-/** `beat`: a new one starts the lines again. */
-export const BlowLines = memo(function BlowLines({ paths, beat, color, light }: { paths: BlowPath[]; beat: number; color: string; light: string }) {
-  const t = useSharedValue(1);
-  useEffect(() => {
-    if (beat < 0) return;
-    t.value = 0;
-    t.value = withTiming(1, { duration: COMBAT_TIMES.line, easing: Easing.bezier(0, 0, 0.58, 1) });
-  }, [beat, t]);
-  return <View style={[StyleSheet.absoluteFill, { zIndex: Z.laneBlow }]} pointerEvents="none" testID="blow-lines">{Array.from({ length: BLOW_LINES }, (_, i) => <Line key={i} t={t} p={paths[i]} color={color} light={light} />)}</View>;
-}, (a, b) => a.beat === b.beat && a.color === b.color);
+/** The curve they are drawn with. */
+const DRAWN = Easing.bezierFn(0, 0, 0.58, 1);
 
 /**
- * Each line is drawn once, this long, and never again: where it goes and how long it is are only a turn and a stretch.
- * (Not a new width: on a phone, react-native-svg keeps what it drew for the first size when "100%" comes to mean another.
- * The lines are made ready before anyone knows where they go, a point wide, so all that ever showed was that one point.)
+ * `run`: a new one starts the arrows; null: made ready, none out. `last`: they stand until `run` is null or another; else
+ * they are gone by `next`, ms from their start. `calm`: nothing travels, each fades in whole at its own time.
  */
-const DRAWN = 100;
-
-function Line({ t, p, color, light }: { t: SharedValue<number>; p?: BlowPath; color: string; light: string }) {
-  const style = useAnimatedStyle(() => ({ opacity: t.value < TIP ? 1 : (1 - t.value) / (1 - TIP), transform: [{ scaleX: Math.min(1, Math.max(0.001, t.value / TIP)) }] }));
-  const dx = p ? p.x2 - p.x1 : 0, dy = p ? p.y2 - p.y1 : 0, length = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean }) {
+  const T = useTableColors();
+  const t = useSharedValue(0), out = useSharedValue(1);
+  // (They stay as they were while they leave.)
+  const [shown, setShown] = useState<{ run: string | null; arrows: ArrowPath[] }>({ run: null, arrows: [] });
+  let now = shown;
+  if (run !== null && shown.run !== run) setShown(now = { run, arrows });
+  const was = useRef<string | null>(null);
+  useEffect(() => {
+    if (run === null) {
+      if (was.current === null) return;
+      was.current = null;
+      out.value = withTiming(0, { duration: C.arrowsOut, easing: Easing.linear });
+      const gone = setTimeout(() => setShown({ run: null, arrows: [] }), C.arrowsOut);
+      return () => clearTimeout(gone);
+    }
+    was.current = run;
+    const ms = Math.max(0, ...now.arrows.map((a) => a.at)) + C.arrowNumber + C.arrowNumberIn;
+    t.value = 0; out.value = 1;
+    t.value = withTiming(ms, { duration: ms, easing: Easing.linear });
+    if (next !== undefined) out.value = withDelay(next - C.arrowsNext, withTiming(0, { duration: C.arrowsNext, easing: Easing.linear }));
+  }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useAnimatedStyle(() => ({ opacity: out.value }));
+  const dark = T.bg, slots = Array.from({ length: BLOW_LINES }, (_, i) => now.arrows[i]);
   return (
-    <View testID="blow-path" style={{ position: 'absolute', left: p?.x1 ?? 0, top: (p?.y1 ?? 0) - 1, width: DRAWN, height: 2, opacity: p ? 1 : 0, transformOrigin: 'left center', transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }, { scaleX: length / DRAWN }] }}>
-      <Animated.View style={[{ width: DRAWN, height: 2, transformOrigin: 'left center' }, style]}>
-        <Svg width={DRAWN} height={2}>
-          <Defs><LinearGradient id="blow" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={color} stopOpacity={0} /><Stop offset="0.7" stopColor={color} /><Stop offset="1" stopColor={light} /></LinearGradient></Defs>
-          <Rect width={DRAWN} height={2} fill="url(#blow)" />
-        </Svg>
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 0 }, leave]} pointerEvents="none" testID="blow-under">
+        {slots.map((p, i) => (p?.under ? <Shaft key={i} t={t} p={p} color={p.red ? T.danger : T.accent} dark={dark} calm={calm} /> : null))}
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { zIndex: Z.laneBlow }, leave]} pointerEvents="none" testID="blow-over">
+        {slots.map((p, i) => (p?.under ? null : <Shaft key={`s${i}`} t={t} p={p} color={p?.red ? T.danger : T.accent} dark={dark} calm={calm} />))}
+        {slots.map((p, i) => <Head key={`h${i}`} t={t} p={p} color={p?.red ? T.danger : T.accent} dark={dark} calm={calm} />)}
+        {slots.map((p, i) => <Says key={`n${i}`} t={t} p={p} color={p?.red ? T.danger : T.accent} bg={T.bg} text={T.text} font={T.fontMedium} calm={calm} />)}
+      </Animated.View>
+    </>
+  );
+}, (a, b) => a.run === b.run && a.calm === b.calm);
+
+interface Part { t: SharedValue<number>; p: ArrowPath | undefined; color: string; dark: string; calm: boolean }
+/** How far it is drawn, 0 to 1. */
+function drawn(t: number, at: number, calm: boolean): number {
+  'worklet';
+  const x = Math.min(1, Math.max(0, (t - at) / (calm ? C.still : C.arrow)));
+  return calm ? x : DRAWN(x);
+}
+/** Turned about its own start. */
+const turned = (p: ArrowPath | undefined, height: number) => ({ position: 'absolute' as const, left: p?.x ?? 0, top: (p?.y ?? 0) - height / 2, height, opacity: p ? 1 : 0, transformOrigin: 'left center' as const, transform: [{ rotate: `${p?.angle ?? 0}rad` }] });
+
+function Shaft({ t, p, color, dark, calm }: Part) {
+  const at = p?.at ?? 0, k = p?.k ?? 1, on = !!p;
+  const style = useAnimatedStyle(() => { const e = on ? drawn(t.value, at, calm) : 0; return calm ? { opacity: e, transform: [{ scaleX: 1 }] } : { opacity: e > 0 ? 1 : 0, transform: [{ scaleX: Math.max(0.001, e) }] }; }, [at, calm, on]);
+  const width = Math.max(1, (p?.length ?? 0) - ARROW.tuck * k), height = 2.5 * k;
+  return (
+    <View style={[turned(p, height), { width }]} testID="blow-shaft">
+      <Animated.View style={[{ width, height, borderRadius: k, backgroundColor: color, outlineWidth: 1, outlineColor: seeThrough(dark, 0.72), outlineStyle: 'solid', transformOrigin: 'left center' }, style]} />
+    </View>
+  );
+}
+
+function Head({ t, p, color, dark, calm }: Part) {
+  const at = p?.at ?? 0, k = p?.k ?? 1, on = !!p, end = Math.max(0, (p?.length ?? 0) - ARROW.head * k);
+  const style = useAnimatedStyle(() => { const e = on ? drawn(t.value, at, calm) : 0; return { opacity: calm ? e : Math.min(1, e / 0.3), transform: [{ translateX: calm ? end : e * end }] }; }, [at, calm, end, on]);
+  return (
+    <View style={turned(p, 11 * k)} testID="blow-head">
+      <Animated.View style={style}>
+        <Svg width={12 * k} height={11 * k} viewBox="0 0 12 11"><Path d="M1 1 L11.2 5.5 L1 10 L3.4 5.5 Z" fill={color} stroke={dark} strokeOpacity={0.75} strokeWidth={1} strokeLinejoin="round" /></Svg>
       </Animated.View>
     </View>
+  );
+}
+
+function Says({ t, p, color, bg, text, font, calm }: Omit<Part, 'dark'> & { bg: string; text: string; font: string }) {
+  const at = (p?.at ?? 0) + (calm ? 0 : C.arrowNumber), k = p?.k ?? 1, on = p?.n !== null && p !== undefined;
+  const style = useAnimatedStyle(() => ({ opacity: on ? Math.min(1, Math.max(0, (t.value - at) / C.arrowNumberIn)) : 0 }), [at, on]);
+  return (
+    <Animated.View style={[{ position: 'absolute', left: (p?.nx ?? 0) - 40 * k, top: (p?.ny ?? 0) - 9 * k, width: 80 * k, alignItems: 'center' }, style]} testID="blow-number">
+      {on ? (
+        <View style={{ minWidth: 18 * k, paddingHorizontal: 4 * k, borderRadius: 9 * k, borderWidth: 1, borderColor: color, backgroundColor: bg }}>
+          <Text allowFontScaling={false} style={{ fontFamily: font, fontWeight: '700', fontSize: 11 * k, lineHeight: 16 * k, textAlign: 'center', color: text }}>{p.n}</Text>
+        </View>
+      ) : null}
+    </Animated.View>
   );
 }

@@ -3,17 +3,19 @@
  * the cards it is about are lit where they stand, the words lie on a plate. It stays while the game waits for you, tells the
  * result from the same picture, and goes back the way it came. All of it is this layer's own: the table is not drawn for it
  * (docs/PERFORMANCE.md), and at most four things move, each by transform and opacity on the native driver: the spell, the lit
- * cards (one clock), the plate, the lines (one clock).
+ * cards (one clock), the plate, the arrows (one clock, stageBlow.tsx). What an arrow did shows as it lands, on that card alone.
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
+import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { aimWords, Glow, Mark, momentWords, type Places, type Shown, type Stood } from './BoardShow';
+import { landsAt } from './blowPlan';
 import { COMBAT_EASE } from './combatTimes';
 import { arrive, strike } from './laneHold';
 import type { PtView } from './pt';
@@ -21,11 +23,30 @@ import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
 import { cameWords, type Lit, type Stage, stageOf, willOf } from './showPlaces';
 import { DIM, SHOW } from './showTimes';
-import { BlowLines } from './stageBlow';
+import { ARROW, type ArrowPath, edge, pathOf } from './stageArrows';
+import { BlowArrows } from './stageBlow';
+import type { Box } from './tableLayout';
 
 const EASE = Easing.bezier(...COMBAT_EASE);
 /** The board follows its cards as they come and go (TableCamera FLY_MS): the first picture waits for it. */
 const SETTLE_MS = 300;
+const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+const stepOf = (n: number) => (n > 5 ? SHOW.stepSix : SHOW.step);
+/**
+ * The arrows of the result: to a card from the plate with the words, to a player from the spell itself; an ability's from
+ * its card. `plate`: that plate as it was drawn, `up`: how far it and the spell went up.
+ */
+function arrowsOf(s: Stage, plate: { width: number; height: number } | null, up: number): ArrowPath[] {
+  const k = s.scale, step = stepOf(s.lines.length), spell = { ...s.spot, y: s.spot.y - up };
+  const says = plate ? { x: s.plate.left + (s.plate.width - plate.width) / 2, y: s.plate.y - up, ...plate } : spell;
+  return s.lines.map((l, i) => {
+    const lit = l.iid ? s.lit.find((x) => x.iid === l.iid) : undefined, o = { k, red: l.red, n: l.n, at: i * step };
+    const from = s.source?.box ?? (lit ? says : spell);
+    if (!lit) { const tip = { x: l.x2, y: l.y2 }; return pathOf(edge(from, tip, ARROW.out * k), tip, o); }
+    const h = lit.box.width * CARD_RATIO * lit.grow, w = lit.box.width * lit.grow, c = mid(lit.box), to = { x: c.x - w / 2, y: c.y - h / 2, width: w, height: h };
+    return pathOf(edge(from, c, ARROW.out * k), edge(to, mid(from), ARROW.into * k), o);
+  });
+}
 /** Two lines of words end evenly: no word alone on the second. */
 const WHOLE = { textBreakStrategy: 'balanced', lineBreakStrategyIOS: 'push-out' } as const;
 
@@ -60,9 +81,11 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const styles = useThemedStyles(createStyles), T = useTableColors(), calm = useReduceMotion();
   const root = useRef<View>(null);
   const [stage, setStage] = useState<Stage | null>(null);
-  const [landed, setLanded] = useState(false), [beat, setBeat] = useState(-1);
+  const [landed, setLanded] = useState(false);
+  /** The result's arrows, and when each lands (`all`: the last); null: not begun. */
+  const [shot, setShot] = useState<{ arrows: ArrowPath[]; lands: ReadonlyMap<string, number>; all: number } | null>(null);
   const value = (n = 0) => new Animated.Value(n);
-  const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), land: value(), fly: value(), here: value(1), lift: value() }));
+  const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
   const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor });
   now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor };
@@ -80,7 +103,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   };
 
   // Words of two lines: spell and plate go up together, so the plate stays off the gold line. (Not down again: one place.)
-  const lifted = useRef(0), tall = useRef(0);
+  const lifted = useRef(0), tall = useRef(0), wide = useRef(0);
   const lift = (height: number, at = stage) => {
     tall.current = height;
     const by = at && at.plate.foot !== null ? at.plate.y + height - at.plate.foot : 0;
@@ -116,7 +139,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (hidden) { v.here.stopAnimation(); v.here.setValue(0); return; }
+    // (The board may stand elsewhere after it: arrows already out are not drawn again.)
+    if (hidden) { v.here.stopAnimation(); v.here.setValue(0); if (shot?.arrows.length) setShot({ ...shot, arrows: [] }); return; }
     let live = true;
     void look(open, null).then((s) => { if (!live) return; if (s) { setStage(s); lifted.current = 0; v.lift.setValue(0); lift(tall.current, s); } run(v.here, 1, SHOW.back); });
     return () => { live = false; };
@@ -127,20 +151,24 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   useEffect(() => {
     if (!result || !ready) return;
     let live = true;
-    const land = calm ? 0 : SHOW.land, ends = (told.open === result ? began + SETTLE_MS + (calm ? SHOW.still : SHOW.go) : Date.now()) + land + SHOW.hold - SHOW.frames;
+    // (However many arrows: the whole takes no longer. The hold gives way, never under its least.)
+    const ends = (told.open === result ? began + SETTLE_MS + (calm ? SHOW.still : SHOW.go) : Date.now()) + SHOW.land + SHOW.hold - SHOW.frames;
     const timers: ReturnType<typeof setTimeout>[] = [], wait = (ms: number, f: () => void) => { timers.push(setTimeout(() => { if (live) f(); }, ms)); };
     void look(result, stage).then((s) => {
       if (!live) return;
-      if (s) { setStage(s.source ? s : { ...s, lines: s.lines.map((l) => ({ ...l, y1: l.y1 - lifted.current })) }); if (s.lines.length && !calm) setBeat((n) => n + 1); }
+      const n = s?.lines.length ?? 0, land = n ? landsAt(n - 1, stepOf(n)) : calm ? 0 : SHOW.land, lands = new Map<string, number>();
+      if (s) {
+        setStage(s);
+        s.lines.forEach((l, i) => lands.set(l.iid ?? `n${l.seat}`, landsAt(i, stepOf(n))));
+        // (The hand takes a card as it arrives.)
+        for (const k of s.lit) if (k.fate === 'hand') wait((lands.get(k.iid) ?? land) + (calm ? 0 : SHOW.take), () => arrive([k.iid]));
+      }
+      setShot({ arrows: s ? arrowsOf(s, words || spoken ? { width: wide.current || s.plate.width / 2, height: tall.current || SHOW.oneLine } : null, lifted.current) : [], lands, all: land });
       // (Nothing true to say of it: the sentence goes as it hits.)
       if (!words) run(v.words, 0, SHOW.words);
       wait(land, () => {
-        setLanded(true);
+        if (!words) setLanded(true);
         strike([...result.moment.dies, ...result.moment.leaves]);
-        run(v.land, 1, SHOW.words);
-        run(v.fly, 1, SHOW.go, EASE);
-        // (The hand takes it as it arrives.)
-        if (s) wait(calm ? 0 : SHOW.take, () => arrive(s.lit.filter((k) => k.fate === 'hand').map((k) => k.iid)));
         wait(Math.min(SHOW.hold, Math.max(SHOW.leastHold, ends - Date.now())), () => now.current.onDone());
       });
     });
@@ -161,30 +189,10 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   /** It would be left with no toughness. */
   const shrunk = (iid: string) => { const p = pts.current.get(iid); return !!will?.shrinks?.toughness && !!p && p.toughness - p.damage <= will.shrinks.toughness; };
   const markOf = (iid: string) => (dies || shrunk(iid) ? 'dies' as const : harm ? null : will?.tone === 'good' ? 'good' as const : 'aim' as const);
+  const [ptOf] = useState(() => (iid: string, was: boolean) => (was ? pts.current.get(iid) ?? null : now.current.ptFor?.(iid) ?? null));
   const card = (k: Lit, source: boolean) => {
     const s = k.from === 'before' && result ? result.before : (result ?? open).after, c = s.cards[k.iid] ?? open.after.cards[k.iid];
-    const lost = landed && k.fate !== 'here', dead = landed && k.fate === 'dead';
-    const width = k.box.width, height = width * CARD_RATIO, left = k.box.x, top = k.box.y + (k.box.height - height) / 2;
-    const px = Math.max(10, width * 0.55), py = Math.max(8, height * 0.34);
-    const bad = !source && (harm || k.fate === 'dead');
-    const pt = source ? now.current.ptFor?.(k.iid) ?? null : landed && k.fate === 'here' ? now.current.ptFor?.(k.iid) ?? null : pts.current.get(k.iid) ?? null;
-    const scale = calm ? k.grow : v.go.interpolate({ inputRange: [0, 1], outputRange: [1, k.grow] });
-    const fly = k.to && !calm ? [{ translateX: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.x - left - width / 2] }) }, { translateY: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.y - top - height / 2] }) }] : [];
-    // (What went to a hand is gone when it arrives; what died stays, pale, with its skull.)
-    const pale = k.fate === 'dead' || k.fate === 'gone' ? v.land.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }) : k.fate === 'hand' ? v.fly.interpolate({ inputRange: [0, 0.95, 1], outputRange: [1, 1, 0] }) : 1;
-    const shown = lost && dead ? 'dies' as const : source || (landed && k.fate === 'here') ? null : markOf(k.iid);
-    return (
-      <Animated.View key={k.iid} testID={`show-${source ? 'did' : dead ? 'dead' : lost ? 'left' : 'hit'}-${k.iid}`} style={[styles.at, { left, top, width, height, opacity: v.fade, transform: [...fly, { scale }] }]}>
-        <Animated.View style={[styles.at, { left: -px, right: -px, top: -py, bottom: -py, opacity: source ? 1 : pale }]}><Glow color={source ? T.muted : bad ? T.danger : T.priority} /></Animated.View>
-        <Animated.View style={{ opacity: pale }}>
-          <View style={c?.tapped && !k.lane ? styles.turned : undefined}>
-            <BoardCard def={shownDef(s, c)} card={c && { ...c, tapped: false }} width={width} pt={pt} />
-            {bad ? <View style={[styles.edge, { borderRadius: width * 0.05 + 1 }]} testID={`show-edge-${k.iid}`} /> : null}
-          </View>
-        </Animated.View>
-        {shown ? <Mark kind={shown} size={width < 34 ? 11 : 15} color={shown === 'dies' ? T.danger : shown === 'good' ? T.online : T.text} edge={T.bg} /> : null}
-      </Animated.View>
-    );
+    return <LitCard key={k.iid} k={k} source={source} s={s} c={c} harm={harm} mark={source ? null : markOf(k.iid)} lands={shot ? shot.lands.get(k.iid) ?? shot.all : null} go={v.go} fade={v.fade} calm={calm} ptOf={ptOf} />;
   };
   const spell = stage?.spell ? (open.after.cards[stage.spell] ? open.after : open.before) : null;
   // (What came of it can't be said: the stop's sentence has gone by then, it would no longer be true.)
@@ -196,11 +204,9 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
           <Animated.View testID="show-dim" style={[styles.at, styles.dim, { left: stage.dim.x, top: stage.dim.y, width: stage.dim.width, height: Math.max(0, stage.dim.height - bottom), opacity: v.dim.interpolate({ inputRange: [0, 1], outputRange: [0, DIM] }) }]} />
           {stage.source ? card(stage.source, true) : null}
           {stage.lit.map((k) => card(k, false))}
-          <BlowLines paths={stage.lines} beat={beat} color={T.accent} light={T.text} />
+          <BlowArrows arrows={shot?.arrows ?? []} run={shot?.arrows.length && !leaving ? told.key : null} calm={calm} />
           {stage.nums.map((n) => (
-            <Animated.View key={n.key} style={[styles.at, styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: v.land }]} testID={`show-${n.key}`}>
-              <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
-            </Animated.View>
+            <Num key={n.key} n={n} lands={shot ? shot.lands.get(n.key) ?? shot.all : null} calm={calm} />
           ))}
           <Animated.View style={[styles.root, { transform: [{ translateY: v.lift }] }]} testID="show-lift">
           {spell && stage.spell ? (
@@ -215,7 +221,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
           ) : null}
           {words || (spoken && !(result && landed)) ? (
             <Animated.View onLayout={(e) => lift(e.nativeEvent.layout.height)} style={[styles.at, styles.plateAt, { top: stage.plate.y, left: stage.plate.left, width: stage.plate.width, opacity: v.words }]}>
-              <View style={styles.plate}>
+              <View style={styles.plate} onLayout={(e) => { wide.current = e.nativeEvent.layout.width; }}>
                 {words ? <Text style={styles.say} {...WHOLE} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-words"><Text style={styles.name}>{words.name}</Text>{words.name && words.rest ? ' ' : ''}{words.rest}</Text>
                   : <Text style={styles.say} {...WHOLE} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" testID="show-aim">{spoken!.text.split('*').map((part, i) => (i % 2 ? <Text key={i} style={styles.name}>{part}</Text> : part))}</Text>}
               </View>
@@ -227,6 +233,55 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
     </View>
   );
 }
+
+/** Down, away or changed as its arrow lands (`lands`: ms from the result; null: not yet), and drawn again for that alone. */
+const LitCard = memo(function LitCard({ k, source, s, c, harm, mark, lands, go, fade, calm, ptOf }: { k: Lit; source: boolean; s: TableState; c: TableState['cards'][string]; harm: boolean; mark: 'dies' | 'good' | 'aim' | null; lands: number | null; go: Animated.Value; fade: Animated.Value; calm: boolean; ptOf: (iid: string, was: boolean) => PtView | null }) {
+  const styles = useThemedStyles(createStyles), T = useTableColors();
+  const [landed, setLanded] = useState(false);
+  const [v] = useState(() => ({ land: new Animated.Value(0), fly: new Animated.Value(0) }));
+  useEffect(() => {
+    if (lands === null || source) return;
+    const t = setTimeout(() => {
+      setLanded(true);
+      const to = (x: Animated.Value, duration: number, easing = Easing.linear) => Animated.timing(x, { toValue: 1, duration: calm ? SHOW.still : duration, easing, useNativeDriver: true }).start();
+      if (k.fate === 'hand') to(v.fly, SHOW.go, EASE); else if (k.fate !== 'here') to(v.land, SHOW.words);
+    }, lands);
+    return () => clearTimeout(t);
+  }, [lands === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lost = landed && k.fate !== 'here', dead = landed && k.fate === 'dead';
+  const width = k.box.width, height = width * CARD_RATIO, left = k.box.x, top = k.box.y + (k.box.height - height) / 2;
+  const px = Math.max(10, width * 0.55), py = Math.max(8, height * 0.34);
+  const bad = !source && (harm || k.fate === 'dead');
+  const pt = ptOf(k.iid, !source && !(landed && k.fate === 'here'));
+  const scale = calm ? k.grow : go.interpolate({ inputRange: [0, 1], outputRange: [1, k.grow] });
+  const fly = k.to && !calm ? [{ translateX: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.x - left - width / 2] }) }, { translateY: v.fly.interpolate({ inputRange: [0, 1], outputRange: [0, k.to.y - top - height / 2] }) }] : [];
+  // (What went to a hand is gone when it arrives; what died stays, pale, with its skull.)
+  const pale = k.fate === 'dead' || k.fate === 'gone' ? v.land.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }) : k.fate === 'hand' ? v.fly.interpolate({ inputRange: [0, 0.95, 1], outputRange: [1, 1, 0] }) : 1;
+  const shown = dead ? 'dies' as const : landed && k.fate === 'here' ? null : mark;
+  return (
+    <Animated.View testID={`show-${source ? 'did' : dead ? 'dead' : lost ? 'left' : 'hit'}-${k.iid}`} style={[styles.at, { left, top, width, height, opacity: fade, transform: [...fly, { scale }] }]}>
+      <Animated.View style={[styles.at, { left: -px, right: -px, top: -py, bottom: -py, opacity: source ? 1 : pale }]}><Glow color={source ? T.muted : bad ? T.danger : T.priority} /></Animated.View>
+      <Animated.View style={{ opacity: pale }}>
+        <View style={c?.tapped && !k.lane ? styles.turned : undefined}>
+          <BoardCard def={shownDef(s, c)} card={c && { ...c, tapped: false }} width={width} pt={pt} />
+          {bad ? <View style={[styles.edge, { borderRadius: width * 0.05 + 1 }]} testID={`show-edge-${k.iid}`} /> : null}
+        </View>
+      </Animated.View>
+      {shown ? <Mark kind={shown} size={width < 34 ? 11 : 15} color={shown === 'dies' ? T.danger : shown === 'good' ? T.online : T.text} edge={T.bg} /> : null}
+    </Animated.View>
+  );
+});
+
+/** What a player lost or gained, by their box, as its arrow lands. */
+const Num = memo(function Num({ n, lands, calm }: { n: Stage['nums'][number]; lands: number | null; calm: boolean }) {
+  const styles = useThemedStyles(createStyles), T = useTableColors(), [v] = useState(() => new Animated.Value(0));
+  useEffect(() => { if (lands !== null) Animated.timing(v, { toValue: 1, duration: calm ? SHOW.still : SHOW.words, delay: lands, easing: Easing.linear, useNativeDriver: true }).start(); }, [lands === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Animated.View style={[styles.at, styles.numAt, { left: n.x - 40, top: n.y - 12, opacity: v }]} testID={`show-${n.key}`}>
+      <Text style={[styles.num, { color: n.n < 0 ? T.danger : T.online }]} maxFontSizeMultiplier={1.2}>{n.n < 0 ? `−${-n.n}` : `+${n.n}`}</Text>
+    </Animated.View>
+  );
+});
 
 const createStyles = tableStyles((T) => ({
   root: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },

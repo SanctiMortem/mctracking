@@ -32,7 +32,10 @@ export interface Stage {
   lit: Lit[];
   /** `foot`: no lower than this; with two lines spell and plate go up together. Null: nothing is under it. */
   plate: { y: number; left: number; width: number; foot: number | null };
-  lines: { x1: number; y1: number; x2: number; y2: number }[];
+  /** One arrow each, in order: middle to middle; ShowStage gives them their ends. `iid`: the lit card it is at; else the player `seat`. `n`: said on it. */
+  lines: { x1: number; y1: number; x2: number; y2: number; iid?: string; seat?: number; red: boolean; n: number | null }[];
+  /** The table's scale. */
+  scale: number;
   nums: { key: string; n: number; x: number; y: number }[];
 }
 
@@ -126,13 +129,16 @@ export function stageOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   const start = source ? mid(source.box) : { x: spot.x + spot.width / 2, y: spot.y + spot.height };
   const lines: Stage['lines'] = [], nums: Stage['nums'] = [];
   if (!s.aim) {
-    const to = lit.filter((k) => k.grow > 1 || lit.length <= MAX_LINES).map((k) => mid(k.box));
-    for (const { seat, n } of m.life) { const l = P.landing(seat); if (!l) continue; nums.push({ key: `n${seat}`, n, ...l.num }); to.push(l.tip); }
-    for (const seat of m.aimsAt) { if (m.life.some((l) => l.seat === seat)) continue; const l = P.landing(seat); if (l) to.push(l.tip); }
-    for (const p of to.slice(0, MAX_LINES)) lines.push({ x1: start.x, y1: start.y, x2: p.x, y2: p.y });
+    // Red: at you or yours, and it is harm. Everything else is gold.
+    const hurts = will?.tone === 'bad', struck = new Set((m.strikes ?? []).map((x) => x.to)), deals = JSON.stringify(itemOf(s)?.effects ?? []).includes('"kind":"damage"');
+    const mine = (iid: string) => (s.before.cards[iid] ?? s.after.cards[iid])?.controller === 0;
+    const go = (p: { x: number; y: number }, o: { iid?: string; seat?: number; red: boolean; n?: number }) => { if (lines.length < MAX_LINES) lines.push({ x1: start.x, y1: start.y, x2: p.x, y2: p.y, n: null, ...o }); };
+    for (const k of lit) if (k.grow > 1 || lit.length <= MAX_LINES) go(mid(k.box), { iid: k.iid, red: mine(k.iid) && (hurts || struck.has(k.iid) || k.fate !== 'here') });
+    for (const { seat, n } of m.life) { const l = P.landing(seat); if (!l) continue; nums.push({ key: `n${seat}`, n, ...l.num }); go(l.tip, { seat, red: seat === 0 && n < 0, ...(n < 0 && deals ? { n: -n } : {}) }); }
+    for (const seat of m.aimsAt) { if (m.life.some((l) => l.seat === seat)) continue; const l = P.landing(seat); if (l) go(l.tip, { seat, red: seat === 0 && hurts }); }
   }
   return {
-    dim: { x: P.ox, y: P.oy, width: at.table.width, height: at.table.height }, spot, spell: source ? null : src, home, source, lit, lines, nums,
+    dim: { x: P.ox, y: P.oy, width: at.table.width, height: at.table.height }, spot, spell: source ? null : src, home, source, lit, lines, nums, scale: f,
     plate: { y: spot.y + spot.height + SHOW.plate, left: P.ox + 8, width: at.table.width - 16, foot },
   };
 }

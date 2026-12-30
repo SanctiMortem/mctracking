@@ -193,8 +193,10 @@ it('damage that nobody dies of: in the lane only the hurt cards are drawn, as it
   mockDrawn.cards = 0;
   await pass(COMBAT_TIMES.blowIn + COMBAT_TIMES.grow.edge + 20);
   drawn(() => {});
-  await pass(COMBAT_TIMES.blow);
-  // As it lands: their numbers in the lane, and not one card of the table.
+  const lane: number[] = [];
+  for (let i = 0; i < 4; i++) { const n = seen().of('LightCard') / 2; await pass(i ? COMBAT_TIMES.arrowStep : COMBAT_TIMES.arrow); lane.push(seen().of('LightCard') / 2 - n); expect(seen().of('CombatStage')).toBe(0); }
+  // As each lands: its number in the lane, that one card, not the lane; and not one card of the table.
+  expect(lane).toEqual([1, 1, 1, 1]);
   // (A remembered card is two in React's own count: its shell and itself.)
   log.lane = seen().of('LightCard') / 2; log.held = mockDrawn.cards;
   expect(reds()).toBe(hurt);

@@ -48,7 +48,7 @@ const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.
 export function blowWords(b: Blow, beat: number, over: boolean): { title: string; does: string } {
   const s = b.before, name = (iid: string) => cardName(s, iid), who = (seat: number) => (seat === SEAT ? tw('stage.you') : nameOf(s, seat));
   const x = b.beats[Math.min(Math.max(beat, 0), b.beats.length - 1)];
-  if (!over && x.firstStrike) return { title: tw('stage.firstStrike'), does: x.strokes.slice(0, 2).map((k) => (k.seat !== undefined ? tw('stage.hits', { name: name(k.from), who: k.seat === SEAT ? tw('combat.you') : who(k.seat), n: k.n }) : tw('stage.strikes', { name: name(k.from), who: name(k.to) }))).join(' · ') };
+  if (!over && x.firstStrike) return { title: tw('stage.firstStrike'), does: x.strokes.filter((k) => k.attack || !x.strokes.some((q) => q.from === k.to && q.to === k.from)).sort((p, q) => q.n - p.n).slice(0, 2).map((k) => (k.seat !== undefined ? tw('stage.hits', { name: name(k.from), who: k.seat === SEAT ? tw('combat.you') : who(k.seat), n: k.n }) : tw('stage.strikes', { name: name(k.from), who: name(k.to) }))).join(' · ') };
   if (!over) return { title: tw('stage.damageTitle'), does: tw('stage.damageDoes') };
   const last = b.beats[b.beats.length - 1];
   const lives = s.players.filter((p) => last.lives[p.seat] !== p.life).map((p) => `${who(p.seat)} ${p.life} → ${last.lives[p.seat]}`).join(' · ');

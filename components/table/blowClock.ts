@@ -2,15 +2,18 @@
  * The damage moment under way (combatBlow.ts), told only to what shows it: the lane, the lives in the players' row and the
  * two lines over the table's foot. The table itself stands still meanwhile (useStill) and is drawn once, when the lane closes.
  */
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { TableState } from '@/game';
 
-import { type Beat, beatAt, type Blow, blowOf } from './combatBlow';
+import { type BeatPlan, landsAt, planOf } from './blowPlan';
+import { beatAt, type Blow, blowOf } from './combatBlow';
 import { COMBAT_TIMES } from './combatTimes';
 import type { StageModel } from './stageModel';
 
-export interface BlowNow { blow: Blow; model: StageModel; /** The beat whose lines are out (-1: the pause before the first). */ beat: number; /** The last beat whose dead are down and lives are changed. */ landed: number }
+/** What the lane draws itself for: a blow begins, goes on to its next beat, ends. The same object while arrows land. */
+export interface BlowPhase { blow: Blow; model: StageModel; plans: BeatPlan[]; /** The beat whose arrows are out (-1: the pause before the first). */ beat: number }
+export interface BlowNow { phase: BlowPhase; /** How many arrows of its beat have landed. */ hits: number; /** The last beat all of whose results are there. */ landed: number }
 
 let now: BlowNow | null = null;
 const tell = new Set<() => void>();
@@ -21,19 +24,50 @@ const HELD_MOST_MS = 3000;
 const listen = (f: () => void) => { tell.add(f); return () => { tell.delete(f); }; };
 const set = (n: BlowNow | null) => { if (now === n) return; now = n; for (const f of [...tell]) f(); };
 export const useBlowNow = (): BlowNow | null => useSyncExternalStore(listen, () => now);
+export const useBlowPhase = (): BlowPhase | null => useSyncExternalStore(listen, () => now?.phase ?? null);
+/** Everything of the blow is there (or there is none). */
+export const useBlowDone = (): boolean => useSyncExternalStore(listen, () => !now || now.landed >= now.phase.blow.beats.length - 1);
 
-/** When each beat's lines go out and land, and when the lane lets go, in ms from the start. */
-export function blowTimes(b: Pick<Blow, 'beats' | 'late' | 'wait'>): { at: number; beat: number; landed: number }[] {
-  const T = COMBAT_TIMES, out: { at: number; beat: number; landed: number }[] = [];
+/** Has what this beat did to it been seen: its last arrow landed. */
+const seen = (n: BlowNow, iid: string): boolean => { const p = n.phase.plans[n.phase.beat]; return !!p && n.hits > 0 && n.hits >= Math.min(p.arrows.length || 1, p.cards.get(iid) ?? 1e3); };
+/**
+ * One creature, or a pile, of the lane, as the blow has left it so far: down, or with this much damage on its first. Only
+ * the card this changes is drawn again.
+ */
+export function useBlowOn(iids: readonly string[]): { dead: boolean; hurt: number | undefined } {
+  const said = useSyncExternalStore(listen, () => {
+    if (!now) return '';
+    const n = now, { blow, beat } = n.phase, was = beatAt(blow, n.landed), is = blow.beats[beat];
+    const by = (x: string) => (is && n.landed < beat && seen(n, x) ? is : was);
+    return `${iids.length > 0 && iids.every((x) => by(x)?.dead.has(x)) ? 'dead' : ''}|${by(iids[0])?.hurt[iids[0]] ?? ''}`;
+  });
+  const [dead, hurt] = said.split('|');
+  return { dead: dead === 'dead', hurt: hurt ? Number(hurt) : undefined };
+}
+/** A player's life, counted down as each arrow at them lands; `life` when no blow is under way. Only the number is told. */
+export function useBlowLife(seat: number, life: number): number {
+  return useSyncExternalStore(listen, () => {
+    if (!now) return life;
+    const { blow, beat, plans } = now.phase, from = beatAt(blow, now.landed)?.lives[seat] ?? blow.before.players[seat].life, plan = plans[beat], is = blow.beats[beat];
+    if (!plan || !is || now.landed >= beat) return from;
+    const takes = plan.lives.get(seat) ?? [], hits = now.hits;
+    // (After its last one it is what it really is: life gained in the same blow is in it.)
+    if (takes.length && takes.every((t) => t.at <= hits)) return is.lives[seat];
+    return from - takes.reduce((n, t) => n + (t.at <= hits ? t.n : 0), 0);
+  });
+}
+
+/** When each beat's arrows go out, when each of them lands, and when the lane lets go, in ms from the start. */
+export function blowTimes(b: Pick<Blow, 'beats' | 'late' | 'wait'>, plans: readonly Pick<BeatPlan, 'arrows' | 'step'>[]): { at: number; beat: number; hits: number; landed: number }[] {
+  const T = COMBAT_TIMES, out: { at: number; beat: number; hits: number; landed: number }[] = [];
   let t: number = T.blowIn + Math.max(b.late ? T.grow.edge : 0, b.wait ?? 0);
   b.beats.forEach((x, k) => {
-    const last = k === b.beats.length - 1;
-    out.push({ at: t, beat: k, landed: k - 1 });
-    t += last ? T.blow : T.strike;
-    out.push({ at: t, beat: k, landed: k });
-    t += last ? T.hold : T.strikeRest;
+    const last = k === b.beats.length - 1, n = Math.max(1, plans[k].arrows.length);
+    out.push({ at: t, beat: k, hits: 0, landed: k - 1 });
+    for (let i = 0; i < n; i++) out.push({ at: t + landsAt(i, plans[k].step), beat: k, hits: i + 1, landed: i === n - 1 ? k : k - 1 });
+    t += last ? T.blow + T.hold : T.strike + T.strikeRest;
   });
-  return [...out, { at: t, beat: b.beats.length, landed: b.beats.length - 1 }];
+  return [...out, { at: t, beat: b.beats.length, hits: 0, landed: b.beats.length - 1 }];
 }
 
 /**
@@ -67,12 +101,14 @@ export function useBlow(state: TableState, open: boolean, modelOf: (b: Blow) => 
     if (down) { if (holding.current) { wait.todo.push(end); if (!wait.timer) soon(HELD_MOST_MS); } } else if (wait.todo.length) soon(LIFTED_MS);
   }, [wait, soon, end]);
   useEffect(() => () => { if (wait.timer) clearTimeout(wait.timer); }, [wait]);
-  useLayoutEffect(() => { set(blow && model ? { blow, model, beat: -1, landed: -1 } : null); }, [blow, model]);
+  const plans = useMemo(() => (blow && model ? blow.beats.map((x, k) => planOf(x, model, blow.before, k === blow.beats.length - 1)) : null), [blow, model]);
+  useLayoutEffect(() => { set(blow && model && plans ? { phase: { blow, model, plans, beat: -1 }, hits: 0, landed: -1 } : null); }, [blow, model, plans]);
   useEffect(() => {
-    if (!blow || !model) return;
-    const timers = blowTimes(blow).map((s) => setTimeout(() => (s.beat === blow.beats.length ? free(end) : set({ blow, model, beat: s.beat, landed: s.landed })), s.at));
+    if (!blow || !model || !plans) return;
+    const phases = blow.beats.map((_, beat): BlowPhase => ({ blow, model, plans, beat }));
+    const timers = blowTimes(blow, plans).map((s) => setTimeout(() => (s.beat === blow.beats.length ? free(end) : set({ phase: phases[s.beat], hits: s.hits, landed: s.landed })), s.at));
     return () => timers.forEach(clearTimeout);
-  }, [blow, model, end, free]);
+  }, [blow, model, plans, end, free]);
   useEffect(() => {
     if (blow || !said) return;
     const t = setTimeout(() => free(() => setKept((k) => (k.said === said ? { ...k, said: null } : k))), (stays ? COMBAT_TIMES.settle : COMBAT_TIMES.close).edge);
@@ -87,15 +123,9 @@ export function useStill(on: boolean): (node: ReactNode, /** What it stands stil
   const shown = useRef<ReactNode>(null);
   return (node, as) => { if (on && shown.current !== null) return shown.current; shown.current = as ?? node; return node; };
 }
-/** The players' row: the lives change with the beat that lands, not before. */
+/** The players' row: as it was drawn until the lane lets go. The lives in it change by themselves as arrows land (useBlowLife). */
 export function HeldLives({ on, state, draw }: { on: boolean; state: TableState; draw: (s: TableState) => ReactNode }) {
-  const b = useBlowNow(), kept = useRef<{ key: string; of?: Beat; s: TableState }>({ key: '', s: state });
   const last = useRef(state);
-  if (!on) { last.current = state; return draw(state); }
-  if (!b || b.landed >= b.blow.beats.length - 1) return draw(b ? state : last.current);
-  const beat = beatAt(b.blow, b.landed);
-  if (!beat) return draw(b.blow.before);
-  const key = String(b.landed);
-  if (kept.current.key !== key || kept.current.of !== beat) kept.current = { key, of: beat, s: { ...b.blow.before, players: b.blow.before.players.map((p, i) => ({ ...p, life: beat.lives[i] })) } };
-  return draw(kept.current.s);
+  if (!on) last.current = state;
+  return draw(last.current);
 }

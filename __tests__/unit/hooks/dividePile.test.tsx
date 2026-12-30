@@ -125,7 +125,8 @@ it('a tap on any of them gives that one more, by its number or its card; the eng
   const fell = p.soldiers.filter((_, k) => last[k] >= 2);
   expect(fell.length).toBeGreaterThan(0);
   expect(fell.length).toBeLessThan(3);
-  await waitFor(() => { expect(screen.getByTestId(`lane-fell-${fell[0]}`)).toBeTruthy(); }, { timeout: 5000 });
+  // (Each falls as its own arrow lands.)
+  await waitFor(() => { for (const id of fell) expect(screen.getByTestId(`lane-fell-${id}`)).toBeTruthy(); }, { timeout: 5000 });
   for (const id of p.soldiers) expect(!!screen.queryByTestId(`lane-fell-${id}`)).toBe(fell.includes(id));
 });
 

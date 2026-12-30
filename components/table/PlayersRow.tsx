@@ -27,6 +27,7 @@ import { turnMarks } from './turnMarks';
 import { Breath } from './TurnSignal';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { playerBadges } from './playerStatus';
+import { useBlowLife } from './blowClock';
 import { chipBadges, shortChip } from './playerInfo';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { tw } from './words';
@@ -74,11 +75,8 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const marks = turnMarks(state);
-  const calm = useCombatLook() === 'calm';
-  const hits = useHits();
   const me = state.players[SEAT];
   const others = state.players.filter((p) => p.seat !== SEAT);
-  const cmdr = commanderDamageLines(state, SEAT);
   const mulligan = state.phase === 'mulligan';
   // Solo with the rules engine: the goldfish it attacks.
   const fish = snapshotOf(state)?.overlay.goldfish;
@@ -91,51 +89,12 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
         </View>
       ) : (
         <Chips column={!!column}>
-          {others.map((p) => {
-            const online = seats ? seats.connected.includes(toServer(p.seat, seats.mySeat)) : null;
-            const active = state.phase === 'playing' && state.activeSeat === p.seat;
-            const acting = marks.acting === p.seat;
-            const hand = p.zones.hand.length;
-            const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
-            return (
-              <Pressable key={p.seat} ref={boxRef(p.seat)} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
-                style={({ pressed }) => [styles.chip, column && styles.chipFull, watching === p.seat && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
-                <View style={styles.line}>
-                  {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
-                  <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
-                  <Text style={styles.life}>{p.life}</Text>
-                </View>
-                {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
-                <ChipBadges state={state} seat={p.seat} behaviourOf={behaviourOf} />
-                <View style={styles.line}>
-                  {/* Their hand is shown to this phone: an eye (the cards are in their details). */}
-                  {p.zones.hand.some((iid) => !isPlaceholder(iid)) ? <Feather name="eye" size={12} color={T.accent} accessibilityLabel={tw('handShown.mark', { name: p.name })} testID={`hand-eye-${p.seat}`} /> : null}
-                  <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('sp.handPoison', { n: hand, p: p.poison }) : tw('players.cards', { n: hand })}</Text>
-                  {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
-                    : mulligan && p.kept ? <Text style={styles.tagTurn}>{tw('players.kept')}</Text>
-                    : acting ? <Text style={styles.tagAct}>{tw('players.toAct')}</Text>
-                    : active ? <Text style={styles.tagTurn}>{tw('players.turn')}</Text> : null}
-                </View>
-              </Pressable>
-            );
-          })}
+          {others.map((p) => <Chip key={p.seat} state={state} seat={p.seat} behaviourOf={behaviourOf} seats={seats} watched={watching === p.seat} onWatch={onWatch} onDetails={onDetails} column={!!column} />)}
         </Chips>
       )}
       <View style={[styles.lifeAt, column && styles.lifeWrap]}>
       <Breath n={beat} on={others.length > 0 && !me.lost && marks.acting === SEAT && marks.turn !== SEAT} />
-      <Pressable ref={boxRef(SEAT)} onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
-        <Feather name="heart" size={14} color={T.accent} />
-        <Text style={styles.lifeValue}>{me.life}</Text>
-        {calm && hits.get(`seat:${SEAT}`) ? <HitFloat key={hits.get(`seat:${SEAT}`)!.key} n={hits.get(`seat:${SEAT}`)!.n} /> : null}
-        {me.poison > 0 ? (
-          <>
-            <Feather name="droplet" size={13} color={T.danger} />
-            <Text style={styles.poisonValue}>{me.poison}</Text>
-          </>
-        ) : null}
-        {cmdr.length && others.length === 0 ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
-        {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
-      </Pressable>
+      <OwnLife state={state} onLife={onLife} column={!!column} />
       </View>
       {undo ? (
         <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={undo.can && undo.what ? tw('undo.of', { what: undo.what }) : tw('bar.undo')} style={({ pressed }) => [styles.iconBtn, undo.can && !!undo.what && !column && styles.undoNamed, pressed && styles.pressed, !undo.can && styles.disabled]}>
@@ -146,6 +105,61 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
     </View>
   );
 });
+
+/** Another player. Their life is their chip's own: a blow that lands draws this chip, not the row. */
+function Chip({ state, seat, behaviourOf, seats, watched, onWatch, onDetails, column }: Pick<Props, 'state' | 'behaviourOf' | 'seats' | 'onWatch' | 'onDetails'> & { seat: number; watched: boolean; column: boolean }) {
+  const T = useTableColors(), styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state), calm = useCombatLook() === 'calm', hits = useHits(), mulligan = state.phase === 'mulligan';
+  const p = state.players[seat], life = useBlowLife(seat, p.life);
+  const online = seats ? seats.connected.includes(toServer(p.seat, seats.mySeat)) : null;
+  const active = state.phase === 'playing' && state.activeSeat === p.seat;
+  const acting = marks.acting === p.seat;
+  const hand = p.zones.hand.length;
+  const label = `${tw('players.label', { name: p.name, life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
+  return (
+    <Pressable ref={boxRef(p.seat)} testID={`player-${p.seat}`} onPress={() => (watched ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
+      style={({ pressed }) => [styles.chip, column && styles.chipFull, watched && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
+      <View style={styles.line}>
+        {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
+        <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
+        <Text style={styles.life}>{life}</Text>
+      </View>
+      {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
+      <ChipBadges state={state} seat={p.seat} behaviourOf={behaviourOf} />
+      <View style={styles.line}>
+        {/* Their hand is shown to this phone: an eye (the cards are in their details). */}
+        {p.zones.hand.some((iid) => !isPlaceholder(iid)) ? <Feather name="eye" size={12} color={T.accent} accessibilityLabel={tw('handShown.mark', { name: p.name })} testID={`hand-eye-${p.seat}`} /> : null}
+        <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('sp.handPoison', { n: hand, p: p.poison }) : tw('players.cards', { n: hand })}</Text>
+        {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
+          : mulligan && p.kept ? <Text style={styles.tagTurn}>{tw('players.kept')}</Text>
+          : acting ? <Text style={styles.tagAct}>{tw('players.toAct')}</Text>
+          : active ? <Text style={styles.tagTurn}>{tw('players.turn')}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Your own life: the same. */
+function OwnLife({ state, onLife, column }: Pick<Props, 'state' | 'onLife'> & { column: boolean }) {
+  const T = useTableColors(), styles = useThemedStyles(createStyles);
+  const marks = turnMarks(state), calm = useCombatLook() === 'calm', hits = useHits(), cmdr = commanderDamageLines(state, SEAT);
+  const me = state.players[SEAT], life = useBlowLife(SEAT, me.life), others = state.players.filter((p) => p.seat !== SEAT);
+  return (
+    <Pressable ref={boxRef(SEAT)} onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
+      <Feather name="heart" size={14} color={T.accent} />
+      <Text style={styles.lifeValue}>{life}</Text>
+      {calm && hits.get(`seat:${SEAT}`) ? <HitFloat key={hits.get(`seat:${SEAT}`)!.key} n={hits.get(`seat:${SEAT}`)!.n} /> : null}
+      {me.poison > 0 ? (
+        <>
+          <Feather name="droplet" size={13} color={T.danger} />
+          <Text style={styles.poisonValue}>{me.poison}</Text>
+        </>
+      ) : null}
+      {cmdr.length && others.length === 0 ? <Text style={styles.cmdrDamage} numberOfLines={1}>{cmdr[0]}</Text> : null}
+      {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
+    </Pressable>
+  );
+}
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
 /** S-10: an opponent's monarch, initiative, counters and effects on their chip, a few glyphs and "+N"; the details sheet has the words. */
