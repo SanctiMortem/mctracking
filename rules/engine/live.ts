@@ -2077,9 +2077,9 @@ class Live {
    */
   private payStrive(item: StackItem, strive: string, targets: number) {
     const seat = item.controller, extra = strive.repeat(targets - 1), parts = parseCost(extra), key = String(seat);
-    this.flushFlex(seat, parts);
-    const pool = poolOf(this.snap, key), tied = this.snap.tied?.[key];
     const payFor: PayFor = { kind: 'spell', iid: item.source.iid ?? '' };
+    this.flushFlex(seat, parts, payFor);
+    const pool = poolOf(this.snap, key), tied = this.snap.tied?.[key];
     const got = item.cast?.manaFrom?.length ? autoPayment(this.view, this.behaviourOf, seat, parts, { pool, tied }, { payFor, life: this.table.players[seat]?.life }) : null;
     if (got?.length) {
       this.note(`${item.source.name}: ${this.table.players[seat]?.name} also taps ${got.map((x) => nameOfCard(this.table, x.iid)).join(', ')} for its targets (601.2f)`);
@@ -2366,7 +2366,7 @@ class Live {
    * 605.4a, 608.2d: the type of what triggered mana abilities added while sources were tapped for this cost. All of it spent
    * on the cost: whatever the cost needs. Some of it left over: its player says, among the types that still pay the cost.
    */
-  private chooseAdded(mine: Live['flex'], parts: CostParts) {
+  private chooseAdded(mine: Live['flex'], parts: CostParts, usable: (who: SeatId) => ManaPool) {
     const all = mine.filter((f) => f.trigger).flatMap((f) => f.parts.map((part) => ({ f, part }))).filter((x) => !x.part.pool);
     for (const { f, part } of all) {
       const rest = mine.filter((x) => x.seat === f.seat).flatMap((x) => x.parts).filter((x) => x !== part).flatMap((x) => (x.pool ? poolUnits(x.pool) : yieldUnits(x.made) ?? []));
@@ -2376,7 +2376,7 @@ class Live {
       const apart = (this.snap.tied?.[String(f.seat)] ?? []).reduce((n, t) => n + poolTotal(t.mana), 0) + parts.hybrid.filter((h) => h.includes('life')).length;
       if (!options || units.length + apart + poolTotal(options[0]) <= costTotal(parts)) continue;
       const pips = Object.values(parts.colored).reduce((n, v) => n + (v ?? 0), 0) + parts.hybrid.filter((h) => !h.includes('life') && !h.includes('generic2')).length;
-      const pays = options.filter((p) => matchUnits([...units, ...poolUnits(p)], { ...parts, hybrid: parts.hybrid.filter((h) => !h.includes('life') && !h.includes('generic2')) }).filter((k) => k).length >= pips);
+      const pays = options.filter((p) => matchUnits([...poolUnits(usable(f.seat)), ...units, ...poolUnits(p)], { ...parts, hybrid: parts.hybrid.filter((h) => !h.includes('life') && !h.includes('generic2')) }).filter((k) => k).length >= pips);
       const among = pays.length ? pays : options;
       part.pool = among.length === 1 ? among[0] : this.pickYield(f.seat, f.name, among.length === options.length ? part.made : { oneOf: among }, undefined, true);
     }
@@ -2409,14 +2409,20 @@ class Live {
     return spent ?? kept;
   }
 
-  /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
-  flushFlex(seat?: SeatId, parts?: CostParts) {
+  /**
+   * Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs once all the mana that is
+   * already there has paid its part: the plain pool, and the mana kept apart that may pay for this (`what`, 106.6), a Path of
+   * Ancestry's or a Cavern of Souls's, which is spent first (601.2g-h).
+   */
+  flushFlex(seat?: SeatId, parts?: CostParts, what?: PayFor) {
     if (!this.flex.length) return;
+    const apart = parts && seat !== undefined ? (this.snap.tied?.[String(seat)] ?? []).filter((t) => this.mayPay(t, seat, what) === true).reduce((p, t) => addPool(p, t.mana), {} as ManaPool) : {};
+    const there = (who: SeatId) => (who === seat ? addPool(poolOf(this.snap, who), apart) : poolOf(this.snap, who));
     const mine = this.flex.filter((f) => seat === undefined || f.seat === seat);
     this.flex = this.flex.filter((f) => !mine.includes(f));
     // Paying a cost: every open choice is settled together, so the coloured symbols are all paid when they can be.
     if (parts) {
-      this.chooseAdded(mine, parts);
+      this.chooseAdded(mine, parts, (who) => (who === seat ? apart : {}));
       for (const who of new Set(mine.map((f) => f.seat))) {
         // A dual land with Mirari's Wake gives two mana of the one colour chosen: those lands' colours first, all together.
         const theirs = mine.filter((f) => f.seat === who);
@@ -2429,18 +2435,18 @@ class Live {
         let boosted: ManaPool = {};
         if (alike.length) {
           const rest = theirs.flatMap((f) => f.parts).filter((x) => !alike.some((a) => a.part === x)).flatMap((x) => (x.pool ? poolUnits(x.pool) : yieldUnits(x.made) ?? []));
-          const got = pickAlike([...poolUnits(this.snap.pool?.[String(who)]), ...rest], alike.map((a) => a.alts), parts);
+          const got = pickAlike([...poolUnits(there(who)), ...rest], alike.map((a) => a.alts), parts);
           if (got) alike.forEach((a, i) => { a.part.pool = (a.part.made as { oneOf: ManaPool[] }).oneOf[got[i]]; boosted = addPool(boosted, Object.fromEntries(MANA_KEYS.map((k) => [k, (a.alts[got[i]][k] ?? 0) - (a.part.pool?.[k] ?? 0)])) as ManaPool); });
         }
         const open = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).filter((x) => !x.pool);
-        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), addPool(poolOf(this.snap, who), boosted));
+        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), addPool(there(who), boosted));
         settleYields(open.map((x) => x.made), fixed, parts).forEach((pool, i) => { if (pool) open[i].pool = pool; });
         // 106.1b, 605.3: more mana than the cost needs, of a colour its player chooses: what stays over is theirs to say, among the ways that still pay it.
         const all = theirs.flatMap((f) => f.parts);
         for (const x of open) {
           if (!x.pool || !('oneOf' in x.made || 'split' in x.made)) continue;
           const others = all.filter((y) => y !== x).flatMap((y) => (y.pool ? poolUnits(y.pool) : yieldUnits(y.made) ?? []));
-          const ways = leftoverWays(x.made, poolUnits(poolOf(this.snap, who)), others, parts);
+          const ways = leftoverWays(x.made, poolUnits(there(who)), others, parts);
           if (ways.length < 2) continue;
           const src = nameOfCard(this.table, mine.find((f) => f.parts.includes(x))!.iid);
           const a = Number(this.choose({ kind: 'choose_option', seat: who, options: ways.map(poolSymbols), text: `${this.table.players[who]?.name}: ${src} makes more mana than this cost needs — which? (what isn't spent stays in your pool)`, ask: askKey('manaLeftOver', { card: src }) }));
@@ -2449,7 +2455,7 @@ class Live {
       }
     }
     for (const f of mine) {
-      for (const part of f.parts) if (!part.pool) part.pool = f.trigger ? this.pickYield(f.seat, f.name, part.made, undefined, true) : bestYield(part.made, poolOf(this.snap, f.seat), parts);
+      for (const part of f.parts) if (!part.pool) part.pool = f.trigger ? this.pickYield(f.seat, f.name, part.made, undefined, true) : bestYield(part.made, there(f.seat), parts);
       const key = String(f.seat);
       const floating = poolTotal(this.snap.pool?.[key]);
       const produced = this.produce(f);
@@ -2460,7 +2466,7 @@ class Live {
       if (heard.length) { this.paying++; try { this.fire(heard); } finally { this.paying--; } }
     }
     // What those lands' triggers added with a type to choose (see `produce`).
-    if (this.flex.some((f) => f.parts.some((x) => !x.pool) && (seat === undefined || f.seat === seat))) this.flushFlex(seat, parts);
+    if (this.flex.some((f) => f.parts.some((x) => !x.pool) && (seat === undefined || f.seat === seat))) this.flushFlex(seat, parts, what);
   }
 
   /** What the spell or ability being paid for has been paid with so far (601.2h, 118.10): see payment.ts. */
@@ -2581,7 +2587,7 @@ class Live {
     this.tappedFor = undefined;
     if (opts.self) { this.flushFlex(seat); return undefined; }
     let parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
-    this.flushFlex(seat, parts);
+    this.flushFlex(seat, parts, opts.for);
     // 107.4f: each Phyrexian symbol is paid with one mana of its colour or with 2 life: the player says which.
     const phyrexian = parts.hybrid.filter((h) => h.includes('life'));
     if (phyrexian.length) {
@@ -3739,10 +3745,10 @@ class Live {
   private offeredPays(seat: SeatId, iid: string, name: string, parts: CostParts, o: { extras: ExtraCost[]; before?: CostParts | null; targets?: boolean; unsure?: boolean; helped: TableEvent[]; typeLine?: string; pay?: Payment }) {
     const added = o.extras.filter((x) => !x.reduce);
     if ((!added.length && !o.targets) || o.pay?.self || o.pay?.short || !costTotal(parts)) return;
-    this.flushFlex(seat, parts);
+    const payFor: PayFor = { kind: 'spell', iid, ...(o.typeLine ? { typeLine: o.typeLine } : {}) };
+    this.flushFlex(seat, parts, payFor);
     const key = String(seat), pool = poolOf(this.snap, key), tied = this.snap.tied?.[key];
     if (!poolTotal(pool) && !(tied ?? []).some((t) => poolTotal(t.mana))) return;
-    const payFor: PayFor = { kind: 'spell', iid, ...(o.typeLine ? { typeLine: o.typeLine } : {}) };
     // (Mana tied to words the engine can't read may cover it: the player is asked as it is paid.)
     if ((tied ?? []).some((t) => this.mayPay(t, seat, payFor) === null)) return;
     const left = this.leftForMana(seat), life = left.life;

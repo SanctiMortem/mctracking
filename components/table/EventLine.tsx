@@ -22,7 +22,7 @@ import type { AppTheme } from '@/styles/themes/types';
 
 import { BoardCard } from './BoardCard';
 import { combatTable } from './combatTable';
-import { type Gone, itemName, tableEvent, type TableEvent } from './eventWords';
+import { drawnSoFar, drewUnseen, type Gone, itemName, tableEvent, type TableEvent } from './eventWords';
 import { Foot, LINE_MOVE_MS, useSlide } from './foot';
 import { isTelling, onTelling } from './laneHold';
 import { fitsLines } from './lineFit';
@@ -45,6 +45,8 @@ const PLAY_SOON_MS = 1400;
 const GONE_MS = 1300;
 /** Countered, fizzled, removed: long enough to read by whom and why (A-10). */
 const STOPPED_MS = 3500;
+/** A trigger of yours drew you a card in the same tap that set it off. */
+const DREW_MS = 3000;
 /** A combat's result, and what the others did since your last turn (two lines to read, or three). */
 const RESULT_MS = 5000;
 const RECAP_MS = 9000;
@@ -66,18 +68,23 @@ export function useGone(state: TableState, rules: RulesControls | undefined): Go
   const [gone, setGone] = useState<(Gone & { ms: number }) | null>(null);
   const prevTop = useRef<{ id: string; text: string; iid: string | null; mine: boolean } | null>(null);
   const seen = useRef(history?.length ?? 0);
+  const drawn = useRef(drawnSoFar(rules));
   useEffect(() => {
     const prev = prevTop.current;
+    const now = drawnSoFar(rules), n = now.n - (drawn.current.turn === now.turn ? drawn.current.n : 0);
+    const drew = drewUnseen(state, (history ?? []).slice(seen.current).filter((h) => h.item.id !== prev?.id), n);
     prevTop.current = top ? { id: top.id, text: itemName(state, top), iid: top.source.iid, mine: top.controller === SEAT } : null;
-    if (!prev || !items || !history || prev.id === top?.id || items.some((i) => i.id === prev.id)) return;
+    if (!prev || !items || !history || prev.id === top?.id || items.some((i) => i.id === prev.id)) { if (drew) setGone({ ...drew, ms: DREW_MS }); return; }
     const h = [...history].reverse().find((x) => x.item.id === prev.id);
     const odd = !!h && h.outcome !== 'resolved';
     // What matters is whether something was stopped: a countered spell under the counterspell leaves with it (UX-09).
     const stopped = odd ? h : history.slice(seen.current).find((x) => x.outcome !== 'resolved' && x.item.id !== prev.id);
     if (stopped) setGone({ text: itemName(state, stopped.item), outcome: capital(leftWords(state, stopped, SEAT)), iid: stopped.item.source.iid, stopped: true, ms: STOPPED_MS });
+    else if (drew) setGone({ ...drew, ms: DREW_MS });
     else setGone({ text: prev.text, outcome: capital(h ? leftWords(state, h, SEAT) : tw('stackInfo.resolved')), iid: prev.iid, stopped: false, mine: prev.mine, ms: GONE_MS });
   }, [top, items, history]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { seen.current = history?.length ?? 0; }, [history]);
+  useEffect(() => { drawn.current = drawnSoFar(rules); }, [rules?.snap.overlay.memory]); // eslint-disable-line react-hooks/exhaustive-deps
   // Its own timer (UX-10): any new state within the second must not keep the message for turns.
   useEffect(() => {
     if (!gone) return;

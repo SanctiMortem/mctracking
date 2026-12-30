@@ -19,7 +19,8 @@ import { tw } from './words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { castFromHand } from './castFromHand';
-import { orderHand } from './handOrder';
+import { handIn } from './handOrder';
+import { type HandOrder, useHandOrderChoice } from './handOrderChoice';
 import { BoardCard, CARD_RATIO, faceOf, otherSide } from './BoardCard';
 import { ManaText } from './ManaText';
 import { MANA_FONT, splitGlyph } from './cardIcons';
@@ -31,6 +32,7 @@ import { faceDownTitle, lookUnder, seesFace, withoutName } from './linked';
 import type { SourcedLine } from './layered';
 import { NotKnownLine } from './NotKnownLine';
 import { SourcedLines } from './SourcedLines';
+import { panelSizes, rowsOf } from './focusSizes';
 import { Foot, type Lift, useFoot } from './foot';
 import { Z } from './layers';
 import { TAP_MOVE, useOutside } from './outside';
@@ -81,20 +83,16 @@ interface Props {
 
 const KEEP_ON_CARD = { keepOnCard: true };
 const ACTIVATE = [{ name: 'activate' }];
-/** One row of buttons with its gap. */
-const ROW_H = 50;
-/** Below this the card can't be read. */
-const MIN_CARD_H = 170;
 /** Longer words than this don't fit half the width. */
 const LONG_LABEL = 34;
 /** Three of these fit side by side. */
 const SHORT_LABEL = 12;
 
 /** The cards you step through from this one, in the order you see them. */
-function siblings(state: TableState, seat: number, zone: ZoneId, mySeat: number): string[] {
+function siblings(state: TableState, seat: number, zone: ZoneId, mySeat: number, order: HandOrder): string[] {
   const ids = state.players[seat]?.zones[zone] ?? [];
   if (zone === 'graveyard' || zone === 'exile') return [...ids].reverse();
-  if (zone === 'hand' && seat === mySeat) return orderHand(state, ids);
+  if (zone === 'hand' && seat === mySeat) return handIn(order, state, ids);
   return ids;
 }
 
@@ -125,7 +123,8 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
 
   const card = state.cards[iid];
   const loc = locate(state, iid);
-  const list = useMemo(() => (loc ? siblings(state, loc.seat, loc.zone, mySeat) : []), [state, loc?.seat, loc?.zone, mySeat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const order = useHandOrderChoice();
+  const list = useMemo(() => (loc ? siblings(state, loc.seat, loc.zone, mySeat, order) : []), [state, loc?.seat, loc?.zone, mySeat, order]); // eslint-disable-line react-hooks/exhaustive-deps
   const index = list.indexOf(iid);
 
   const stepRef = useRef((_d: number) => {});
@@ -281,12 +280,11 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
   const count = others.length + last.length + (hand ? 1 : 0);
   // Three short ones (Counters, More, By hand…) share a row.
   const three = !wide && count === 3 && [...others, ...last].every((a) => a.label.length <= SHORT_LABEL && !a.hint);
-  const rows = (main ? 1 : 0) + (three ? 1 : Math.ceil(count / 2));
+  // (Long words take a row alone: counted as pairs, the picture came out too tall and pushed the gold button under the bar.)
+  const long = (a: Action) => a.label.length + (a.hint?.length ?? 0) > LONG_LABEL;
+  const rows = (main ? 1 : 0) + (three ? 1 : rowsOf([...others.map(long), ...(hand ? [false] : []), ...last.map(() => false)]));
   // Portrait: the card takes what the buttons leave (at most half the screen's width); the buttons scroll when there are many.
-  const buttonsMax = Math.max(2.5 * ROW_H, maxHeight - MIN_CARD_H - 32);
-  // On a short phone the card gives way, never the main button: with MIN_CARD_H and two rows the panel ran under the bottom bar.
-  const cardH = wide ? Math.min(maxHeight - 20, 420) : Math.min(420, Math.max(120, maxHeight - Math.min(rows * ROW_H, buttonsMax) - 32));
-  const cardW = Math.min(cardH / CARD_RATIO, wide ? screenW * 0.3 : Math.min(screenW * 0.48, 300));
+  const { cardW, cardH, buttonsMax } = panelSizes({ maxHeight, rows, wide: !!wide, screenW });
 
   const cell = wide ? styles.cellFull : three ? styles.cellThird : styles.cell;
   const buttons = (
@@ -295,7 +293,7 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
       {main ? row(main, styles.main) : null}
       <ScrollView style={styles.buttons} showsVerticalScrollIndicator={false}>
         <View style={styles.pairs}>
-          {others.map((a) => row(a, a.label.length + (a.hint?.length ?? 0) > LONG_LABEL ? styles.cellFull : cell))}
+          {others.map((a) => row(a, long(a) ? styles.cellFull : cell))}
           {hand ? (
             <Pressable onPress={() => onByHand!(iid)} accessibilityRole="button" testID="focus-by-hand" style={({ pressed }) => [styles.action, cell, pressed && styles.pressed]}>
               {three && screenW < 360 ? null : <Feather name="tool" size={15} color={T.text} />}
@@ -311,9 +309,9 @@ export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispat
   return (
     // At the bottom of the table, above the bar: the card on top, its buttons by the thumb, the battlefield above it all.
     <Foot style={[styles.panel, wide && styles.panelWide, { maxHeight }, foot]} testID="focus-panel" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} {...outside}>
-      <View style={[styles.top, wide && styles.topWide, { height: cardW * CARD_RATIO }]} testID="focus-top">
+      <View style={[styles.top, wide && styles.topWide, { height: cardH }]} testID="focus-top">
         <GestureDetector gesture={swipe}>
-          <View style={{ width: cardW, height: cardW * CARD_RATIO }} {...tapPicture}>
+          <View style={{ width: cardW, height: cardH }} {...tapPicture}>
             {hidden ? (
               <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={cardW} />
             ) : (
@@ -423,7 +421,8 @@ const createStyles = tableStyles((T) => ({
   where: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
   type: { fontFamily: T.font, color: T.muted, fontSize: 12 },
   close: { width: 44, height: 44, marginTop: -8, marginRight: -6, alignItems: 'center' as const, justifyContent: 'center' as const },
-  actions: { gap: 6, flexDirection: 'column-reverse' as const },
+  // (Rows taller than counted, larger text or a reason in three lines: they scroll, nothing runs out of the panel.)
+  actions: { gap: 6, flexDirection: 'column-reverse' as const, flexShrink: 1, minHeight: 0 },
   pt: { gap: 1, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: T.raised },
   ptTitle: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
   ptLine: { fontFamily: T.font, color: T.text, fontSize: 12 },

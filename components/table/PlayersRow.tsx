@@ -107,7 +107,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourO
 });
 
 /** Another player. Their life is their chip's own: a blow that lands draws this chip, not the row. */
-function Chip({ state, seat, behaviourOf, seats, watched, onWatch, onDetails, column }: Pick<Props, 'state' | 'behaviourOf' | 'seats' | 'onWatch' | 'onDetails'> & { seat: number; watched: boolean; column: boolean }) {
+const Chip = memo(function Chip({ state, seat, behaviourOf, seats, watched, onWatch, onDetails, column }: Pick<Props, 'state' | 'behaviourOf' | 'seats' | 'onWatch' | 'onDetails'> & { seat: number; watched: boolean; column: boolean }) {
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const marks = turnMarks(state), calm = useCombatLook() === 'calm', hits = useHits(), mulligan = state.phase === 'mulligan';
   const p = state.players[seat], life = useBlowLife(seat, p.life);
@@ -137,10 +137,10 @@ function Chip({ state, seat, behaviourOf, seats, watched, onWatch, onDetails, co
       </View>
     </Pressable>
   );
-}
+});
 
 /** Your own life: the same. */
-function OwnLife({ state, onLife, column }: Pick<Props, 'state' | 'onLife'> & { column: boolean }) {
+const OwnLife = memo(function OwnLife({ state, onLife, column }: Pick<Props, 'state' | 'onLife'> & { column: boolean }) {
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const marks = turnMarks(state), calm = useCombatLook() === 'calm', hits = useHits(), cmdr = commanderDamageLines(state, SEAT);
   const me = state.players[SEAT], life = useBlowLife(SEAT, me.life), others = state.players.filter((p) => p.seat !== SEAT);
@@ -159,7 +159,7 @@ function OwnLife({ state, onLife, column }: Pick<Props, 'state' | 'onLife'> & { 
       {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
     </Pressable>
   );
-}
+});
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
 /** S-10: an opponent's monarch, initiative, counters and effects on their chip, a few glyphs and "+N"; the details sheet has the words. */

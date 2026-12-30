@@ -35,6 +35,8 @@ import { ManaText } from './ManaText';
 import { counterIcons, isManaGlyph, MANA_FONT } from './cardIcons';
 import { Pip } from './ManaPips';
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { choiceGroups } from './choiceGroups';
+import { GroupTitle } from './reveals';
 import { seenName } from './linked';
 import { pendingAll } from './pending';
 import { effectKind, fromWords, untilWords } from './stateWords';
@@ -459,16 +461,20 @@ export function StackByHandSheet({ state, rules, id, onClose }: { state: TableSt
   const toggle = (t: Target) => setPicked(chosen.some((x) => same(x, t)) ? chosen.filter((x) => !same(x, t)) : [...chosen, t]);
   const permanents = state.players.flatMap((p) => p.zones.battlefield);
   const otherItems = rules.snap.stack.items.filter((x) => x.id !== id);
+  const ids = [...livePlayers(state).map((p) => `p${p.seat}`), ...permanents, ...otherItems.map((x) => x.id)];
+  const groups = choiceGroups(state, ids);
+  const chip = (x: string) => {
+    const item = otherItems.find((o) => o.id === x), seat = item || state.cards[x] ? null : Number(x.slice(1));
+    const t: Target = item ? { stackId: x } : seat === null ? { iid: x } : { seat };
+    return <Chip key={x} label={item ? tw('byHand.spellTarget', { name: item.text }) : seat === null ? nameOf(state, x) : playerName(state, seat)} active={chosen.some((c) => same(c, t))} onPress={() => toggle(t)} />;
+  };
   // New targets go into the item's first slot (one slot is the usual case; with several, the first keeps them all).
   const save = () => fix({ kind: 'fix', seat: SEAT, event: { type: 'fix_targets', seat: SEAT, id, targets: { ...Object.fromEntries(slots.map((s) => [s, [] as Target[]])), [slots[0] ?? 't0']: chosen }, reason: 'targets changed by hand' } });
   return (
     <Sheet visible title={tw('byHand.stackTitle', { name: it.text })} subtitle={tw('byHand.logged')} onClose={onClose}>
       <SectionLabel>{tw('byHand.targets')}</SectionLabel>
-      <ChipRow>
-        {livePlayers(state).map((p) => <Chip key={`p${p.seat}`} label={playerName(state, p.seat)} active={chosen.some((x) => same(x, { seat: p.seat }))} onPress={() => toggle({ seat: p.seat })} />)}
-        {permanents.map((x) => <Chip key={x} label={nameOf(state, x)} active={chosen.some((t) => 'iid' in t && t.iid === x)} onPress={() => toggle({ iid: x })} />)}
-        {otherItems.map((x) => <Chip key={x.id} label={tw('byHand.spellTarget', { name: x.text })} active={chosen.some((t) => same(t, { stackId: x.id }))} onPress={() => toggle({ stackId: x.id })} />)}
-      </ChipRow>
+      {/* Whose battlefield each is on, under its heading, as where the engine asks for a target. */}
+      {groups ? groups.map((g) => <View key={g.key} testID={`target-group-${g.key}`}><GroupTitle title={g.title} n={g.ids.length} /><ChipRow>{g.ids.map(chip)}</ChipRow></View>) : <ChipRow>{ids.map(chip)}</ChipRow>}
       <SheetAction primary label={tw('byHand.saveTargets')} disabled={picked === null} onPress={save} />
       <SectionLabel>{tw('byHand.controller')}</SectionLabel>
       <ChipRow>
