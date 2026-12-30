@@ -72,7 +72,7 @@ import { pileAmong } from './combatPick';
 import { useOnTheWay } from './laneHold';
 import { laneNote, laneWords } from './laneWords';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { type HeldBoards, stillHeld, useHeld, useHeldRows } from './rowHold';
+import { type HeldBoards, type HeldRows, peekOf, stillHeld, useHeld, useHeldRows } from './rowHold';
 import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { Place, PlaceStill } from './stageMotion';
 import { FOLD_H, leastLine } from './stageLayout';
@@ -2056,7 +2056,7 @@ function BoardPane({ camera, world, home: from0, heldRows, closed, field, ...mat
   const at = useMemo(() => home, [home.x, home.y, home.width, home.height]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <TableViewport camera={camera} world={world} home={at}>
-      <Mat {...mat} field={lay ?? field} way={camera.way} sharp={sharp} badge={badge} zoom={camera.scale} />
+      <Mat {...mat} ghosts={lay ? heldRows.get(mat.mat.seat) : undefined} field={lay ?? field} way={camera.way} sharp={sharp} badge={badge} zoom={camera.scale} />
     </TableViewport>
   );
 }
@@ -2074,6 +2074,7 @@ function CameraButton({ icon, label, onPress }: { icon: keyof typeof Feather.gly
 /** One player's battlefield, drawn in world units. Opponents' cards can be looked at, not moved. */
 function Mat({
   mat,
+  ghosts,
   field,
   oneTap,
   onRead,
@@ -2102,6 +2103,8 @@ function Mat({
   zoom,
 }: {
   mat: MatRect;
+  /** What just left it, still drawn where it lay (rowHold.ts). */
+  ghosts?: HeldRows;
   held?: boolean;
   picking?: boolean;
   aiming?: Set<string> | null;
@@ -2180,43 +2183,50 @@ function Mat({
   const Seat = mine ? Place : PlaceStill;
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
+  /** One card in its place. `of`: it is gone from that table, and this is how it lay (no taps; what was on it and is still there is drawn by itself). */
+  const place = (id: string, of?: TableState) => {
+    const card = state.cards[id];
+    const o = field.spots.get(id);
+    if (!card || !o || (of && empty(id))) return null;
+    const attached = attachments.get(id) ?? [];
+    // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
+    const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
+    return (
+      <Seat key={id} x={o.x} y={steps(id) ? o.y + peekDir * CARD_H * TAP_LIFT : o.y} glides={glides} way={way} of={of} ghost={of && id} pointerEvents={of || empty(id) ? 'none' : 'auto'} style={[styles.slot, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && FORWARD]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
+        {tucked[id] && state.cards[tucked[id]] ? (
+          <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
+            accessibilityRole="button" testID={`tucked-${id}`}
+            accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
+            {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
+            <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
+          </Pressable>
+        ) : null}
+        {attached.map((aid, i) => {
+          // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
+          const own = state.cards[aid].controller === SEAT;
+          if (of?.players.some((q) => q.zones.battlefield.includes(aid))) return null;
+          return (
+            <View key={aid} style={[styles.attached, { top: peekOf(mat.seat, i, attached.length) }]} testID={`attached-${aid}`}>
+              <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+            </View>
+          );
+        })}
+        <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : (picking || (!!stackTokens && card.controller === SEAT)) && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+      </Seat>
+    );
+  };
+  // One that is gone is drawn by the drawing it was last seen in: the same view with the same things in it.
+  const lay = useRef({ place, gone: new Map<string, typeof place>() }), ghostly = new Map((ghosts?.ghosts ?? []).map((id) => [id, lay.current.gone.get(id) ?? lay.current.place]));
+  lay.current = { place, gone: ghostly };
+
   return (
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={mine ? `${tw('board.yours')}${turn ? tw('board.yourTurn') : ''}${acting ? tw('board.youAct') : ''}` : `${tw('board.theirs', { name: player.name })}${turn ? tw('players.theirTurn') : ''}${acting ? tw('board.toAct') : ''}`}>
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
-        {ids.length === 0 && mine ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
+        {ids.length === 0 && mine && !ghosts?.draw.length ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
       </View>
       {mine && (out?.size || homing.size || leaving) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <Seat key={`empty-${id}`} x={o.x} y={o.y} glides={glides} way={way} style={[styles.slot, styles.emptySeat]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
-      {field.order.map((id) => {
-        const card = state.cards[id];
-        const o = field.spots.get(id);
-        if (!card || !o) return null;
-        const attached = attachments.get(id) ?? [];
-        // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
-        const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
-        return (
-          <Seat key={id} x={o.x} y={steps(id) ? o.y + peekDir * CARD_H * TAP_LIFT : o.y} glides={glides} way={way} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && FORWARD]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
-            {tucked[id] && state.cards[tucked[id]] ? (
-              <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
-                accessibilityRole="button" testID={`tucked-${id}`}
-                accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
-                {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
-                <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
-              </Pressable>
-            ) : null}
-            {attached.map((aid, i) => {
-              // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
-              const own = state.cards[aid].controller === SEAT;
-              return (
-                <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
-                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
-                </View>
-              );
-            })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : (picking || (!!stackTokens && card.controller === SEAT)) && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
-          </Seat>
-        );
-      })}
+      {(ghosts?.draw ?? field.order).map((id) => (ghostly.has(id) ? ghostly.get(id)!(id, state) : place(id)))}
     </>
   );
 }

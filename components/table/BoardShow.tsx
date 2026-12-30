@@ -25,7 +25,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { freeLine, setTelling, strike } from './laneHold';
+import { freeLine, keepPictures, setTelling, strike } from './laneHold';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
 import type { PtView } from './pt';
@@ -117,6 +117,10 @@ class ShowQueue {
   state: TableState;
   private n = 0;
   private heard = new Set<() => void>();
+  /** Was this player stopped for it, this turn? */
+  seen: (item: string) => boolean = () => false;
+  /** Those that had their one moment to keep the pictures of what they tell of: as they come, and only at the front. What waits behind another would leave a dead card standing for seconds. */
+  private met = new WeakSet<Shown>();
   constructor(state: TableState) { this.state = state; }
   subscribe = (f: () => void) => { this.heard.add(f); return () => { this.heard.delete(f); }; };
   version = () => this.n;
@@ -129,6 +133,9 @@ class ShowQueue {
     if (next === this.items) return;
     const other = next[0] !== this.items[0];
     this.items = next;
+    // (ShowStage's: its copies stand where those cards lay. Act draws a pale ghost, which nothing should lie under.)
+    if (other) { const f = next[0]; keepPictures(f && !this.met.has(f) && (f.moment.kind === 'spell' || f.moment.items.some(this.seen)) ? [...f.moment.dies, ...f.moment.leaves] : []); }
+    for (const x of next) this.met.add(x);
     setTelling(this.state, toldBy(next), next.length > 0, other);
     this.tell();
   }
@@ -158,6 +165,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   const live = mode !== 'off';
   const seenId = stopped && !hold && live ? stopped.item.id : null;
   if (seenId) turn.current.seen.add(seenId);
+  store.seen = (id) => turn.current.seen.has(id);
   useEffect(() => {
     const was = last.current;
     last.current = { state, places };

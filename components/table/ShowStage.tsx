@@ -17,7 +17,7 @@ import { BoardCard, CARD_RATIO } from './BoardCard';
 import { aimWords, Glow, Mark, momentWords, type Places, type Shown, type Stood } from './BoardShow';
 import { landsAt } from './blowPlan';
 import { COMBAT_EASE } from './combatTimes';
-import { arrive, strike } from './laneHold';
+import { arrive, cover, strike, uncover } from './laneHold';
 import type { PtView } from './pt';
 import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
@@ -30,6 +30,8 @@ import type { Box } from './tableLayout';
 const EASE = Easing.bezier(...COMBAT_EASE);
 /** The board follows its cards as they come and go (TableCamera FLY_MS): the first picture waits for it. */
 const SETTLE_MS = 300;
+/** A frame for the last step of a fade to be on the screen. */
+const FRAME = 17;
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const stepOf = (n: number) => (n > 5 ? SHOW.stepSix : SHOW.step);
 /**
@@ -87,8 +89,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const value = (n = 0) => new Animated.Value(n);
   const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
-  const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor });
-  now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor };
+  const now = useRef({ places, gone, bottom, onDone, onFaded, onAway, ptFor, result });
+  now.current = { places, gone, bottom, onDone, onFaded, onAway, ptFor, result };
   const spoken = useMemo(() => (open.aim ? aimWords(open.aim, open.after) : null), [open]);
   const ended = useMemo(() => { if (!result) return null; const w = momentWords(result.moment, result), came = cameWords(result); return came ? { ...w, rest: came } : w; }, [result]);
   const will = useMemo(() => willOf(open), [open]);
@@ -115,6 +117,17 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   /** One clock for the whole of it: when it began. (Each step waits for a drawing or a measurement: added up they made it 0.2 s longer than it says.) */
   const [began] = useState(() => Date.now());
 
+  /** When its cards are opaque; and then the table lets go of its own pictures of them (laneHold.ts): not before, or there is nobody there. */
+  const whole = useRef(Infinity), over = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const covers = (s: Stage | null, all: boolean) => {
+    if (over.current) clearTimeout(over.current);
+    if (whole.current === Infinity) return;
+    const m = all ? now.current.result?.moment : null, lit = s?.lit.map((k) => k.iid) ?? [];
+    over.current = setTimeout(() => { over.current = null; cover(lit, m ? [...m.dies, ...m.leaves] : []); }, Math.max(FRAME, whole.current - Date.now()));
+  };
+  const bares = () => { if (over.current) clearTimeout(over.current); over.current = null; whole.current = Infinity; uncover(); };
+  useEffect(() => bares, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // In: from its caster, with the dim. (A table still being laid out can't be measured yet: tried again.)
   const [up, setUp] = useState(false);
   useEffect(() => {
@@ -127,6 +140,8 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
         setStage(s);
         if (calm) v.go.setValue(1); else run(v.go, 1, SHOW.go, EASE);
         run(v.fade, 1, SHOW.fade); run(v.dim, 1, SHOW.dim); run(v.words, 1, SHOW.words);
+        whole.current = Date.now() + (calm ? SHOW.still : SHOW.fade) + FRAME;
+        covers(s, open === now.current.result);
         // (A result nobody was stopped for: it arrives first, then it happens.)
         timer = setTimeout(() => { if (live) setUp(true); }, calm ? SHOW.still : SHOW.go);
       });
@@ -148,9 +163,9 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     // (The board may stand elsewhere after it: arrows already out are not drawn again.)
-    if (hidden) { v.here.stopAnimation(); v.here.setValue(0); if (shot?.arrows.length) setShot({ ...shot, arrows: [] }); return; }
+    if (hidden) { bares(); v.here.stopAnimation(); v.here.setValue(0); if (shot?.arrows.length) setShot({ ...shot, arrows: [] }); return; }
     let live = true;
-    void look(open, null).then((s) => { if (!live) return; if (s) { setStage(s); lifted.current = 0; v.lift.setValue(0); lift(tall.current, s); } run(v.here, 1, SHOW.back); });
+    void look(open, null).then((s) => { if (!live) return; if (s) { setStage(s); lifted.current = 0; v.lift.setValue(0); lift(tall.current, s); } run(v.here, 1, SHOW.back); whole.current = Date.now() + (calm ? SHOW.still : SHOW.back) + FRAME; covers(s ?? stage, !!now.current.result); });
     return () => { live = false; };
   }, [hidden, again]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -172,6 +187,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
         for (const k of s.lit) if (k.fate === 'hand') wait((lands.get(k.iid) ?? land) + (calm ? 0 : SHOW.take), () => arrive([k.iid]));
       }
       setShot({ arrows: s ? arrowsOf(s, words || spoken ? { width: wide.current || s.plate.width / 2, height: tall.current || SHOW.oneLine } : null, lifted.current) : [], lands, all: land });
+      covers(s ?? stage, true);
       // (Nothing true to say of it: the sentence goes as it hits.)
       if (!words) run(v.words, 0, SHOW.words);
       wait(land, () => {
@@ -186,6 +202,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   // Back the way it came; then the rows may close up.
   useEffect(() => {
     if (!leaving) return;
+    bares();
     if (!calm) run(v.go, 0, SHOW.go, EASE);
     run(v.fade, 0, SHOW.fade); run(v.dim, 0, SHOW.dim); run(v.words, 0, SHOW.words);
     // (The line under the table goes down in what is left of it, not after it: the whole ends together.)

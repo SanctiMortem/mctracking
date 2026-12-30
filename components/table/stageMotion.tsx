@@ -7,7 +7,9 @@ import { createContext, memo, type ReactNode, useContext, useEffect, useLayoutEf
 import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import type { TableState } from '@/game';
 import { COMBAT_EASE, COMBAT_TIMES } from './combatTimes';
+import { usePictureGone } from './laneHold';
 import { samePlace } from './samePlace';
 import type { Motions } from './stageClock';
 
@@ -102,13 +104,16 @@ export function Turn({ on, began = on, width, height, children }: { on: boolean;
   return <Animated.View style={[{ width, height }, turning]}>{children}</Animated.View>;
 }
 
-type PlaceProps = { x: number; y: number; /** Which closing this is, while it begins; 0: none. */ glides?: number; way: SharedValue<number>; style?: StyleProp<ViewStyle>; children?: ReactNode } & Pick<ViewProps, 'pointerEvents' | 'testID' | 'accessibilityLabel'>;
+/** A picture that is let go of; and one a screen reader does not read (the card is gone). */
+const OUT = { opacity: 0 }, UNSAID = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
+type PlaceProps = { x: number; y: number; /** Which closing this is, while it begins; 0: none. */ glides?: number; way: SharedValue<number>; style?: StyleProp<ViewStyle>; children?: ReactNode; /** The card of it is gone from this table: its picture stays until the show covers it (laneHold.ts). */ of?: TableState; ghost?: string } & Pick<ViewProps, 'pointerEvents' | 'testID' | 'accessibilityLabel'>;
 /**
  * A place in your rows. Changed by the game it is simply there, as any view is. `glides` (the lane closes): it goes from the
  * old place to the new one by the camera's clock (`way`, TableCamera glide). It then stays laid out where it was and carries the
  * difference as a transform for good: a layout and a transform that change together may be a frame apart on a phone.
  */
-export const Place = memo(function Place({ x, y, glides, way, style, children, ...rest }: PlaceProps) {
+export const Place = memo(function Place({ x, y, glides, way, style, children, of, ghost, ...rest }: PlaceProps) {
+  const gone = usePictureGone(of, ghost);
   const leg = useSharedValue({ x0: 0, y0: 0, x1: 0, y1: 0 });
   const at = useRef({ x, y, left: x, top: y, carries: false }).current;
   const was = useRef({ x, y });
@@ -130,9 +135,10 @@ export const Place = memo(function Place({ x, y, glides, way, style, children, .
     if (x0 === x1 && y0 === y1) return { transform: [{ translateX: x1 }, { translateY: y1 }] };
     return { transform: [{ translateX: x0 + (x1 - x0) * way.value }, { translateY: y0 + (y1 - y0) * way.value }] };
   });
-  return <Animated.View {...rest} style={[style, { left: at.left, top: at.top }, moving]}>{children}</Animated.View>;
+  return <Animated.View {...rest} {...(ghost && UNSAID)} style={[style, { left: at.left, top: at.top }, gone && OUT, moving]}>{children}</Animated.View>;
 }, samePlace);
 /** The same on another player's board, whose rows never glide (they come up after the lane, already in their places). */
-export const PlaceStill = memo(function PlaceStill({ x, y, glides: _g, way: _w, style, ...rest }: PlaceProps) {
-  return <View {...rest} style={[style, { left: x, top: y }]} />;
+export const PlaceStill = memo(function PlaceStill({ x, y, glides: _g, way: _w, style, of, ghost, ...rest }: PlaceProps) {
+  const gone = usePictureGone(of, ghost);
+  return <View {...rest} {...(ghost && UNSAID)} style={[style, { left: x, top: y }, gone && OUT]} />;
 }, samePlace);

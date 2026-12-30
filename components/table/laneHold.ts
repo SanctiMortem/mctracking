@@ -65,7 +65,7 @@ let busy = false;
 let lineFree = false;
 export const isTelling = (): boolean => busy && !lineFree;
 export function freeLine(): void { if (lineFree) return; lineFree = true; for (const f of [...tell]) f(); }
-export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0, /** Another one is told from here on. */ next = false): void { telling = { state, ids }; busy = now; if (!now || next) lineFree = false; if (!now) { arrived = new Set(); struck = new Set(); } for (const f of [...tell]) f(); }
+export function setTelling(state: TableState, ids: ReadonlySet<string>, now = ids.size > 0, /** Another one is told from here on. */ next = false): void { telling = { state, ids }; busy = now; if (!now || next) lineFree = false; if (!now) { arrived = new Set(); struck = new Set(); pictures = new Set(); } for (const f of [...tell]) f(); }
 /** Of these places, the ones to keep: all of them until the show has seen this table, then those it still tells. (Heard only by a lane that holds one.) */
 export function useStillTold(state: TableState, held: readonly HeldPlace[]): readonly HeldPlace[] {
   const keep = (h: HeldPlace) => tellsOf(state, h.iids);
@@ -74,6 +74,30 @@ export function useStillTold(state: TableState, held: readonly HeldPlace[]): rea
   const on = new Set(keys.split(' '));
   return held.every((h) => on.has(h.key)) ? held : held.filter((h) => on.has(h.key));
 }
+
+/**
+ * The cards that are gone, and whose picture the table keeps drawing where it lay until the show's own copy covers it (Gabo,
+ * 2026-12-30: a creature killed by a spell nobody was stopped for was away for 0.3 s and faded back in to be hit). Only the
+ * picture: everything else of the table is as the news says. `covering`: what the show's copies cover now.
+ */
+let pictures: ReadonlySet<string> = new Set(), covering: ReadonlySet<string> = new Set();
+/** Of what is told from here on, these keep their picture. (Said just before `setTelling`, which tells everybody.) */
+export function keepPictures(ids: readonly string[]): void { pictures = new Set(ids.filter((x) => !covering.has(x))); }
+/** The show's copies lie over these now (`gone`: and over all it tells of; one it does not draw goes with them): the table lets go of its own. */
+export function cover(ids: readonly string[], gone: readonly string[] = []): void {
+  covering = new Set([...covering, ...ids]);
+  if (![...ids, ...gone].some((x) => pictures.has(x))) return;
+  const off = new Set([...ids, ...gone]);
+  pictures = new Set([...pictures].filter((x) => !off.has(x)));
+  for (const f of [...tell]) f();
+}
+/** It covers nothing any more. (What the table let go of stays away.) */
+export function uncover(): void { covering = new Set(); }
+/** This card, gone from this table, is still drawn where it lay. */
+export const pictured = (state: TableState, id: string): boolean => (telling.state !== state ? !covering.has(id) : pictures.has(id));
+const never = () => () => {};
+/** Its place, or small picture, is out of sight now. Heard by that one alone, and by none that is not a card gone (`of`: the table without it). */
+export const usePictureGone = (of: TableState | undefined, id: string | undefined): boolean => useSyncExternalStore(of ? listen : never, () => !!of && !!id && !pictured(of, id));
 
 /** The cards whose death, or leaving, has been seen. */
 let struck: ReadonlySet<string> = new Set();
