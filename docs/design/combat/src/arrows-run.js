@@ -41,14 +41,15 @@
     hits: [{ f: 'S', t: 'shinobi', n: 3, mine: 1 }, { f: 'S', t: 'celebrant', n: 3, mine: 1 }, { f: 'S', t: 'shaman', n: 3 }, { f: 'S', t: 'tyrant', n: 3 }, { f: 'S', t: 'atarka', n: 3 }, { f: 'S', t: 'knight', n: 3 }],
     res: { shinobi: '5/1', celebrant: 'dead', shaman: 'dead', tyrant: '6/2', atarka: '6/1', knight: 'dead' }, lives: {} };
   /** The arrow's sizes in points: today's build (stageBlow.tsx at a4747825) unless the page sets others. */
-  const size = () => Object.assign({ sw: 2.5, ol: 1, oa: 0.72, hl: 12, hw: 11, notch: 3.4, hs: 1, ha: 0.75, fs: 11, fw: 700, lh: 16, pad: 4, ba: 1 }, window.__arrow);
+  const size = () => Object.assign({ sw: 2.5, ol: 1, oa: 0.72, hl: 12, hw: 11, notch: 3.4, hs: 1, ha: 0.75, fs: 11, fw: 700, lh: 16, pad: 4, ba: 1 }, window.__arrow ?? THIN[thin]);
   const WHAT = {
     t: ['Today', 'A thin line shoots out and fades, all at once. No head. Gone before the lane closes.', [['Stands', '645 ms, bright for about 290'], ['Parts', 'up to 8']]],
     a: ['A · each hit its own arrow', 'Every hit is an arrow with a head. All at once, and they stay until the moment ends. Yours gold; what comes at you or yours in the harm red.', [['Stands', 'about 1,600 ms in combat, 1,100 ms after a spell'], ['Gives way', 'nothing, the clock is the same'], ['Parts', '2 per arrow, 16 at most']]],
     b: ['B · one arrow per fight', 'Two creatures that hit each other share one arrow with a head at each end. Everything else has one head. Gold only.', [['Stands', 'the same as A'], ['Gives way', 'nothing, the clock is the same'], ['Parts', '3 per fight, 2 per single hit']]],
     c: ['C · one after another', 'A’s arrows, landing in order: your hits first, left to right, then the answers. Each result shows as its arrow lands.', [['Stands', 'first about 1,600 ms, the last of eight about 800 ms'], ['Gives way', 'later arrows stand less; results arrive later'], ['Parts', 'the same as A']]],
   };
-  let opt = 'b', scene = 'fight', slow = 1, frame = 'line', stage = 'final', timers = [], live = [];
+  let opt = 'c', scene = 'eight', slow = 1, frame = 'tray', stage = 'final', thin = 'today', timers = [], live = [];
+  const THIN = { today: {}, A: { sw: 2, ol: 1, oa: 0.5, hl: 10, hw: 8, notch: 3, hs: 1, ha: 0.6, fs: 11, fw: 600, lh: 14, pad: 4, ba: 1 }, B: { sw: 1.5, ol: 0.5, oa: 0.65, hl: 9, hw: 7, notch: 2.5, hs: 0.5, ha: 0.7, fs: 10, fw: 600, lh: 14, pad: 3, ba: 0.75 }, C: { sw: 1, ol: 0.5, oa: 0.65, hl: 9, hw: 5, notch: 1.8, hs: 0.5, ha: 0.7, fs: 10, fw: 500, lh: 13, pad: 3, ba: 0.55 } };
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const at = (ms, fn) => timers.push(setTimeout(fn, ms * slow));
   const run = (e, frames, o) => { const a = e.animate(frames, { fill: 'both', easing: 'cubic-bezier(0,0,.58,1)', ...o, duration: o.duration * slow, delay: (o.delay ?? 0) * slow }); live.push(a); return a; };
@@ -142,11 +143,12 @@
     }
   }
   function paint() {
-    for (const [id, v] of [['opts', opt], ['scenes', scene], ['speed', String(slow)], ['frames', frame], ['stage', stage]]) document.querySelectorAll('#' + id + ' button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    for (const [id, v] of [['opts', opt], ['scenes', scene], ['speed', String(slow)], ['frames', frame], ['stage', stage], ['thin', opt === 'c' ? thin : ''], ['thinsc', scene]]) document.querySelectorAll('#' + id + ' button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
     const [t, p, rows] = WHAT[opt]; document.getElementById('what').innerHTML = '<b>' + t + '</b><p>' + p + '</p><dl>' + rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl>';
   }
   const set = (id, fn) => document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fn(b.dataset.v); paint(); play(); });
-  set('opts', (v) => { opt = v; }); set('scenes', (v) => { scene = v; }); set('speed', (v) => { slow = Number(v); }); set('frames', (v) => { frame = v; }); set('stage', (v) => { stage = v; });
+  set('opts', (v) => { opt = v; });
+  set('thin', (v) => { thin = v; opt = 'c'; if (scene !== 'eight' && scene !== 'six') scene = 'eight'; }); set('thinsc', (v) => { scene = v; opt = 'c'; }); set('scenes', (v) => { scene = v; }); set('speed', (v) => { slow = Number(v); }); set('frames', (v) => { frame = v; }); set('stage', (v) => { stage = v; });
   document.getElementById('again').addEventListener('click', play);
   window.__go = (o, sc, sl = 1, fr = 'line', st = 'final') => { opt = o; scene = sc; slow = sl; frame = fr; stage = st; paint(); play(); };
   paint(); (document.fonts?.ready ?? Promise.resolve()).then(() => { play(); window.__ready = true; });

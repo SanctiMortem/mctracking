@@ -67,22 +67,39 @@ ul{color:var(--ink2);padding-left:20px;max-width:72ch}li{margin:6px 0}
 
 const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Damage arrows: three ways</title><style>${kitCss()}${css}</style></head><body><main>
 <h1>Damage as an arrow that stays</h1>
-<p class="q">“make the damage animation more persistant arrouw like and less like a shooting star style”</p>
-<p>Today a damage line shoots out and is gone in about a third of a second, with no head: you cannot read who hit whom. Below, the same blow drawn three ways as an arrow that stays until the moment ends. Pick an option and a case; it plays on the phone. “Today” is there to compare.</p>
 
+<h2 id="finer" style="margin-top:22px">Arrow C, finer: pick a thickness</h2>
+<p class="q">“on this scene they seem thick and clumsy.. can we make them a bit more thin, slim, 'fine'?”</p>
+<p>Arrow C as it is built today, and three finer ones. Choose a thickness; it plays on the phone, on the two busy cases: a full lane with eight arrows, and a spell with six targets. Only the sizes change. The timing, the order, the colours and where each arrow starts and ends stay as you picked them.</p>
 <div class="top">
 <div class="ph cbt ar"><div class="hd">
 <div class="ch" data-p="ana"><div><b>Ana</b><strong>31</strong></div></div><div class="ch" data-p="beto"><div><b>Beto</b><strong>40</strong></div></div><div class="ch" data-p="caro"><div><b>Caro</b><strong>27</strong></div></div><div class="me" data-p="me"><strong>34</strong></div></div>
 <div class="stg2"></div><div class="bb"><span id="strip"></span><i>All</i><i>OK</i></div><div class="frl"></div><div class="arl un"></div><div class="arl ov"></div></div>
 
 <div class="side">
-<div class="grp"><span>The arrow</span><div id="opts"><button data-v="t">Today</button><button data-v="a">A · each hit</button><button data-v="b">B · one per fight</button><button data-v="c">C · in order</button></div></div>
-<div class="grp"><span>The case</span><div id="scenes"><button data-v="fight">A fight</button><button data-v="pile">Damage divided</button><button data-v="list">A pile as a list</button><button data-v="spell">A spell</button><button data-v="full">A full board</button><button data-v="narrow">Side by side at 320</button></div></div>
+<div class="grp"><span>Thickness of arrow C</span><div id="thin"><button data-v="today">Today’s build</button><button data-v="A">A · a little finer</button><button data-v="B">B · clearly finer</button><button data-v="C">C · hairline</button></div></div>
+<div class="grp"><span>On</span><div id="thinsc"><button data-v="eight">Full lane, eight arrows</button><button data-v="six">A spell, six targets</button></div></div>
+<div class="grp"><span>The arrow</span><div id="opts"><button data-v="t">Before · the line</button><button data-v="a">A · each hit</button><button data-v="b">B · one per fight</button><button data-v="c">C · in order</button></div></div>
+<div class="grp"><span>The case</span><div id="scenes"><button data-v="fight">A fight</button><button data-v="pile">Damage divided</button><button data-v="list">A pile as a list</button><button data-v="spell">A spell</button><button data-v="full">A full board</button><button data-v="eight">Full lane, eight arrows</button><button data-v="six">A spell, six targets</button><button data-v="narrow">Side by side at 320</button></div></div>
 <div class="grp"><span>The frame around a fight</span><div id="frames"><button data-v="none">None</button><button data-v="line">Thin line</button><button data-v="corners">Corners</button><button data-v="tray">Plate</button></div></div>
 <div class="grp"><span>The blocks</span><div id="stage"><button data-v="pick">Being chosen</button><button data-v="final">Final, the blow</button></div></div>
 <div class="grp"><span>Speed</span><div id="speed"><button data-v="1">Real</button><button data-v="2">Half</button><button data-v="4">Quarter</button><button class="play" id="again">Play again</button></div></div>
 <div class="what" id="what"></div>
 </div></div>
+
+<div class="tw"><table>
+<tr><th></th><th>Shaft</th><th>Head, length × width</th><th>Number</th><th>Over card art on a small phone</th></tr>
+<tr><td>Today’s build</td><td>2.5 points, dark edge 1</td><td>12 × 11</td><td>11, bold, bead 18 tall</td><td>Reads surely. This is what looked thick.</td></tr>
+<tr><td>A · a little finer</td><td>2, dark edge 1 at half strength</td><td>10 × 8</td><td>11, semibold, bead 16</td><td>Reads as surely as today. The change is small; you have to look for it.</td></tr>
+<tr><td>B · clearly finer</td><td>1.5, dark edge half a point</td><td>9 × 7</td><td>10, semibold, bead 16</td><td>Reads. The heads still look like heads, also on the red glow of a spell’s targets.</td></tr>
+<tr><td>C · hairline</td><td>1, dark edge half a point</td><td>9 × 5</td><td>10, medium, bead 15</td><td>The shafts read, the heads barely do: over art an arrow becomes a line.</td></tr>
+</table></div>
+<p>Cost: the same for all four. Three parts per arrow, five with a number, as built today. Nothing is added.</p>
+<div class="pick" style="margin:14px 0 6px"><p style="color:var(--ink);margin:0"><b>My pick: B.</b> It is the first step that looks fine rather than “a bit less thick”, and it keeps its heads. Not proven here: a real phone. A line this thin, turned at an angle as a spell’s arrows are, can look rough on some Android screens.</p></div>
+
+<h2>The three ways, as you first saw them</h2>
+<p class="q">“make the damage animation more persistant arrouw like and less like a shooting star style”</p>
+<p>Today a damage line shoots out and is gone in about a third of a second, with no head: you cannot read who hit whom. Below, the same blow drawn three ways as an arrow that stays until the moment ends. Pick an option and a case under “The arrow” and “The case”; it plays on the phone above. “Today” is there to compare.</p>
 
 <h2>How they differ</h2>
 <div class="tw"><table>
