@@ -36,16 +36,21 @@ const ALL = [
   card('Lab Owl', 'Artifact Creature — Bird', 'Flying, deathtouch\nWhen Lab Owl enters, draw a card.', '{U}{U}', 2, ['1', '1']),
   card('Lab Doubler', 'Artifact', 'If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.', '{4}', 4),
   card('Lab Monk', 'Creature — Monk', 'When Lab Monk enters, you gain 2 life.', '{U}{U}', 2, ['1', '1']),
+  card('Lab Leyline', 'Enchantment', 'You may cast spells as though they had flash.', '{2}{U}{U}', 4),
+  card('Lab Salve', 'Instant', 'You gain 3 life.', '{U}', 1),
+  card('Lab Tonic', 'Sorcery', 'You gain 4 life.', '{U}', 1),
 ];
-const DECK: TableDeck = { deckId: 'd', name: 'D', commanders: [], library: ALL.map((def) => ({ def, quantity: 12 })) };
+const DECK: TableDeck = { deckId: 'd', name: 'D', commanders: [], library: ALL.map((def) => ({ def, quantity: 10 })) };
 const OPP: TableDeck = { deckId: 'o', name: 'O', commanders: [], library: [{ def: ALL[0], quantity: 40 }] };
+/** A computer with something to cast. */
+const CASTER: TableDeck = { deckId: 'c', name: 'C', commanders: [], library: [{ def: ALL[0], quantity: 20 }, { def: ALL.at(-1)!, quantity: 20 }] };
 const catalog = buildCatalog([{ seat: 0, defs: ALL }, { seat: 1, defs: ALL }], {});
 const none = async () => [], exit = () => {};
 
-function phone(computer: boolean, field: string[], hand: string) {
+function phone(computer: boolean, field: string[], hand: string, busy?: 'mine' | 'theirs') {
   let game!: BoardGame, rules!: RulesControls;
   function Phone() {
-    const solo = useGoldfish(DECK, 'You', undefined, computer ? { deck: OPP, name: 'Computer' } : undefined);
+    const solo = useGoldfish(DECK, 'You', undefined, computer ? { deck: busy === 'theirs' ? CASTER : OPP, name: 'Computer' } : undefined);
     useAiOpponent(solo, catalog, 1);
     const e = useRulesEngine(solo, catalog);
     game = e.game; rules = e.rules!;
@@ -65,15 +70,30 @@ function phone(computer: boolean, field: string[], hand: string) {
     return iids;
   };
   put(['Island', 'Island', ...field], 'battlefield');
-  const [spell] = put([hand], 'hand');
+  const [spell, first] = put([hand, ...(busy === 'mine' ? ['Lab Salve'] : busy === 'theirs' ? ['Lab Owl'] : [])], 'hand');
   wait(6000);
+  const top = () => rules.snap.stack.items.at(-1);
+  if (busy === 'mine') {
+    act(() => { rules.cardActions(first).find((a) => /^Cast/.test(a.label))!.onPress(); });
+    wait(1000);
+    if (rules.payAsk) { fireEvent.press(screen.getByText('Tap 1 and cast')); wait(1000); }
+  }
+  // (No mana is left over your own spell; over the computer's, a second Owl could still answer: the game stops again.)
+  // The computer's turn, until it has cast something and the game stops for me.
+  for (let i = 0; busy === 'theirs' && i < 80 && !(top()?.controller === 1 && rules.snap.stack.priority === 0); i++) {
+    act(() => { const p = rules.snap.pending; if (p?.seat === 0) { const q = rules.snap.private['0']!.question as { kind: string; among?: string[]; min?: number }; rules.act({ kind: 'answer', seat: 0, answer: (q.among ?? []).filter((x) => x !== spell && x !== first).slice(0, q.min ?? 0) } as never); } else if (!p && rules.snap.stack.priority === 0) rules.act({ kind: 'pass', seat: 0 }); });
+    wait(2500);
+  }
+  const under = rules.snap.stack.items.map((i) => i.source.name);
   const inHand = () => game.state.players[0].zones.hand.length, before = inHand();
   act(() => { rules.cardActions(spell).find((a) => /^Cast/.test(a.label))!.onPress(); });
   if (rules.payAsk) { wait(1000); fireEvent.press(screen.getByText('Tap 2 and cast')); }
   wait(1000);
-  return { wait, before, inHand, resolve: () => { fireEvent.press(screen.getByText('Resolve')); wait(100); }, log: () => (game as unknown as { log: { text: string }[] }).log.map((l) => l.text), stack: () => rules.snap.stack.items.length };
+  return { under, names: () => rules.snap.stack.items.map((i) => `${i.source.name}:${i.kind}`), prio: () => rules.snap.stack.priority, pass: () => { act(() => { rules.act({ kind: 'pass', seat: 0 }); }); wait(100); }, wait, before, inHand, resolve: () => { fireEvent.press(screen.getByText('Resolve')); wait(100); }, log: () => (game as unknown as { log: { text: string }[] }).log.map((l) => l.text), stack: () => rules.snap.stack.items.length };
 }
-beforeEach(() => { jest.useFakeTimers(); freshScreen(); jest.spyOn(console, 'error').mockImplementation(() => {}); });
+/** The same shuffles every time: what is drawn says whether the game stops again. */
+const dice = () => { let n = 7; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; };
+beforeEach(() => { jest.useFakeTimers(); const roll = dice(); jest.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(roll() * 2 ** 32); return a; }) as never); freshScreen(); jest.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => { expect(dropped.n).toBe(0); jest.useRealTimers(); jest.restoreAllMocks(); });
 
 it('against the computer: one tap resolves the creature and its trigger; the line says a card was drawn, the log by which card', () => {
@@ -108,4 +128,28 @@ it('a trigger that draws nothing brings no line: the table shows what it did', (
   p.resolve();
   expect(p.stack()).toBe(0);
   expect(screen.queryByText(/You drew/)).toBeNull();
+});
+
+it('cast onto your own spell waiting on the stack: one thing a tap, so the trigger waits with its words, and the next tap draws', () => {
+  const p = phone(true, ['Island', 'Lab Leyline'], 'Lab Owl', 'mine');
+  expect(p.names()).toEqual(['Lab Salve:spell', 'Lab Owl:spell']);
+  p.resolve();
+  expect(p.names()).toEqual(['Lab Salve:spell', 'Lab Owl:triggered']);
+  expect(screen.getByLabelText(/^Lab Owl\. Draw a card/)).toBeTruthy();
+  const had = p.inHand();
+  p.wait(1000);
+  p.resolve();
+  expect([p.names(), p.inHand()]).toEqual([['Lab Salve:spell'], had + 1]);
+  expect(p.log()).toContain('Drew a card with Lab Owl (You)');
+});
+
+it("cast onto the computer's spell: said in front of that spell, which still waits for you; then the line is the spell's again", () => {
+  const p = phone(true, ['Island', 'Island', 'Lab Leyline'], 'Lab Owl', 'theirs');
+  expect([p.under, p.names()]).toEqual([['Lab Tonic'], ['Lab Tonic:spell', 'Lab Owl:spell']]);
+  p.pass();
+  expect([p.names(), p.inHand(), p.prio()]).toEqual([['Lab Tonic:spell'], p.before, 0]);
+  expect(screen.getByLabelText(/^Lab Tonic\. Lab Owl: You drew a card · .*respond or pass/)).toBeTruthy();
+  p.wait(3100);
+  expect(screen.queryByLabelText(/You drew a card/)).toBeNull();
+  expect(screen.getByLabelText(/^Lab Tonic\. .*respond or pass/)).toBeTruthy();
 });

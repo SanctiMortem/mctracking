@@ -58,7 +58,7 @@ export interface TableEvent {
 }
 
 /** What just left the stack ("Lightning Bolt", "Countered by Ana's Counterspell"). */
-export interface Gone { text: string; outcome: string; iid: string | null; stopped: boolean; /** Yours, and it resolved as you meant it to: the table shows that, no line comes up for it. */ mine?: boolean }
+export interface Gone { text: string; outcome: string; iid: string | null; stopped: boolean; /** Yours, and it resolved as you meant it to: the table shows that, no line comes up for it. */ mine?: boolean; /** It drew you cards (`drewUnseen`): said in front of whatever else holds the line. */ drew?: true }
 
 const join = (...bits: (string | null | undefined | false)[]) => bits.filter(Boolean).join(' · ');
 const nameOf = (state: TableState, seat: SeatId) => state.players[seat]?.name ?? '';
@@ -236,11 +236,17 @@ export function drewUnseen(state: TableState, left: { item: StackItem; outcome: 
   const mine = n > 0 ? left.filter((h) => h.outcome === 'resolved' && h.item.kind === 'triggered' && h.item.controller === SEAT && draws(h.item.effects)).map((h) => h.item) : [];
   if (!mine.length) return null;
   const names = [...new Set(mine.map((i) => itemName(state, i)))].map((name) => { const k = mine.filter((i) => itemName(state, i) === name).length; return k > 1 ? `${name} ×${k}` : name; });
-  return { text: names.join(', '), outcome: n === 1 ? tw('event.youDrew') : tw('event.youDrewMany', { n }), iid: mine[mine.length - 1].source.iid, stopped: false };
+  return { text: names.join(', '), outcome: n === 1 ? tw('event.youDrew') : tw('event.youDrewMany', { n }), iid: mine[mine.length - 1].source.iid, stopped: false, drew: true };
 }
 
-/** The line now. Null: nothing to say, no line. */
-export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string; /** Whether these words can be read whole on the line. */ fits?: (s: string) => boolean } = {}): TableEvent | null {
+/** The line now. Null: nothing to say, no line. Cards you drew unseen are said first for their moment, before what waits for you (it stays there to be answered). */
+export function tableEvent(...[state, rules, news = {}]: Parameters<typeof eventNow>): TableEvent | null {
+  const event = eventNow(state, rules, news), { gone } = news;
+  if (!event || !gone?.drew || event.kind === 'gone') return event;
+  const drew = `${gone.text}: ${gone.outcome}`;
+  return { ...event, detail: join(drew, event.detail), ...(event.names ? { names: { ...event.names, before: `${drew} · ${event.names.before}` } } : {}) };
+}
+function eventNow(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean; /** Why it stopped for you. */ why?: string; /** Whether these words can be read whole on the line. */ fits?: (s: string) => boolean } = {}): TableEvent | null {
   if (state.phase !== 'playing') return null;
   const { play, gone, recap, passing } = news;
   const others = state.players.length > 1;
