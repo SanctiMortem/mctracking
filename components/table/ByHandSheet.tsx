@@ -39,7 +39,7 @@ import { choiceGroups } from './choiceGroups';
 import { GroupTitle } from './reveals';
 import { seenName } from './linked';
 import { pendingAll } from './pending';
-import { effectKind, fromWords, untilWords } from './stateWords';
+import { counterLabel, effectKind, fromWords, untilWords } from './stateWords';
 import { faceOf } from './BoardCard';
 import { moveTargets } from './TableSheets';
 import { spanish, tw, twHas } from './words';
@@ -227,7 +227,7 @@ export function CardByHandSheet({ state, rules, iid, onClose, dispatch, commande
           <SectionLabel>{tw('byHand.counters')}</SectionLabel>
           {zone === 'exile' ? <Text style={styles.hint}>{tw('byHand.suspendHint')}</Text> : null}
           {counterKinds.map((kind) => (
-            <Stepper key={kind} label={kind} glyph={glyphOf(kind)} value={card.counters[kind] ?? 0} testID={`hand-counter-${kind}`}
+            <Stepper key={kind} label={counterLabel(kind)} glyph={glyphOf(kind)} value={card.counters[kind] ?? 0} testID={`hand-counter-${kind}`}
               onStep={(d) => { if (d < 0 && !(card.counters[kind] ?? 0)) return; run([{ type: 'counter', seat: SEAT, iid, kind, delta: d < 0 ? -Math.min(-d, card.counters[kind] ?? 0) : d }], undefined, false); }} />
           ))}
           <View style={styles.inputRow}>
@@ -360,7 +360,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
 
       <SectionLabel>{tw('byHand.playerCounters')}</SectionLabel>
       {kinds.map((k) => (
-        <Stepper key={k} label={k} glyph={glyphOf(k)} value={p.counters?.[k] ?? 0} onStep={(d) => { if (d < 0 && !(p.counters?.[k] ?? 0)) return; run([{ type: 'player_counter', seat, kind: k, delta: d }]); }} testID={`hand-pc-${k}`} />
+        <Stepper key={k} label={counterLabel(k)} glyph={glyphOf(k)} value={p.counters?.[k] ?? 0} onStep={(d) => { if (d < 0 && !(p.counters?.[k] ?? 0)) return; run([{ type: 'player_counter', seat, kind: k, delta: d }]); }} testID={`hand-pc-${k}`} />
       ))}
       <View style={styles.inputRow}>
         <TextInput value={custom} onChangeText={setCustom} placeholder={tw('byHand.otherCounter')} placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} autoCapitalize="none" accessibilityLabel={tw('byHand.otherCounter')} testID="hand-pc-custom" />

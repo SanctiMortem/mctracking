@@ -41,6 +41,7 @@ import { canTap, poolOfWay, spendTotal, spentAnswer, surelySpent, tapped, unitsO
 import { likeHand } from './handOrder';
 import { type HandOrder, useHandOrderChoice } from './handOrderChoice';
 import { manaAmountWords } from './manaAmount';
+import { manaWords } from './logWords';
 import { emptyTap, KeyboardScroll, useOutsideTap } from './KeyboardRoom';
 import { ManaText } from './ManaText';
 import { offeredOf, oneMoreOf } from './pilePick';
@@ -1168,7 +1169,7 @@ export function PaySheet({ state, rules, held }: { state: TableState; rules: Rul
       {first.length ? <Text style={styles.manaSection}>{tw('resolvePay.makeMana')}</Text> : null}
       {first.map((f) => (
         <Row key={`first-${f.key}`} disabled={f.unpaid} label={`${tw(f.cost ? 'pay.firstCost' : 'pay.firstUse', { name: f.name, cost: f.cost ?? '' })}${f.iids.length > 1 ? ` ×${f.iids.length}` : ''}`}
-          hint={`${f.label}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
+          hint={`${manaWords(f.label)}${f.unpaid ? ` · ${tw('pay.firstUnpaid', { cost: f.cost ?? '' })}` : ''}`} onPress={() => rules.useFirst?.(ask, f)} />
       ))}
       {ask.total || poolTotal(paying) ? <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
@@ -1267,7 +1268,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
                       <ManaText style={styles.manaLabel} numberOfLines={2} accessibilityLabel={undefined}>{several ? title : label}</ManaText>
                       {alive ? <Text style={styles.hint}>{creatureWords(alive)}</Text> : null}
                       <ManaText style={styles.hint}>
-                        {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
+                        {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${manaWords(src.label)}`}
                       </ManaText>
                     </View>
                   </Pressable>

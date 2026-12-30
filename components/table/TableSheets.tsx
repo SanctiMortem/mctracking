@@ -25,7 +25,8 @@ import { chosenSubtitle, permanentStatus } from './playerStatus';
 import { hostName, linkHolder, seesFace } from './linked';
 import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
 import { tw } from './words';
-import { twn } from './stateWords';
+import { counterKind, counterLabel, twn } from './stateWords';
+import { logWords } from './logWords';
 import { copyText } from './gameStateText';
 import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenArt';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -533,12 +534,12 @@ export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableS
     <Sheet visible title={tw('card.counters')} subtitle={shownDef(state, card)?.name} onClose={onClose}>
       {kinds.map((kind) => (
         <View key={kind} style={styles.counterRow}>
-          <Text style={styles.counterName}>{kind}</Text>
-          <Pressable onPress={() => bump(kind, -1)} style={styles.stepBtnSm} disabled={!card.counters[kind]} accessibilityLabel={tw('sheets.removeCounter', { kind })}>
+          <Text style={styles.counterName}>{counterLabel(kind)}</Text>
+          <Pressable onPress={() => bump(kind, -1)} style={styles.stepBtnSm} disabled={!card.counters[kind]} accessibilityLabel={tw('sheets.removeCounter', { kind: counterKind(kind) })}>
             <Text style={styles.stepText}>−</Text>
           </Pressable>
           <Text style={styles.counterValue}>{card.counters[kind] ?? 0}</Text>
-          <Pressable onPress={() => bump(kind, 1)} style={styles.stepBtnSm} accessibilityLabel={tw('sheets.addCounter', { kind })}>
+          <Pressable onPress={() => bump(kind, 1)} style={styles.stepBtnSm} accessibilityLabel={tw('sheets.addCounter', { kind: counterKind(kind) })}>
             <Text style={styles.stepText}>+</Text>
           </Pressable>
         </View>
@@ -843,19 +844,19 @@ export const LogSheet = memo(function LogSheet({ visible, log, from, onAll, onCo
         keyExtractor={(l, i) => `${l.seq}-${i}`}
         style={styles.grid}
         renderItem={({ item }) => (onRevealLine && revealLine?.(item) ? (
-          <Pressable onPress={onRevealLine} onLongPress={onFlag ? () => onFlag(item) : undefined} delayLongPress={450} accessibilityRole="button" accessibilityLabel={`${item.text}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
+          <Pressable onPress={onRevealLine} onLongPress={onFlag ? () => onFlag(item) : undefined} delayLongPress={450} accessibilityRole="button" accessibilityLabel={`${logWords(item.text)}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
-            <ManaText style={[styles.logText, styles.logLink]}>{item.text}</ManaText>
+            <ManaText style={[styles.logText, styles.logLink]}>{logWords(item.text)}</ManaText>
           </Pressable>
         ) : onFlag ? (
-          <Pressable onLongPress={() => onFlag(item)} delayLongPress={450} accessibilityLabel={item.text} accessibilityHint={tw('report.flagLine')} style={({ pressed }) => [styles.logRow, pressed && styles.logHeld]} testID="log-line">
+          <Pressable onLongPress={() => onFlag(item)} delayLongPress={450} accessibilityLabel={logWords(item.text)} accessibilityHint={tw('report.flagLine')} style={({ pressed }) => [styles.logRow, pressed && styles.logHeld]} testID="log-line">
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
-            <ManaText style={styles.logText}>{item.text}</ManaText>
+            <ManaText style={styles.logText}>{logWords(item.text)}</ManaText>
           </Pressable>
         ) : (
           <View style={styles.logRow}>
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
-            <ManaText style={styles.logText}>{item.text}</ManaText>
+            <ManaText style={styles.logText}>{logWords(item.text)}</ManaText>
           </View>
         ))}
       />
