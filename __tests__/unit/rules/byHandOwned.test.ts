@@ -10,7 +10,7 @@ import { buildCatalog } from '@/rules/engine/catalog';
 import type { RulesAction } from '@/rules/engine/live';
 import { rulesPlug } from '@/rules/engine/server';
 import { validate, validateByHand, type TableEvent, type TableState } from '@/game';
-import { byHand, manualLine } from '@/rules/engine/byHand';
+import { byHand, manualLine, type HandLive } from '@/rules/engine/byHand';
 import { BASE, LiveTable } from './newDecksHelpers';
 
 const CARDS = { ...BASE, Hat: ['Artifact — Equipment', ''] as [string, string] };
@@ -22,7 +22,7 @@ function game() {
   const g = new LiveTable(CARDS, [['Bear', 'Hat', 'Wolf'], ['Ogre', 'Elf'], ['Hero']]).put(0, 'Bear', 'Hat', 'Wolf').put(1, 'Ogre', 'Elf');
   const bear = g.field('Bear')[0], hat = g.field('Hat')[0], wolf = g.field('Wolf')[0], ogre = g.field('Ogre', 1)[0], elf = g.field('Elf', 1)[0];
   // (A back face, for "transform".)
-  g.t = { ...g.t, defs: { ...g.t.defs, Bear: { ...g.t.defs.Bear, faces: [{ name: 'Bear', typeLine: 'Creature — Bear', oracleText: '', imageNormal: null, power: '2', toughness: '2' }, { name: 'Big Bear', typeLine: 'Creature — Bear', oracleText: '', imageNormal: null, power: '4', toughness: '4' }] } } } as TableState;
+  g.t = { ...g.t, defs: { ...g.t.defs, Bear: { ...g.t.defs.Bear, faces: [{ name: 'Bear', typeLine: 'Creature — Bear', oracleText: '', imageNormal: null, power: '2', toughness: '2' }, { name: 'Big Bear', typeLine: 'Creature — Bear', oracleText: '', imageNormal: null, power: '4', toughness: '4' }] } } } as unknown as TableState;
   g.act({ kind: 'start' });
   for (const [iid, to] of [[bear, 1], [hat, 1], [ogre, 0]] as const) g.act({ kind: 'by_hand', seat: 0, edit: { what: 'control', iid, to, until: 'permanent' } });
   g.log = [];
@@ -156,7 +156,8 @@ describe('nothing hidden is said', () => {
       expect(validateByHand(g.t, e, 0)).toBe('That card is hidden');
       expect(validate(g.t, e, 0)).toBe('That card is not yours');
       let said: string | undefined;
-      byHand({ table: g.t, snap: g.snap, settleByHand: (events, _o, line) => { said = line!(events)?.text; } } as never, 0, [e]);
+      const live: HandLive = { table: g.t, snap: g.snap, settleByHand: (events, _o, line) => { said = line!(events)?.text; } };
+      byHand(live, 0, [e]);
       expect(said).toBe("By hand: a card of Ana's → graveyard");
       expect(manualLine(g.t, [e])!([e])?.text).toBe("By hand: a card of Ana's → graveyard");
     }
