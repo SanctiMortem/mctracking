@@ -284,3 +284,16 @@ under the name. An arrow that stands 1.6 s may not lie on words. These differ fr
 3. **The shared arrow** starts where the lane's total stood, not at the attackers' row (at the name's x it ran up
    through a blocked fight and read as that fight's arrow). Its sum sits at its foot, in the place of the total: the
    total becomes the arrow. Shaft from just above the sum to the tip; all of it above the cards.
+
+## After the frames of 04f41e12 (2026-12-30), decided by the designer
+
+4. **An ability's arrow and the words' plate.** The arrow passes UNDER the plate; the words are never crossed.
+5. **A hit on a player whose name is not above the attacker** (you defend and another player is hit too; the lane
+   puts that attacker under a third player's part). No slanted arrow across another part. Rule for every arrow to an
+   opponent: if the tip under the name would be more than 24 to the side of the attacker's x, the arrow goes straight
+   up from the attacker and ends at the lane's top line, with its number. The life at that player's name still counts
+   down on landing.
+6. **The older show's skull at the end of the line** is gone with the line; the card's own skull says it. Accepted.
+7. **Views.** About 7 per arrow (9 with a number), 56 to 72 at eight, instead of the 24 written above. Accepted as
+   long as they are made once, stand still, and only three per arrow are ever animated. State when they are made
+   (lane opening or blow) and what that costs; a phone decides.
