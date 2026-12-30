@@ -23,6 +23,8 @@ jest.mock('@/components/table/combatLook', () => { const real = jest.requireActu
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { TableBoard, type BoardGame } from '@/components/table/GoldfishTable';
 import { AliasedTable } from '@/game/alias';
 import type { ServerMessage } from '@/game/engine';
@@ -122,4 +124,9 @@ it('your attacker is double-blocked: the division stands under it in the lane; a
   // eslint-disable-next-line no-console
   console.log('DIVIDE REDRAWS', JSON.stringify({ tap: drawn }));
   // (Sending it to the engine is damageAskPhone.test's: this phone's line to the table is cut in this test.)
+  // Dealt: the numbers are part of the lane's plan, they give way to the blow with the totals and are no buttons any more.
+  const worn = (id: string) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as { planOut?: unknown }).planOut;
+  p.send(ME, { kind: 'answer', seat: ME, answer: preset } as unknown as RulesAction);
+  expect([0, 1].map((k) => worn(`lane-part-${mine}-${k}`))).toEqual([expect.any(Number), expect.any(Number)]);
+  expect(part(0).props.accessibilityRole).toBeUndefined();
 });

@@ -689,6 +689,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // What the coming combat damage kills: said on the cards before it happens.
   const dying = useMemo(() => (rules?.catalog ? combatDies(state, rules.catalog.behaviourOf) : undefined), [state, rules?.catalog]);
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** …and on a table as it was (what the live show says of a card before it is hit). */
+  const ptAt = useCallback((at: TableState, iid: string) => { const was = snapshotOf(at); return was && rules?.catalog ? ptOf(at, iid, { overlay: was.overlay, behaviourOf: rules.catalog.behaviourOf }) : ptOf(at, iid); }, [rules?.catalog]);
   // Summoning-sick creatures (engine on): a small "zZ" so players see why one can't attack or tap; with a card that
   // cares (Goro-Goro), a "new" mark on creatures that entered this turn and aren't sick.
   // What stands on the combat stage (stageModel.ts): worked out when the picks or the table change, never at a mere drawing.
@@ -1499,7 +1501,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <View style={styles.rightTurn} onTouchStart={markBar} testID="bottom-bar">{turnArea}</View>
           </View>
         ) : null}
-        <BoardShow show={boardShow} places={places} tableRef={tableRef} bottom={lineH} ptFor={ptFor} />
+        <BoardShow show={boardShow} places={places} tableRef={tableRef} bottom={lineH} ptFor={ptFor} ptAt={ptAt} />
       </View>
 
       {/* ── Sheets ── */}
