@@ -46,6 +46,7 @@ import { CombatLook, FloatingHits, useCombatLookSetting } from './combatLook';
 import { ptOf, ptSaid, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
+import { panelMax } from './focusSizes';
 import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
@@ -86,6 +87,7 @@ import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from '
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { useHandOrder } from './handOrder';
+import { setHandOrder, useHandOrderChoice } from './handOrderChoice';
 import { dutyChips } from './combatDuties';
 import { castBarred } from './castBarred';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
@@ -106,6 +108,7 @@ import { ManaText } from './ManaText';
 import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
+import { setFightFrame, useFightFrame } from '@/services/labs/fightFrame';
 import { type BoardShowMode, getAwayRecap, getBoardShow, nextBoardShow, setAwayRecap, setBoardShow } from '@/services/labs/boardShow';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction, GROUP_ROW } from './focusActions';
 import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
@@ -353,7 +356,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const questionHeld = settling || reveals.open;
   // The pay sheet too, after any sheet it is opened from (the Mana sheet, the {T} picker, a graveyard): dropped by iOS, it
   // stayed open unseen, with every later payment and question behind it (Gabo, 2026-12-28: a Signet "is freezing the app").
-  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek)), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
+  const payHeld = useSheetSettle(sheet.kind !== 'none' || askingCommander || reveals.open || !!(rules && (rules.manaSheet || rules.tapPicker || rules.abilityPicker || rules.countAsk || rules.peek || (!rules.payAsk && rules.snap.pending?.seat === SEAT))), rules?.payAsk ? `${rules.payAsk.kind}|${rules.payAsk.iid}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   /** Why the lifted hand card's button is grey, once asked by tapping it. */
   const [whyOff, setWhyOff] = useState<{ iid: string; text: string } | null>(null);
@@ -403,6 +406,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const myMat = table.mats.find((m) => m.seat === SEAT)!;
   // The attack and block questions answered on the table, and the cards any other question lets this phone pick.
   const board = useBoardView();
+  const handOrder = useHandOrderChoice();
   const laneOn = useRef(false);
   const pick = useCombatPick(state, rules ?? null, laneOn);
   const pickRef = useRef(pick);
@@ -1103,6 +1107,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   };
 
   const undoWhat = useUndoName(state);
+  // (The same from one drawing to the next: a player nothing changed for is not drawn again.)
+  const openPlayer = useCallback((seat: number) => setSheet({ kind: 'player', seat }), []), openLife = useCallback(() => setSheet({ kind: 'life' }), []);
   const playersRow = (column: boolean) => <HeldLives on={blow.holding} state={state} draw={(shown) => (
     <PlayersRow
       state={shown}
@@ -1111,8 +1117,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       seats={seats}
       watching={watching}
       onWatch={watch}
-      onDetails={(seat) => setSheet({ kind: 'player', seat })}
-      onLife={() => setSheet({ kind: 'life' })}
+      onDetails={openPlayer}
+      onLife={openLife}
       beat={signal.beat}
       // Top right in portrait (Gabo); in the landscape column beside your life.
       undo={{ can: game.canUndo, onPress: () => { passTurn.off(); game.undo(); }, what: undoWhat }}
@@ -1275,12 +1281,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const paned = !!(split && theirMat && theirBox);
 
   /** The game menu's rows that stand in one place with the rules engine on and in another with it off. */
+  const fightFrame = useFightFrame();
   const menuRows = {
     untap: <SheetAction label={tw('menu.untapAll')} disabled={mulligan} onPress={() => { dispatch({ type: 'untap_all', seat: SEAT }); close(); }} />,
     token: <SheetAction label={tw('menu.token')} disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />,
     discard: <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />,
     list: <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />,
+    handOrder: <SheetAction label={tw(handOrder === 'drawn' ? 'menu.handDrawn' : 'menu.handCost')} hint={tw(handOrder === 'drawn' ? 'menu.handDrawnHint' : 'menu.handCostHint')} onPress={() => setHandOrder(handOrder === 'drawn' ? 'cost' : 'drawn')} />,
     boardShow: rules && state.players.length > 1 ? <SheetAction label={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}`)} hint={tw(`show.mode${showMode === 'stops' ? 'Stops' : showMode === 'all' ? 'All' : 'Off'}Hint`)} onPress={() => { const next = nextBoardShow(showMode); setShowMode(next); void setBoardShow(next); }} /> : null,
+    frame: rules ? <SheetAction label={tw(fightFrame === 'plate' ? 'show.framePlate' : 'show.frameCorners')} hint={tw('show.frameHint')} onPress={() => setFightFrame(fightFrame === 'plate' ? 'corners' : 'plate')} /> : null,
     recap: visit ? <SheetAction label={tw(recapOn ? 'show.backOn' : 'show.backOff')} hint={tw(recapOn ? 'show.backOnHint' : 'show.backOffHint')} onPress={() => { const next = !recapOn; setRecapOn(next); void setAwayRecap(next); if (!rules) close(); }} /> : null,
     dice: <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />,
     log: <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />,
@@ -1377,7 +1386,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               mySeat={SEAT}
               locked={mulligan}
               lift={lift}
-              maxHeight={wide ? Math.max(180, (tableH - lineH) * 0.72) : Math.max(300, (tableH - lineH) * 0.64)}
+              maxHeight={panelMax(tableH, lineH, wide)}
               wide={wide}
               onHeight={setPanelH}
               dispatch={dispatch}
@@ -1619,8 +1628,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} />
             {menuRows.dice}
             {menuRows.list}
-            {/* Two settings of what the board plays: behind one row; when only one of them applies, that one itself. */}
-            {menuRows.boardShow && menuRows.recap ? <SheetAction label={tw('menu.show')} hint={tw('menu.showHint')} onPress={() => setSheet({ kind: 'menu-show' })} /> : menuRows.boardShow ?? menuRows.recap}
+            {menuRows.handOrder}
+            {/* The settings of what the board plays and how a fight looks: behind one row; when only one of them applies, that one itself. */}
+            {menuRows.boardShow || menuRows.recap ? <SheetAction label={tw('menu.show')} hint={tw('menu.showHint')} onPress={() => setSheet({ kind: 'menu-show' })} /> : menuRows.frame}
             <SheetAction label={tw('menu.fix')} hint={tw('menu.fixHint')} onPress={() => setSheet({ kind: 'menu-fix' })} />
             {menuRows.report}
           </>
@@ -1630,6 +1640,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             {menuRows.untap}
             {menuRows.token}
             {menuRows.list}
+            {menuRows.handOrder}
             {menuRows.recap}
             {menuRows.dice}
             {menuRows.log}
@@ -1650,6 +1661,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {/* Both stay open as a setting changes: the row says what is on now. */}
       <Sheet visible={sheet.kind === 'menu-show'} title={tw('menu.showTitle')} onClose={close}>
         {menuRows.boardShow}
+        {menuRows.frame}
         {menuRows.recap}
       </Sheet>
       <Sheet visible={sheet.kind === 'menu-fix'} title={tw('menu.fixTitle')} subtitle={tw('menu.fixSub')} onClose={close}>

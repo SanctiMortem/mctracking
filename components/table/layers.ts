@@ -17,6 +17,7 @@ export const Z = {
   /** The combat lane, over their board and under the gold line; and within it: the line drawn from a blocker, the lines of the blow. */
   lane: 19,
   laneAim: 23,
+  laneShared: 24,
   laneBlow: 50,
   splitLine: 20,
   rail: 22,

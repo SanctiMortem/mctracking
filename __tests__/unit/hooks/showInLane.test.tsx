@@ -167,7 +167,7 @@ it('an attacker that dies: the total it was part of changes as its death is seen
   murder(p, 1, p.real(0, 'Bear 0'));
   await pass(1200);
   p.until(() => !p.snap.stack.items.length);
-  await pass(200);
+  await pass(100);
   expect(sum()).toBe(was);
   await pass(600);
   expect(sum()).not.toBe(was);
@@ -641,7 +641,8 @@ describe('one story, from the stop to its result', () => {
     await pass(500);
     expect(screen.getByTestId(`show-left-${bear}`)).toBeTruthy();
     expect(drawnAs(`show-left-${bear}`).transform).toEqual([{ scale: 1.2 }]);
-    expect(screen.queryAllByTestId('blow-line').every((l) => l.props.accessibilityHint === '-1')).toBe(true);
+    // (Its arrow too: whole where it goes, stageBlow.tsx `calm`.)
+    expect(screen.queryAllByTestId('blow-line')).toHaveLength(1);
   });
 
   it('BUDGET, the show itself: few drawings from its start to its end, and every motion on the native driver', async () => {

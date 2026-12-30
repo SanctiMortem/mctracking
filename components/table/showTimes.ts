@@ -8,6 +8,8 @@ export const SHOW = {
   go: 420, fade: 300, dim: 360, words: 200, still: 120, back: 200,
   /** The result: what happened to the card, how long it is held, and when everything is gone after the leave began. */
   land: 330, hold: 1100, away: 520,
+  /** Its arrows start one after another, this far apart; six of them closer, so the last lands no later. */
+  step: 120, stepSix: 90,
   /** The hold gives way to what the steps before it took (drawing, measuring), so the whole is no longer than it says; never under this. */
   leastHold: 700,
   /** Three frames kept for what no clock sees: the drawing it begins with, and the two it leaves with. */

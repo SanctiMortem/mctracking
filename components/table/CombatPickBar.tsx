@@ -21,7 +21,7 @@ import { ManaText } from './ManaText';
 import type { PtView } from './pt';
 import { TurnButton } from './RulesPanel';
 import { tableStyles } from './Sheet';
-import { useBlowNow } from './blowClock';
+import { useBlowDone, useBlowPhase } from './blowClock';
 import type { Blow } from './combatBlow';
 import { blowWords } from './laneWords';
 import type { CombatPick } from './useCombatPick';
@@ -160,7 +160,7 @@ export const LaneSays = memo(function LaneSays({ title, does, onPress, onFlag }:
 
 /** The damage moment's sentences: the beat under way, then what it came to, until the lane has closed. */
 export function BlowSays({ said }: { said: Blow }) {
-  const b = useBlowNow(), done = !b || b.landed >= b.blow.beats.length - 1;
+  const b = useBlowPhase(), done = useBlowDone();
   const { title, does } = blowWords(b?.blow ?? said, b?.beat ?? 0, done);
   return <LaneSays title={title} does={does} />;
 }

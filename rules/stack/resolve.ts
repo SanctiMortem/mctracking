@@ -3607,9 +3607,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return r.filter((x) => x !== GOLDFISH);
   };
 
+  /** The card a draw is said to come from: this item's source, where everybody sees which card it is. */
+  const drawnBy = (): { by?: string } => {
+    const iid = item.source.iid, zone = iid ? zoneOf(table, iid)?.zone : undefined;
+    return iid && !table.cards[iid]?.faceDown && !item.cast?.faceDown && (item.kind === 'spell' || (zone && zone !== 'hand' && zone !== 'library')) ? { by: iid } : {};
+  };
   /** Later effects of this item see the drawn / milled cards where they went (Growth Spiral); `catchUp` then sets right what a replacement effect changed. */
   const drawCards = (seat: SeatId, n: number) => {
-    out.tableEvents.push({ type: 'draw', seat, count: n });
+    out.tableEvents.push({ type: 'draw', seat, count: n, ...drawnBy() });
     for (const iid of library[seat].slice(0, n)) { moved[iid] = 'hand'; drawnNow.add(iid); }
     library[seat] = library[seat].slice(n);
     tally.cards_drawn_this_way += n;
@@ -3808,7 +3813,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             // 121.2, 614.11a: card by card, so what comes next in this resolution finds the cards that are really there.
             let drew = 0;
             const draw = (k: number) => {
-              out.tableEvents.push({ type: 'draw', seat, count: k, asked: true });
+              out.tableEvents.push({ type: 'draw', seat, count: k, asked: true, ...drawnBy() });
               for (const iid of library[seat].slice(0, k)) { moved[iid] = 'hand'; drawnNow.add(iid); }
               library[seat] = library[seat].slice(k);
               drew += k;

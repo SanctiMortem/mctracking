@@ -27,15 +27,22 @@ export const COMBAT_TIMES = {
   notYet: 2400,
   /** The blow (1.5 times the drawn one): a short pause; the first strike's lines, then its rest; */
   blowIn: 350,
+  /** (the lane's plan, its totals and what gets through, is gone as the pause ends: it fades this long) */
+  planOut: 200,
   strike: 450,
   strikeRest: 750,
-  /** the lines of the blow until the dead dim and the lives change; */
+  /** the blow, and the hold before the lane closes: together the time the arrows have (blowPlan.ts), one after another; */
   blow: 495,
-  /** and the hold before the lane closes. */
   hold: 1350,
-  /** One line of the blow: it stretches until `lineTip` of its time, then fades. */
-  line: 645,
-  lineTip: 0.45,
+  /** One arrow of the blow is drawn in this long; its result shows as it lands. The next one starts `arrowStep` after it. */
+  arrow: 200,
+  arrowStep: 120,
+  /** Its number: how long after its arrow it begins, and how long it takes to come up. */
+  arrowNumber: 160,
+  arrowNumberIn: 120,
+  /** All of them leave as one, with the frames; before another beat a little faster. */
+  arrowsOut: 200,
+  arrowsNext: 150,
   /** Less motion: nothing travels, the same states fade. */
   still: 120,
 } as const;
@@ -49,5 +56,5 @@ export const CARRY_LIFT = 8;
 export const TAP_LIFT = 9 / 62;
 /** Past this many opposing creatures they fade in where they stand instead of travelling. */
 export const TRAVEL_MAX = 24;
-/** The blow's lines in one beat; a fight past the last only dims its dead. */
+/** The blow's arrows in one beat; a hit past the last only shows what it did. */
 export const BLOW_LINES = 8;

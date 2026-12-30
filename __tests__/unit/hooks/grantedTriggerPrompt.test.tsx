@@ -8,7 +8,7 @@
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { pickOnTable, PROMPT_SHOW_MS, QuestionPrompt, tableChoices } from '@/components/table/RulesPanel';
 import { contextLine, promptContext } from '@/components/table/promptContext';
@@ -132,8 +132,9 @@ it('the question can be set aside to look at the table and comes back as it was;
   const c = controls(g);
   const onTable = jest.fn();
   const v = render(<QuestionPrompt state={g.t} rules={c} onTable={onTable} />);
-  // Each choice says whose card it is and where.
-  expect(screen.getByTestId(`choice-where-${bear}`).props.children).toBe("Ana's battlefield");
+  // Each choice lies under whose battlefield it is on.
+  expect(within(screen.getByTestId('choice-group-battlefield-1')).getByText(/^Ana's battlefield · \d/)).toBeTruthy();
+  expect(within(screen.getByTestId('choice-group-battlefield-1')).getAllByLabelText(/^Bear/).length).toBeGreaterThan(0);
   // Set aside (not cancelled): the bar's Answer brings it back.
   fireEvent.press(screen.getByTestId('prompt-minimise'));
   expect(c.showPrompt).toHaveBeenCalledWith(false);

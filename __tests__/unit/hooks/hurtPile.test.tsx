@@ -26,6 +26,8 @@ import { applyPatch, swapSeats } from '@/game/view';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { snapshotOf, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 import { rngOf } from '@/rules/ai/types';
+import { arrangeField } from '@/components/table/fieldLayout';
+import { layoutTable } from '@/components/table/tableLayout';
 import { declared, followUp, readCombat } from '@/components/table/combatPick';
 import { tokenGroups, twinsAmong } from '@/game/tokenGroups';
 import { defOf, JudgeTable, type Spec } from '../rules/judgeSimTable';
@@ -89,6 +91,16 @@ it('piles on a board: hurt apart, changed alone apart, the same on all of them t
   mark(t, { damage: { [all[0]]: 1 }, pumps: [] });
   expect([...twinsAmong(t.t, all).values()].map((g) => g.length)).toEqual([8]);
   expect([...twinsAmong(t.t, all, true).values()].map((g) => g.length)).toEqual([1, 7]);
+});
+
+it.each([[2, 1], [3, 2]])('of %s tokens %s hurt, each its own way: the board lays none of them over another', (n, hurt) => {
+  const t = new JudgeTable(CARDS, [{}, {}]);
+  t.manual(0, [{ type: 'token_create', seat: 0, count: n, def: SOLDIER } as unknown as TableEvent]);
+  const all = soldiers(t, 0), mat = layoutTable([0, 1], 0).mats.find((m) => m.seat === 0)!;
+  mark(t, { damage: Object.fromEntries(all.slice(0, hurt).map((x, k) => [x, k + 1])) });
+  const spots = arrangeField(t.t, mat).spots;
+  expect(all.map((x) => spots.get(x)?.piled ?? false)).toEqual(all.map(() => false));
+  expect(new Set(all.map((x) => spots.get(x)!.x)).size).toBe(n);
 });
 
 it.each([['your board', ME], ["another's board", 0]])('BUDGET, one of a pile of eight is hurt, on %s: only cards of that pile are drawn', async (_w, at) => {
