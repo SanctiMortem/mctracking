@@ -114,11 +114,16 @@ function changeWords(t: TableState, seat: SeatId, e: Numbered, all: TableEvent[]
   const card = e.type === 'counter' ? `${isOwn(t, seat, e) ? '' : `${whose(t, t.cards[e.iid]?.controller)} `}${publicName(t, e.iid)}` : '';
   return [numberWords(e, card, whose(t, e.seat), got)];
 }
-/** A plain move by hand (a counter on one's own card with its + button): its line, when an effect changed the number. */
+/** Another player's permanent that a plain move by hand acts on: a card one owns that somebody else controls (its owner may still move it). */
+const actsOnTheirs = (t: TableState, e: TableEvent) => ('iids' in e ? e.iids : 'iid' in e ? [e.iid] : []).some((x) => t.cards[x] && t.cards[x].controller !== e.seat);
+/**
+ * A plain move by hand (a card's own menu, the + button of a counter): its line, when it touches a permanent another player
+ * controls, or when an effect changed a number of one's own.
+ */
 export function manualLine(t: TableState, events: TableEvent[]): HandLine | undefined {
-  if (!events.some(isNumbered)) return undefined;
+  if (!events.some((e) => isNumbered(e) || actsOnTheirs(t, e))) return undefined;
   return (became) => {
-    const words = events.flatMap((e) => (isNumbered(e) ? changeWords(t, e.seat, e, events, became, true) : []));
+    const words = events.flatMap((e) => (actsOnTheirs(t, e) ? eventWords(t, e.seat, e, events, became) : isNumbered(e) ? changeWords(t, e.seat, e, events, became, true) : []));
     return words.length ? { type: 'hand_note', seat: events[0].seat, text: `By hand: ${words.join('; ')}` } : null;
   };
 }
@@ -128,13 +133,21 @@ export function manualLine(t: TableState, events: TableEvent[]): HandLine | unde
  * the actor's own. `all`: the events asked for; `became`: what they became.
  */
 function eventWords(t: TableState, seat: SeatId, e: TableEvent, all: TableEvent[], became: TableEvent[]): string[] {
-  const card = (iid: string) => { const c = t.cards[iid]; return c && c.owner !== seat && c.controller !== seat ? `${whose(t, c.controller)} ${publicName(t, iid)}` : null; };
+  // (Whose: its controller's, 110.2, whoever owns it. A card in a hand or library is never named.)
+  const theirs = (iid: string) => !!t.cards[iid] && t.cards[iid].controller !== seat;
+  const named = (iid: string) => {
+    const by = theirs(iid) ? whose(t, t.cards[iid].controller) : '';
+    if (/^(hand|library)$/.test(zoneOf(t, iid) ?? '')) return `a card${by && ` of ${by}`}`;
+    return `${by && `${by} `}${publicName(t, iid)}`;
+  };
+  const card = (iid: string) => (theirs(iid) ? named(iid) : null);
   switch (e.type) {
     case 'move': {
       // Where each really went: "exile it instead", saved from being destroyed, a commander to the command zone (614.6, 614.8, 903.9).
       const to = (iid: string): ZoneId | null => became.reduce<ZoneId | null>((z, x) => (x.type === 'move' && x.iids.includes(iid) ? x.to : z), null);
       const groups = new Map<ZoneId | null, string[]>();
-      for (const iid of e.iids) { const c = card(iid); if (c) groups.set(to(iid), [...(groups.get(to(iid)) ?? []), c]); }
+      // (From the battlefield to the battlefield it only lies elsewhere: nothing to say, and nobody gains control of it.)
+      for (const iid of e.iids) { const c = e.to === 'battlefield' && zoneOf(t, iid) === 'battlefield' ? null : card(iid); if (c) groups.set(to(iid), [...(groups.get(to(iid)) ?? []), c]); }
       const place = (z: ZoneId) => (z === 'battlefield' ? `the battlefield, under ${nameOf(t, seat)}'s control` : z === 'hand' || z === 'library' ? `its owner's ${ZONE_WORDS[z]}` : ZONE_WORDS[z]);
       return [...groups].map(([z, list]) => (z ? `${list.join(', ')} → ${place(z)}` : `${list.join(', ')} → ${place(e.to)}: it didn't go there, an effect kept it where it was`));
     }
@@ -142,11 +155,18 @@ function eventWords(t: TableState, seat: SeatId, e: TableEvent, all: TableEvent[
     case 'counter': case 'life': case 'poison': case 'player_counter': return changeWords(t, seat, e, all, became, isOwn(t, seat, e));
     case 'goad': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${e.end ? 'no longer goaded' : 'goaded'}: ${list.join(', ')}`] : []; }
     case 'phase': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${list.join(', ')} phased ${e.out ? 'out' : 'in'}`] : []; }
-    case 'choose': { const c = card(e.iid); return c ? [e.value === null ? `cleared "${e.key.replace(/_/g, ' ')}" on ${c}` : `${e.key.replace(/_/g, ' ')} "${e.value}" on ${c}`] : []; }
+    case 'choose': {
+      const c = card(e.iid), key = e.key.replace(/_/g, ' ');
+      if (!c || e.key === 'exertedBy') return []; // (Said with "exerted".)
+      // (A chosen player by name, never by seat number.)
+      const value = e.value !== null && /^(player|opponent)$/.test(e.key) && /^\d+$/.test(e.value) ? nameOf(t, Number(e.value)) : e.value;
+      return [value === null ? `cleared "${key}" on ${c}` : `${key} "${value}" on ${c}`];
+    }
     case 'monstrous': { const c = card(e.iid); return c ? [e.off ? `${c} is no longer monstrous` : `${c} became monstrous`] : []; }
     case 'become_copy': { const c = card(e.iid); return c ? [e.of === null ? `${c} is no longer a copy` : `${c} became a copy of ${t.defs[e.of]?.name ?? 'a card'}`] : []; }
     case 'transform': { const c = card(e.iid); return c ? [`transformed ${c}`] : []; }
-    case 'attach': { const c = card(e.iid) ?? (e.to ? card(e.to) : null); return c ? [`attached ${publicName(t, e.iid)}${e.to ? ` to ${publicName(t, e.to)}` : ''}`] : []; }
+    case 'flip': { const c = card(e.iid); return c ? [`turned ${c} face ${e.faceDown ? 'down' : 'up'}`] : []; }
+    case 'attach': return theirs(e.iid) || (e.to && theirs(e.to)) ? [e.to ? `attached ${named(e.iid)} to ${named(e.to)}` : `unattached ${named(e.iid)}`] : [];
     case 'designation': return [`${nameOf(t, e.seat)} ${e.which === 'monarch' ? 'becomes the monarch' : 'takes the initiative'}`];
     case 'venture': return e.seat === seat ? [] : [`${nameOf(t, e.seat)} ventures into ${e.dungeon}: ${e.room}`];
     case 'dungeon_completed': return e.seat === seat ? [] : [`${nameOf(t, e.seat)} completed a dungeon`];

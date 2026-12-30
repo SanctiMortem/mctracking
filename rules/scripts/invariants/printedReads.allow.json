@@ -514,7 +514,6 @@
   {"fn": "withBattleRules", "kind": "field", "expr": "def.faces?.[i]?.typeLine", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
 ],
 "rules/engine/byHand.ts": [
-  {"fn": "eventWords.card", "kind": "owner", "expr": "c.owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "eventWords", "kind": "field", "expr": "t.defs[e.of]?.name", "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"}
 ],
 "rules/engine/catalog.ts": [
