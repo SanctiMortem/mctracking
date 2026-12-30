@@ -16,6 +16,8 @@ window.__arrows=()=>{const out={layers:Object.fromEntries(['under','middle','ove
  const cards=q('[data-testid^="stage-card-"]').filter((e)=>e.getBoundingClientRect().width>4).map((e)=>{const i=e.dataset.testid.slice(11),im=e.querySelector('img')??e;return{i,who:nm(i),seat:own(i),at:R(im),o:O(im.tagName==='IMG'?im.parentElement:im),pt:PT(e)}});
  // (With the spell's story: the cards it lights.)
  out.cards=[...cards,...q('[data-testid="board-show"] [data-testid]').filter((e)=>/^show-(hit|dead|left)-/.test(e.dataset.testid)).map((e)=>{const [,as,i]=e.dataset.testid.match(/^show-(\\w+)-(.+)$/),im=e.querySelector('img')??e;return{i,who:nm(i),seat:own(i),at:R(im),o:O(im.tagName==='IMG'?im.parentElement:im),pt:as+' '+PT(e),lit:true}})];
+ // Every power and toughness written on the table itself, under the spell's show or not.
+ out.small=q('[dir]').filter((e)=>/^-?\\d+\\/-?\\d+$/.test(T(e))&&!e.querySelector('[dir]')&&!e.closest('[data-testid="board-show"]')&&e.getBoundingClientRect().width>2).map((e)=>{let c='';for(let x=e,j=0;x&&j<3;x=x.parentElement,j++){const b=getComputedStyle(x).backgroundColor;if(!/, 0\\)$|transparent/.test(b)){c=b;break}}return{t:T(e)+' '+c,o:O(e),at:R(e)}});
  out.fell=q('[data-testid^="lane-fell-"]').map((e)=>e.dataset.testid.slice(10));
  out.doors=q('[data-testid="combat-lane"] [aria-label*="'+(window.__lands??'lands')+'"]').map((e)=>({t:T(e.querySelector('[dir]')),at:R(e)}));
  out.chips=[1,2,3].map((s)=>T(id('player-'+s)).match(/\\d+/)?.[0]);out.you=q('[role="button"]').filter((e)=>/^\\d+$/.test(T(e))&&e.getBoundingClientRect().y<140).map(T)[0];
@@ -71,6 +73,7 @@ export async function arrows({ size, width, height, ev, send, say, sleep, start,
     for (let j = 0; j < 330; j++) {
       const ms = j * STEP; if (j) await ev(`__clock.to(${at + ms + j * 1e-3})`); const x = await ev('__arrows()'); x.ms = Math.round(ms * 10) / 10; rows.push(x);
       if (ms >= next - 0.5) { const d = await grab(); frames.push([String(next), d]); if (next % 50 === 0) fs.writeFileSync(path.join(out, `${name(m, 'f-' + String(next).padStart(4, '0'))}.png`), Buffer.from(d, 'base64')); next += 50; }
+      const down = x.arrows.filter((a) => a.head >= 0.999).length; if (down > (rows.at(-2)?.arrows.filter((a) => a.head >= 0.999).length ?? 0)) save(m, `land-${String(Math.round(ms)).padStart(4, '0')}`, await grab());
       if (!x.open && shut1 === null) { shut1 = ms; say(`  the lane lets go at ${Math.round(ms)}`); }
       if (shut1 !== null && ms > shut1 + 1100) break;
     }
