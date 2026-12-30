@@ -34,7 +34,7 @@ for (const file of process.argv.slice(2)) {
       let res = null, what = '';
       if (to) {
         const k = to.lit ? (x) => x.cards.find((c) => c.i === to.i && c.lit) : (x) => x.cards.find((c) => c.i === to.i && !c.lit), was = k(first), ch = run.rows.find((x) => { const c = k(x); return x.fell?.includes(to.i) || (c && (c.pt !== was.pt || c.o < was.o - 0.02)); });
-        res = ch ? ch.ms - z : null; const e = k(run.rows.at(-1)); what = run.rows.at(-1).fell?.includes(to.i) || /^dead/.test(e?.pt ?? '') ? 'skull' : e && e.pt !== was.pt ? e.pt.split(' ').find((q) => q.includes('/')) + ' ' + colour(e.pt) : '';
+        res = ch ? ch.ms - z : null; const e = k(run.rows.at(-1)); what = run.rows.at(-1).fell?.includes(to.i) || /^dead/.test(e?.pt ?? '') ? 'skull' : e && e.pt !== was.pt ? e.pt.split(' ').find((q) => q.includes('/')) + ' ' + colour(e.pt.slice(e.pt.indexOf('rgb'))) : '';
         a.last = !first.arrows.slice(i + 1).some((q) => { const o = at([q.tip[0] + Math.cos(q.a), q.tip[1] + Math.sin(q.a)])[0]; return q.z === 'over' && o?.i === to.i; });
       }
       const verdict = !to ? 'see lives' : !a.last ? 'a later arrow shows it' : res === null ? 'NO CHANGE SEEN' : `${Math.round(res - lands)} ms after`;
