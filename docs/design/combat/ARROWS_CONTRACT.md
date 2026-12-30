@@ -268,3 +268,19 @@ in the hand-over.
    signed on its own.
 7. **Where a spell's arrow starts.** As the prototype: arrows to cards from the foot of the words' plate, arrows to
    players from the spell itself.
+
+## After the first real frames (523681ac, 2026-12-29), decided by the designer
+
+Seen on `arrows-plate/375x812-shared-at500.png`, `-full-at1200.png`, `-fight-at1200.png`. The real lane carries words
+the prototype did not: its own total ("14 at Ana"), a number over each attacker that gets through, and "5 lands up"
+under the name. An arrow that stands 1.6 s may not lie on words. These differ from what Gabo saw; say so.
+
+1. **The lane's plan gives way to the blow.** The lane's totals ("14 at Ana") and the numbers and small arrows over
+   attackers fade out during the pause, from 150 to 350 ms, opacity only, and do not come back (the lane closes
+   after). From then on the arrows, their numbers and the lives say it. One opacity on parts that exist; no card
+   drawn again. With less motion: the same fade in 120 ms.
+2. **The tip of an arrow to a player** ends 1 under the whole name block, the "lands up" line included, not under the
+   name. Nothing of that block is covered or faded.
+3. **The shared arrow** starts where the lane's total stood, not at the attackers' row (at the name's x it ran up
+   through a blocked fight and read as that fight's arrow). Its sum sits at its foot, in the place of the total: the
+   total becomes the arrow. Shaft from just above the sum to the tip; all of it above the cards.
