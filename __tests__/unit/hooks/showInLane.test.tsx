@@ -620,11 +620,11 @@ describe('one story, from the stop to its result', () => {
     const p = await start(), bear = p.seen(0, 'Bear 0');
     murder(p, 1, p.real(0, 'Bear 0'), false, card);
     await pass(1200);
-    expect(screen.queryAllByTestId('blow-line')).toHaveLength(0);
+    expect(screen.queryAllByTestId('spell-arrow')).toHaveLength(0);
     p.until(() => !p.snap.stack.items.length);
     await pass(600);
     expect(screen.getByTestId(`show-${now}-${bear}`)).toBeTruthy();
-    expect(screen.getAllByTestId('blow-line')).toHaveLength(1);
+    expect(screen.getAllByTestId('spell-arrow')).toHaveLength(1);
     // (Never what it was going to do, once it has.)
     expect(screen.queryByTestId('show-aim')).toBeNull();
     if (says) expect(screen.getByTestId('show-words')).toHaveTextContent(new RegExp(`${says.replace(/\+/g, '\\+')}$`)); else expect(screen.queryByTestId('show-words')).toBeNull();
@@ -692,8 +692,8 @@ describe('one story, from the stop to its result', () => {
     await pass(500);
     expect(screen.getByTestId(`show-left-${bear}`)).toBeTruthy();
     expect(drawnAs(`show-left-${bear}`).transform).toEqual([{ scale: 1.2 }]);
-    // (Its arrow too: whole where it goes, stageBlow.tsx `calm`.)
-    expect(screen.queryAllByTestId('blow-line')).toHaveLength(1);
+    // (Its arrow too: whole where it goes, bowArrows.tsx `calm`.)
+    expect(screen.queryAllByTestId('spell-arrow')).toHaveLength(1);
   });
 
   it('BUDGET, the show itself: few drawings from its start to its end, and every motion on the native driver', async () => {

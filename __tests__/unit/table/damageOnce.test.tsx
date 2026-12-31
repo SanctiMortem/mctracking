@@ -64,7 +64,7 @@ const fight = (strikes: Strike[], over: object = {}): Shown => ({ moment: { id: 
 /** What the show writes at each creature, off the picture it draws. */
 const written = (s: Shown, p = places) => {
   const at = { x: 0, y: 0, width: 390, height: 600 }, to = new Map<string, number>();
-  for (const a of sceneOf(s, p, new Map(), { root: at, table: at, boxes: new Map(), bottom: 0 }).arrows) { const iid = /^k.*>(.*)$/.exec(a.key)?.[1]; if (iid) to.set(iid, (to.get(iid) ?? 0) + a.n); }
+  for (const a of sceneOf(s, p, new Map(), { root: at, table: at, boxes: new Map(), bottom: 0 }).arrows) { const iid = /^k.*>(.*)$/.exec(a.key)?.[1]; if (iid) to.set(iid, (to.get(iid) ?? 0) + a.n!); }
   return to;
 };
 const said = (s: Shown, p = places) => { const it = saidBy([s], p, new Map()); expect(it).toEqual(written(s, p)); return it; };
