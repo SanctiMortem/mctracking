@@ -22,6 +22,7 @@ import { type Bow, bowOf } from '@/components/table/bowPaths';
 import type { Moment } from '@/components/table/moments';
 import { arrowsOf } from '@/components/table/ShowStage';
 import { type Lit, type Stage, stageOf } from '@/components/table/showPlaces';
+import { SHOW } from '@/components/table/showTimes';
 import type { TableState } from '@/game';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -143,6 +144,13 @@ describe('how they come and go', () => {
     screen.unmount();
     render(<SpellArrows arrows={arrows} leaving={false} calm />);
     expect(mockAsked.map((a) => a.reduceMotion)).toEqual(['never']);
+  });
+  it('less motion: they leave in the 120 the show leaves in, not after it', () => {
+    const r = render(<SpellArrows arrows={arrows} leaving={false} calm />);
+    mockAsked.length = 0;
+    r.rerender(<SpellArrows arrows={arrows} leaving calm />);
+    expect(mockAsked).toEqual([{ to: 0, ms: 120, reduceMotion: 'never' }]);
+    expect(SHOW.still).toBe(120);
   });
   it('none before the result; as the show starts back they fade as one in 200; under a finger they are gone; what comes while it leaves is not seen', () => {
     const r = render(<SpellArrows arrows={null} leaving={false} calm={false} />);

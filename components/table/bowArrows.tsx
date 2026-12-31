@@ -45,10 +45,10 @@ export const BowArrows = memo(function BowArrows({ arrows, t, calm }: { arrows: 
   );
 });
 
-/** Those of a spell's result, all of it in one layer. `leaving`: the show starts back, they fade as one; what comes after that is not drawn. */
+/** Those of a spell's result, all of it in one layer. `leaving`: the show starts back, they fade as one (with less motion in the show's own time: it is gone by then); what comes after that is not drawn. */
 export const SpellArrows = memo(function SpellArrows({ arrows, leaving, calm }: { arrows: readonly BowArrow[] | null; leaving: boolean; calm: boolean }) {
   const { t, out, leave } = useBowClock(arrows);
-  useEffect(() => { if (leaving) leave(C.arrowsOut); }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (leaving) leave(calm ? SHOW.still : C.arrowsOut); }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
   const style = useAnimatedStyle(() => ({ opacity: out.value }));
   return arrows?.length ? <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none" testID="spell-arrows"><BowArrows arrows={arrows} t={t} calm={calm} /></Animated.View> : null;
 });
