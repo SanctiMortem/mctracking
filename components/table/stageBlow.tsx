@@ -1,5 +1,5 @@
 /**
- * The arrows of the damage moment (CombatStage.tsx, ShowStage.tsx): made ready beforehand, each laid where its hit goes
+ * The arrows of the damage moment (CombatStage.tsx): made ready beforehand, each laid where its hit goes
  * when the beat starts, then only stretched, moved and faded, all on one clock of the UI thread. Once drawn an arrow
  * stands still; they leave as one. (jest.setup.js stands in for this file, stageBlow.test.tsx tests the real one.)
  */
@@ -28,7 +28,7 @@ const after = (wait: number, to: number, ms: number) => withDelay(wait, steady(t
  * `run`: a new one starts the arrows; null: made ready, none out. `last`: they stand until `run` is null or another; else
  * they are gone by `next`, ms from their start. `calm`: nothing travels, each fades in whole at its own time.
  */
-export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, cut = false, z = Z.laneBlow }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** With less motion what they lie on goes at once: they go in that same drawing, or they would point at other cards. */ cut?: boolean; /** Over what; 0: over what comes before it only. */ z?: number }) {
+export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, cut = false }: { arrows: ArrowPath[]; run: string | null; next?: number; calm: boolean; /** With less motion what they lie on goes at once: they go in that same drawing, or they would point at other cards. */ cut?: boolean }) {
   const T = useTableColors();
   const t = useSharedValue(0), out = useSharedValue(1);
   // (They stay as they were while they leave.)
@@ -64,7 +64,7 @@ export const BlowArrows = memo(function BlowArrows({ arrows, run, next, calm, cu
           {slots.map((p, i) => (p?.middle ? <Shaft key={i} t={t} p={p} color={p.red ? T.danger : T.accent} dark={dark} calm={calm} /> : null))}
         </Animated.View>
       ) : null}
-      <Animated.View style={[StyleSheet.absoluteFill, { zIndex: z }, leave]} pointerEvents="none" testID="blow-over">
+      <Animated.View style={[StyleSheet.absoluteFill, { zIndex: Z.laneBlow }, leave]} pointerEvents="none" testID="blow-over">
         {slots.map((p, i) => (p?.under || p?.middle ? null : <Shaft key={`s${i}`} t={t} p={p} color={p?.red ? T.danger : T.accent} dark={dark} calm={calm} />))}
         {slots.map((p, i) => <Head key={`h${i}`} t={t} p={p} color={p?.red ? T.danger : T.accent} dark={dark} calm={calm} />)}
         {slots.map((p, i) => (p && p.n !== null ? <Says key={`n${i}`} t={t} p={p} color={p.red ? T.danger : T.accent} bg={T.bg} text={T.text} font={T.fontMedium} calm={calm} /> : null))}

@@ -1,5 +1,6 @@
 /**
- * Where the arrows of the show without the lane lie (docs/design/combat/BOWED_ARROWS_CONTRACT.md, sections 2 to 5): the
+ * Where the bowed arrows lie: those of the show without the lane (docs/design/combat/BOWED_ARROWS_CONTRACT.md, sections 2
+ * to 5) and a spell's (SPELL_ARROWS_CONTRACT.md, section 4), one way of bowing for both: the
  * lane's arrow on a curve that bows like the spark did, or wider, to pass beside the cards that stand between the two.
  * Points of the show. Pure, worked out once as a moment is laid out; bowArrows.tsx draws them.
  */
@@ -10,7 +11,7 @@ export interface Point { x: number; y: number }
 /** A quadratic curve: `from` to `to`, drawn towards `ctl`. */
 export interface Bow { from: Point; ctl: Point; to: Point }
 
-const OUT = 3, INTO = 5, TUCK = 5.9;
+const INSET = { out: 3, into: 5 }, TUCK = 5.9;
 /** Where on its curve a number may stand, the first choice first; its bead is this tall, and this clear of what it must not touch. */
 const SAYS = [0.56, 0.44, 0.68, 0.32, 0.8, 0.2], BEAD = 16, CLEAR = 2;
 /** A card of the size the wider bows are meant for: they grow with the cards. */
@@ -31,11 +32,12 @@ const bent = (from: Point, to: Point, side: number): Bow => {
  * The arrow's way. `to`: a card, or the point by a player where it lands. `way`: the cards it must not cross. `table`: what
  * it must stay inside of (an arrow to a player leaves it only towards them). `answers`: its target hit its source, and
  * that arrow was made first. `board`: those of `way` that lie on the table (not lifted by the show): how wide the ones
- * between the two are says how wide to bow.
+ * between the two are says how wide to bow. `inset`: how far inside the edge of what it leaves it begins, and of the card
+ * it goes to its tip ends.
  */
-export function bowOf(source: Box, to: Box | Point, way: readonly Box[], table: Box, answers = false, board: readonly Box[] = way): Bow {
+export function bowOf(source: Box, to: Box | Point, way: readonly Box[], table: Box, answers = false, board: readonly Box[] = way, inset: { out: number; into: number } = INSET): Bow {
   const card = 'width' in to ? to : null, a = mid(source), b = card ? mid(card) : (to as Point);
-  const ends = (p: Point, q: Point) => ({ from: edge(source, p, OUT), to: card ? edge(card, q, INTO) : b });
+  const ends = (p: Point, q: Point) => ({ from: edge(source, p, inset.out), to: card ? edge(card, q, inset.into) : b });
   const e = ends(b, a), dx0 = e.to.x - e.from.x;
   // (An answer turns as the first did, which from its own end is the other side. Also where one stands straight over the other.)
   const side = (answers ? -dx0 : dx0) >= 0 ? -1 : 1;
@@ -70,7 +72,10 @@ export interface BowArrow {
   key: string;
   bow: Bow;
   red: boolean;
-  n: number;
+  /** Said on it; null: nothing is. */
+  n: number | null;
+  /** The table's scale: how thick it is drawn. */
+  k: number;
   /** When it starts, in ms from the moment's drawing. */
   at: number;
   /** The middle of its number. */
@@ -85,36 +90,37 @@ export interface BowArrow {
 
 const n1 = (v: number) => Math.round(v * 100) / 100;
 /** The same arrow as it is drawn. */
-export function arrowOf(key: string, bow: Bow, o: { red: boolean; n: number; at: number }): BowArrow {
-  const { from, to, ctl } = bow, dx = to.x - from.x, dy = to.y - from.y, length = Math.max(1, Math.hypot(dx, dy)), ux = dx / length, uy = dy / length;
+export function arrowOf(key: string, bow: Bow, o: { red: boolean; n: number | null; at: number; k?: number }): BowArrow {
+  const { from, to, ctl } = bow, k = o.k ?? 1, room = 2 * k, dx = to.x - from.x, dy = to.y - from.y, length = Math.max(1, Math.hypot(dx, dy)), ux = dx / length, uy = dy / length;
   const cx = (ctl.x - from.x) * ux + (ctl.y - from.y) * uy, cy = (ctl.y - from.y) * ux - (ctl.x - from.x) * uy;
   const flat: Bow = { from: { x: 0, y: 0 }, ctl: { x: cx, y: cy }, to: { x: length, y: 0 } };
   // The line ends behind the head's notch: so far before the tip, along the curve.
   let t = 1, back = 0, p = flat.to;
-  while (t > 0.1 && back < TUCK) { t -= 0.005; const q = on(flat, t); back += Math.hypot(q.x - p.x, q.y - p.y); p = q; }
+  while (t > 0.1 && back < TUCK * k) { t -= 0.005; const q = on(flat, t); back += Math.hypot(q.x - p.x, q.y - p.y); p = q; }
   // (Where a bow leaves the straight way's two ends, its turning point is farther out than they are.)
   const turn = cx < 0 || cx > length ? on(flat, cx / (2 * cx - length)).x : 0;
-  const x0 = Math.min(0, turn) - 2, x1 = Math.max(length, turn) + 2, y0 = Math.min(0, cy / 2) - 2, y1 = Math.max(0, cy / 2) + 2;
+  const x0 = Math.min(0, turn) - room, x1 = Math.max(length, turn) + room, y0 = Math.min(0, cy / 2) - room, y1 = Math.max(0, cy / 2) + room;
   const at = (q: Point) => `${n1(q.x - x0)} ${n1(q.y - y0)}`;
   return {
-    key, bow, ...o, says: on(bow, SAYS[0]), angle: Math.atan2(dy, dx), length, cx, cy,
+    key, bow, ...o, k, says: on(bow, SAYS[0]), angle: Math.atan2(dy, dx), length, cx, cy,
     box: { x: x0, y: y0, width: Math.ceil(x1 - x0), height: Math.ceil(y1 - y0) }, d: `M${at(flat.from)}Q${at({ x: cx * t, y: cy * t })} ${at(p)}`,
   };
 }
 
 /** The bead a number stands on: as wide as its digits need. */
-const bead = (p: Point, n: number): Box => { const width = Math.max(BEAD, String(n).length * 6 + 8); return { x: p.x - width / 2, y: p.y - BEAD / 2, width, height: BEAD }; };
+const bead = (p: Point, n: number, k: number): Box => { const width = Math.max(BEAD, String(n).length * 6 + 8) * k, height = BEAD * k; return { x: p.x - width / 2, y: p.y - height / 2, width, height }; };
 const shared = (a: Box, b: Box, by = 0) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + by) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + by);
 /**
- * Each number where it can be read: on its own curve, clear of the words and of the numbers placed before it (the contract,
+ * Each number where it can be read: on its own curve, clear of `keep` (the words; a spell's own card and its plate) and of the numbers placed before it (the contract,
  * section 11.2); where no place is, the one with the least of it covered.
  */
-export function placeNumbers(arrows: readonly BowArrow[], says: Box | null): BowArrow[] {
-  const taken: Box[] = says ? [says] : [];
+export function placeNumbers(arrows: readonly BowArrow[], keep: readonly Box[]): BowArrow[] {
+  const taken: Box[] = [...keep];
   return arrows.map((a) => {
-    const at = SAYS.map((t) => on(a.bow, t)), covered = (p: Point) => taken.reduce((v, b) => v + shared(bead(p, a.n), b), 0);
-    const p = at.find((q) => taken.every((b) => !shared(bead(q, a.n), b, CLEAR))) ?? at.reduce((best, q) => (covered(q) < covered(best) ? q : best));
-    taken.push(bead(p, a.n));
+    if (a.n === null) return a;
+    const n = a.n, at = SAYS.map((t) => on(a.bow, t)), covered = (p: Point) => taken.reduce((v, b) => v + shared(bead(p, n, a.k), b), 0);
+    const p = at.find((q) => taken.every((b) => !shared(bead(q, n, a.k), b, CLEAR))) ?? at.reduce((best, q) => (covered(q) < covered(best) ? q : best));
+    taken.push(bead(p, n, a.k));
     return { ...a, says: p };
   });
 }

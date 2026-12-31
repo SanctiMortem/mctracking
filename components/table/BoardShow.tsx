@@ -540,7 +540,7 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   const cost = (h: number) => covered(h) + Math.abs(h - line) * 20;
   const y = heights.reduce((best, h) => (cost(h) < cost(best) ? h : best), heights[0] ?? line);
   const strip = { y, left: ox + 8, width: at.table.width - 16 };
-  return { dim: table, looks, lines, arrows: placeNumbers(arrows, wordsBox(strip, at.says)), strokes, nums, tallies, strip };
+  return { dim: table, looks, lines, arrows: placeNumbers(arrows, [wordsBox(strip, at.says) ?? []].flat()), strokes, nums, tallies, strip };
 }
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);

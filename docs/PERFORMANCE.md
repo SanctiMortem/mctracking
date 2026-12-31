@@ -179,6 +179,9 @@ ever adds.
   transform and opacity on the UI thread, nothing drawn again while they grow. Each creature that dies of one has one view
   more, so that its skull waits for the landing. Their ways are worked out once a moment (`bowPaths.ts`), about 2.5 ms for
   six with 88 cards in sight, on the laptop as an interpreter.
+- **A spell's arrows** (ShowStage) bow the same way since 2026-12-30: five views each, seven with a number (straight they
+  were three and five), made as the result opens and not before. Six ways among twenty other lit cards, once a result, on
+  the laptop as an interpreter: 1.6 to 3 ms on a phone's table, 3 to 7 on an iPad's.
 
 ## Not measured
 

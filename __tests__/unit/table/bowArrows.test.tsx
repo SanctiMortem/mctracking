@@ -86,21 +86,21 @@ it('less motion on the phone: the clock still runs, so each arrow comes at its o
 
 describe('where its number stands', () => {
   const up = (x: number, n = 3) => arrowOf(`${x}`, bowOf(card(x, 500), card(x, 100), [], TABLE), { red: true, n, at: 0 });
-  const box = (a: { says: { x: number; y: number }; n: number }) => { const w = Math.max(16, String(a.n).length * 6 + 8); return { x: a.says.x - w / 2, y: a.says.y - 8, width: w, height: 16 }; };
+  const box = (a: { says: { x: number; y: number }; n: number | null }) => { const w = Math.max(16, String(a.n).length * 6 + 8); return { x: a.says.x - w / 2, y: a.says.y - 8, width: w, height: 16 }; };
   const apart = (p: ReturnType<typeof box>, q: ReturnType<typeof box>) => p.x >= q.x + q.width + 2 || q.x >= p.x + p.width + 2 || p.y >= q.y + q.height + 2 || q.y >= p.y + p.height + 2;
-  it('nothing in its way: a little past the middle, as ever', () => { const a = up(200); expect(placeNumbers([a], null)[0].says).toEqual(on(a.bow, 0.56)); });
+  it('nothing in its way: a little past the middle, as ever', () => { const a = up(200); expect(placeNumbers([a], [])[0].says).toEqual(on(a.bow, 0.56)); });
   it('never under the words: the next place on its own curve that is clear', () => {
-    const a = up(200), says = { x: 50, y: on(a.bow, 0.56).y - 12, width: 300, height: 32 }, [p] = placeNumbers([a], says);
+    const a = up(200), says = { x: 50, y: on(a.bow, 0.56).y - 12, width: 300, height: 32 }, [p] = placeNumbers([a], [says]);
     expect(p.says).toEqual(on(a.bow, 0.44));
     expect(apart(box(p), says)).toBe(true);
   });
   it('three close together: none touches another, the first keeps its place', () => {
-    const all = placeNumbers([up(190, 6), up(200, 3), up(210, 12)], null);
+    const all = placeNumbers([up(190, 6), up(200, 3), up(210, 12)], []);
     expect(all[0].says).toEqual(on(all[0].bow, 0.56));
     for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) expect(apart(box(all[i]), box(all[k]))).toBe(true);
   });
   it('no place is clear: the one least covered', () => {
-    const a = up(200), low = on(a.bow, 0.2).y, [p] = placeNumbers([a], { x: 0, y: 0, width: 390, height: low });
+    const a = up(200), low = on(a.bow, 0.2).y, [p] = placeNumbers([a], [{ x: 0, y: 0, width: 390, height: low }]);
     expect(p.says).toEqual(on(a.bow, 0.2));
   });
   it('the room of the words, with their shade: a line, several, and the phone\'s larger letters', () => {

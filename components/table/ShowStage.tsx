@@ -3,7 +3,7 @@
  * the cards it is about are lit where they stand, the words lie on a plate. It stays while the game waits for you, tells the
  * result from the same picture, and goes back the way it came. All of it is this layer's own: the table is not drawn for it
  * (docs/PERFORMANCE.md), and at most four things move, each by transform and opacity on the native driver: the spell, the lit
- * cards (one clock), the plate, the arrows (one clock, stageBlow.tsx). What an arrow did shows as it lands, on that card alone.
+ * cards (one clock), the plate, the arrows (one clock, bowArrows.tsx). What an arrow did shows as it lands, on that card alone.
  */
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +16,8 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { aimWords, Glow, Mark, momentWords, type Places, type Shown, type Stood } from './BoardShow';
 import { landsAt } from './blowPlan';
+import { SpellArrows } from './bowArrows';
+import { type BowArrow, arrowOf, bowOf, placeNumbers } from './bowPaths';
 import { COMBAT_EASE } from './combatTimes';
 import { arrive, cover, strike, uncover } from './laneHold';
 import type { PtView } from './pt';
@@ -23,8 +25,7 @@ import { tableStyles, useTableColors } from './Sheet';
 import { measured, playerBox } from './showSpots';
 import { cameWords, type Lit, type Stage, stageOf, willOf } from './showPlaces';
 import { DIM, SHOW } from './showTimes';
-import { ARROW, type ArrowPath, edge, pathOf } from './stageArrows';
-import { BlowArrows } from './stageBlow';
+import { ARROW } from './stageArrows';
 import type { Box } from './tableLayout';
 
 const EASE = Easing.bezier(...COMBAT_EASE);
@@ -34,20 +35,28 @@ const SETTLE_MS = 300;
 const FRAME = 17;
 const mid = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const stepOf = (n: number) => (n > 5 ? SHOW.stepSix : SHOW.step);
+/** The table a lit card is drawn from, and whether it lies on its side there (in the lane it stands upright). */
+const tableOf = (k: Lit, open: Shown, result: Shown | null) => (k.from === 'before' && result ? result.before : (result ?? open).after);
+const cardOf = (k: Lit, open: Shown, result: Shown | null) => tableOf(k, open, result).cards[k.iid] ?? open.after.cards[k.iid];
+const onSide = (k: Lit, c: TableState['cards'][string] | undefined) => !!c?.tapped && !k.lane;
 /**
- * The arrows of the result: to a card from the plate with the words, to a player from the spell itself; an ability's from
- * its card. `plate`: that plate as it was drawn, `up`: how far it and the spell went up.
+ * The arrows of the result, bowed clear of the lit cards (docs/design/combat/SPELL_ARROWS_CONTRACT.md): to a card from the
+ * plate with the words, to a player from the spell itself; an ability's from its card. `plate`: that plate as it was drawn,
+ * `up`: how far it and the spell went up, `bottom`: what the event line covers of the table, `turned`: this one lies on its side.
  */
-function arrowsOf(s: Stage, plate: { width: number; height: number } | null, up: number): ArrowPath[] {
+export function arrowsOf(s: Stage, plate: { width: number; height: number } | null, up: number, bottom: number, turned: (k: Lit) => boolean): BowArrow[] {
   const k = s.scale, step = stepOf(s.lines.length), spell = { ...s.spot, y: s.spot.y - up };
-  const says = plate ? { x: s.plate.left + (s.plate.width - plate.width) / 2, y: s.plate.y - up, ...plate } : spell;
-  return s.lines.map((l, i) => {
-    const lit = l.iid ? s.lit.find((x) => x.iid === l.iid) : undefined, o = { k, red: l.red, n: l.n, at: i * step };
-    const from = s.source?.box ?? (lit ? says : spell);
-    if (!lit) { const tip = { x: l.x2, y: l.y2 }; return pathOf(edge(from, tip, ARROW.out * k), tip, o); }
-    const h = lit.box.width * CARD_RATIO * lit.grow, w = lit.box.width * lit.grow, c = mid(lit.box), to = { x: c.x - w / 2, y: c.y - h / 2, width: w, height: h };
-    return pathOf(edge(from, c, ARROW.out * k), edge(to, mid(from), ARROW.into * k), o);
+  const says = plate ? { x: s.plate.left + (s.plate.width - plate.width) / 2, y: s.plate.y - up, ...plate } : null;
+  /** As it is drawn. */
+  const box = (x: Lit): Box => { const c = mid(x.box), w = x.box.width * x.grow, h = w * CARD_RATIO, [width, height] = turned(x) ? [h, w] : [w, h]; return { x: c.x - width / 2, y: c.y - height / 2, width, height }; };
+  const lit = s.lit.map((x) => ({ iid: x.iid, box: box(x) })), table = { ...s.dim, height: Math.max(0, s.dim.height - bottom) }, inset = { out: ARROW.out * k, into: ARROW.into * k };
+  const arrows = s.lines.map((l, i) => {
+    const to = l.iid ? lit.find((x) => x.iid === l.iid) : undefined, way = lit.filter((x) => x !== to).map((x) => x.box);
+    const from = s.source ? box(s.source) : to ? says ?? spell : spell;
+    return arrowOf(l.iid ?? `p${l.seat}`, bowOf(from, to?.box ?? { x: l.x2, y: l.y2 }, way, table, false, way, inset), { k, red: l.red, n: l.n, at: i * step });
   });
+  // (The spell and the plate are drawn over them: no number may lie under either.)
+  return placeNumbers(arrows, [...(s.spell ? [spell] : []), ...(says ? [says] : [])]);
 }
 /** Two lines of words end evenly: no word alone on the second. */
 const WHOLE = { textBreakStrategy: 'balanced', lineBreakStrategyIOS: 'push-out' } as const;
@@ -85,7 +94,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const [stage, setStage] = useState<Stage | null>(null);
   const [landed, setLanded] = useState(false);
   /** The result's arrows, and when each lands (`all`: the last); null: not begun. */
-  const [shot, setShot] = useState<{ arrows: ArrowPath[]; lands: ReadonlyMap<string, number>; all: number } | null>(null);
+  const [shot, setShot] = useState<{ arrows: BowArrow[] | null; lands: ReadonlyMap<string, number>; all: number } | null>(null);
   const value = (n = 0) => new Animated.Value(n);
   const [v] = useState(() => ({ go: value(), fade: value(), dim: value(), words: value(), here: value(1), lift: value() }));
   const { open, result, leaving, hidden, again } = told;
@@ -163,7 +172,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     // (The board may stand elsewhere after it: arrows already out are not drawn again.)
-    if (hidden) { bares(); v.here.stopAnimation(); v.here.setValue(0); if (shot?.arrows.length) setShot({ ...shot, arrows: [] }); return; }
+    if (hidden) { bares(); v.here.stopAnimation(); v.here.setValue(0); if (shot?.arrows) setShot({ ...shot, arrows: null }); return; }
     let live = true;
     void look(open, null).then((s) => { if (!live) return; if (s) { setStage(s); lifted.current = 0; v.lift.setValue(0); lift(tall.current, s); } run(v.here, 1, SHOW.back); whole.current = Date.now() + (calm ? SHOW.still : SHOW.back) + FRAME; covers(s ?? stage, !!now.current.result); });
     return () => { live = false; };
@@ -186,7 +195,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
         // (The hand takes a card as it arrives.)
         for (const k of s.lit) if (k.fate === 'hand') wait((lands.get(k.iid) ?? land) + (calm ? 0 : SHOW.take), () => arrive([k.iid]));
       }
-      setShot({ arrows: s ? arrowsOf(s, words || spoken ? { width: wide.current || s.plate.width / 2, height: tall.current || SHOW.oneLine } : null, lifted.current) : [], lands, all: land });
+      setShot({ arrows: s ? arrowsOf(s, words || spoken ? { width: wide.current || s.plate.width / 2, height: tall.current || SHOW.oneLine } : null, lifted.current, now.current.bottom, (k) => onSide(k, cardOf(k, open, result))) : null, lands, all: land });
       covers(s ?? stage, true);
       // (Nothing true to say of it: the sentence goes as it hits.)
       if (!words) run(v.words, 0, SHOW.words);
@@ -216,7 +225,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
   const markOf = (iid: string) => (dies || shrunk(iid) ? 'dies' as const : harm ? null : will?.tone === 'good' ? 'good' as const : 'aim' as const);
   const [ptOf] = useState(() => (iid: string, was: boolean) => (was && !late.current && pts.current.has(iid) ? pts.current.get(iid)! : now.current.ptFor?.(iid) ?? null));
   const card = (k: Lit, source: boolean) => {
-    const s = k.from === 'before' && result ? result.before : (result ?? open).after, c = s.cards[k.iid] ?? open.after.cards[k.iid];
+    const s = tableOf(k, open, result), c = cardOf(k, open, result);
     return <LitCard key={k.iid} k={k} source={source} s={s} c={c} harm={harm} mark={source ? null : markOf(k.iid)} lands={shot ? shot.lands.get(k.iid) ?? shot.all : null} go={v.go} fade={v.fade} calm={calm} ptOf={ptOf} />;
   };
   const spell = stage?.spell ? (open.after.cards[stage.spell] ? open.after : open.before) : null;
@@ -230,7 +239,7 @@ export function ShowStage({ told, places, gone, tableRef, bottom, ptFor, onDone,
           {stage.source ? card(stage.source, true) : null}
           {stage.lit.map((k) => card(k, false))}
           {/* (Under the spell and its words, over the cards.) */}
-          <BlowArrows z={0} arrows={shot?.arrows ?? []} run={shot?.arrows.length && !leaving ? told.key : null} calm={calm} />
+          <SpellArrows arrows={shot?.arrows ?? null} leaving={leaving} calm={calm} />
           {stage.nums.map((n) => (
             <Num key={n.key} n={n} lands={shot ? shot.lands.get(n.key) ?? shot.all : null} calm={calm} />
           ))}
@@ -288,7 +297,7 @@ const LitCard = memo(function LitCard({ k, source, s, c, harm, mark, lands, go, 
     <Animated.View testID={`show-${source ? 'did' : dead ? 'dead' : lost ? 'left' : 'hit'}-${k.iid}`} style={[styles.at, { left, top, width, height, opacity: fade, transform: [...fly, { scale }] }]}>
       <Animated.View style={[styles.at, { left: -px, right: -px, top: -py, bottom: -py, opacity: source ? 1 : pale }]}><Glow color={source ? T.muted : bad ? T.danger : T.priority} /></Animated.View>
       <Animated.View style={{ opacity: pale }}>
-        <View style={c?.tapped && !k.lane ? styles.turned : undefined}>
+        <View style={onSide(k, c) ? styles.turned : undefined}>
           <BoardCard def={shownDef(s, c)} card={c && { ...c, tapped: false }} width={width} pt={pt} />
           {bad ? <View style={[styles.edge, { borderRadius: width * 0.05 + 1 }]} testID={`show-edge-${k.iid}`} /> : null}
         </View>
