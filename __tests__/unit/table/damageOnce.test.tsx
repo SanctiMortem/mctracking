@@ -3,14 +3,15 @@ import { act, render, screen } from '@testing-library/react-native';
 import { memo } from 'react';
 import { Text } from 'react-native';
 
-import { type Shown, saidBy, useBoardShow, type Places } from '@/components/table/BoardShow';
+import { type Places, sceneOf, type Shown, saidBy, useBoardShow } from '@/components/table/BoardShow';
 import { FloatingHits, useHit } from '@/components/table/combatLook';
 import type { TableState } from '@/game';
 import type { BoardShowMode } from '@/services/labs/boardShow';
 
 jest.mock('@/rules/engine/live', () => ({ ...jest.requireActual('@/rules/engine/live'), snapshotOf: (s: { rules?: unknown }) => s.rules ?? null }));
 
-const places: Places = { strip: 300, board: () => null, card: () => null };
+const BOX = { x: 100, y: 200, width: 50, height: 70 };
+const places: Places = { strip: 300, board: () => ({ x: 0, y: 0, width: 390, height: 600 }), card: () => BOX };
 const S = (seq: number, dealt: [string, string, number][]) => ({
   seq, turn: 1, phase: 'playing', activeSeat: 1, defs: {}, cards: Object.fromEntries(['a', 'b', 'c'].map((iid) => [iid, { iid, defId: iid, controller: iid === 'b' ? 0 : 1 }])),
   players: [0, 1, 2].map((seat) => ({ seat, name: `P${seat}`, life: 40, zones: { battlefield: seat === 0 ? ['b'] : seat === 1 ? ['a', 'c'] : [], graveyard: [] } })),
@@ -57,10 +58,38 @@ it('a second step of the same fight while the first is still told: once too; and
   expect(says()).toEqual(['calm', 'calm', 'calm']);
 });
 
-it('what the show draws no number for still has its own', () => {
-  const shown = (strikes: { from: string; to: string; n: number }[]) => saidBy([{ moment: { kind: 'combat', strikes } } as never as Shown]);
-  expect(shown([1, 2, 3, 4, 5, 6, 7].map((n) => ({ from: `f${n}`, to: `t${n}`, n }))).has('t7')).toBe(false);
-  // The same pair twice in one step is one stroke with the first number: not all of it is said.
-  expect(shown([{ from: 'a', to: 'b', n: 2 }, { from: 'a', to: 'b', n: 2 }]).get('b')).toBe(2);
-  expect(saidBy([{ moment: { kind: 'spell', strikes: [{ from: 'a', to: 'b', n: 3 }] } } as never as Shown]).size).toBe(0);
+type Strike = { from: string; to: string; n: number };
+const table = { players: [], cards: {} } as never as TableState;
+const fight = (strikes: Strike[], over: object = {}): Shown => ({ moment: { id: 'm', kind: 'combat', sources: [], name: '', by: 1, times: 1, items: [], life: [], hits: [], dies: [], leaves: [], aims: [], aimsAt: [], strikes, ...over } as never, before: table, after: table });
+/** What the show writes at each creature, off the picture it draws. */
+const written = (s: Shown, p = places) => {
+  const at = { x: 0, y: 0, width: 390, height: 600 }, to = new Map<string, number>();
+  for (const a of sceneOf(s, p, new Map(), { root: at, table: at, boxes: new Map(), bottom: 0 }).arrows) { const iid = /^k.*>(.*)$/.exec(a.key)?.[1]; if (iid) to.set(iid, (to.get(iid) ?? 0) + a.n); }
+  return to;
+};
+const said = (s: Shown, p = places) => { const it = saidBy([s], p, new Map()); expect(it).toEqual(written(s, p)); return it; };
+const each = (ns: number[]) => ns.map((n, i) => ({ from: `f${i}`, to: `t${i}`, n }));
+
+it('more hits than the show draws: the six largest are said, and the others keep their own number', () => {
+  expect([...said(fight(each([1, 2, 3, 4, 5, 6, 9])))]).toEqual([['t1', 2], ['t2', 3], ['t3', 4], ['t4', 5], ['t5', 6], ['t6', 9]]);
+  // A hit on a player takes one of the six places.
+  const hurt = fight(each([1, 2, 3, 4, 5, 6]), { sources: [{ iid: 'x', gone: false }], hits: [{ iid: 'x', seat: 0, n: 8 }], life: [{ seat: 0, n: -8 }] });
+  expect([...said(hurt).keys()]).toEqual(['t1', 't2', 't3', 't4', 't5']);
+});
+
+it('a creature that struck twice: all it dealt is said, and it counts as one', () => {
+  expect(said(fight([{ from: 'a', to: 'b', n: 2 }, { from: 'c', to: 'b', n: 1 }, { from: 'a', to: 'b', n: 2 }])).get('b')).toBe(5);
+  // Its two strikes together are among the largest, each alone would not be.
+  const twice = said(fight([...each([3, 3, 3, 3, 3, 3]), { from: 'a', to: 'b', n: 2 }, { from: 'a', to: 'b', n: 2 }]));
+  expect(twice.get('b')).toBe(4);
+  expect(twice.has('t5')).toBe(false);
+});
+
+it('what has no place on the table has no arrow, and is not said', () => {
+  const p: Places = { ...places, card: (i) => (i === 't6' ? null : BOX) };
+  expect([...said(fight(each([1, 2, 3, 4, 5, 6, 9])), p).keys()]).toEqual(['t0', 't1', 't2', 't3', 't4', 't5']);
+});
+
+it('only a fight says it', () => {
+  expect(saidBy([fight([{ from: 'a', to: 'b', n: 3 }], { kind: 'spell' })], places, new Map()).size).toBe(0);
 });

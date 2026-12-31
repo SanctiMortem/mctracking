@@ -10,7 +10,8 @@ export const NAME_SCALE = 1.15;
 
 /** At least as wide as the letters are in the title font (Noto Serif), in points at size 1. */
 const letter = (c: string) => (/[ijlIJ .,'!|]/.test(c) ? 0.39 : /[ftrsc-]/.test(c) ? 0.52 : /[mwMW]/.test(c) ? 1.06 : /[A-Z]/.test(c) ? 0.81 : /[\u0000-\u024F]/.test(c) ? 0.66 : 1.2);
-const words = (s: string) => [...s].reduce((n, c) => n + letter(c), 0);
+/** A line of these words, in points at size 1: never narrower than it is drawn. */
+export const words = (s: string) => [...s].reduce((n, c) => n + letter(c), 0);
 
 /** The room "All" needs, 4 clear of the next. */
 export const allWidth = (text: string, big: boolean, scale = 1): number => { const k = big ? BIG : SMALL; return Math.ceil(words(text) * k.who * scale + k.around + 4); };

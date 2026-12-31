@@ -22,15 +22,15 @@ test('a span follows the clock inside its two moments, stands still outside, and
   expect(told).toEqual([0.3, 0.4, 0.5]);
 });
 
-test('six sparks: well under half the messages of telling every part every frame, and all of them land', async () => {
+test('six sparks (life a card gave to six players): well under half the messages of telling every part every frame, and all of them land', async () => {
   // (The other movements run on the screen's own thread; there is none here.)
   const timing = Animated.timing;
   const spy = jest.spyOn(Animated, 'timing').mockImplementation((v, c) => (c.useNativeDriver ? ({ start() {}, stop() {}, reset() {} } as Animated.CompositeAnimation) : timing(v, c)));
   jest.useFakeTimers();
   const N = 6, field = Array.from({ length: 2 * N }, (_, i) => `c${i}`);
-  const state = { seq: 2, turn: 1, cards: Object.fromEntries(field.map((i) => [i, { iid: i, defId: i, controller: 1 }])), defs: Object.fromEntries(field.map((i) => [i, { id: i, name: i }])), players: [{ seat: 0, name: 'Me', zones: { battlefield: [] } }, { seat: 1, name: 'A', zones: { battlefield: field } }] };
+  const state = { seq: 2, turn: 1, cards: Object.fromEntries(field.map((i) => [i, { iid: i, defId: i, controller: 1 }])), defs: Object.fromEntries(field.map((i) => [i, { id: i, name: i }])), players: Array.from({ length: N }, (_, seat) => ({ seat, name: `P${seat}`, zones: { battlefield: seat === 1 ? field : [] } })) };
   const places: Places = { strip: 300, board: () => ({ x: 0, y: 300, width: 390, height: 300 }), card: (iid) => { const n = Number(iid.slice(1)); return { x: 20 + (n % N) * 60, y: n < N ? 60 : 420, width: 50, height: 70 }; } };
-  const moment = { id: 'm', kind: 'combat', sources: [], name: 'A', by: 1, times: 1, items: [], life: [], hits: [], dies: ['c7'], leaves: [], aims: [], aimsAt: [], strikes: Array.from({ length: N }, (_, k) => ({ from: `c${k}`, to: `c${k + N}`, n: 3 })) };
+  const moment = { id: 'm', kind: 'triggered', sources: [{ iid: 'c7', gone: false }], name: 'A', by: 1, times: 1, items: [], life: Array.from({ length: N }, (_, seat) => ({ seat, n: 3 })), hits: [], dies: [], leaves: [], aims: [], aimsAt: [] };
   const show = { now: { moment, before: state, after: state }, store: { subscribe: () => () => {}, version: () => 0 }, done: () => {}, gone: new Map(), aim: null, aimKey: 0 } as never;
   function Table() { const r = useRef<View>(null); return <BoardShow show={show} places={places} tableRef={r} bottom={60} />; }
   render(<Table />);
