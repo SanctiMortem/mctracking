@@ -27,7 +27,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { BowArrows, OnLanding, useBowClock } from './bowArrows';
 import { type BowArrow, arrowOf, bowOf, BOWS, placeNumbers, startOf } from './bowPaths';
-import { freeLine, setTelling, strike } from './laneHold';
+import { freeLine, keepPictures, setTelling, strike } from './laneHold';
 import { words } from './laneNames';
 import { clearOf } from './laneSpots';
 import { Z } from './layers';
@@ -72,6 +72,8 @@ const SETTLE_MS = 300;
 const DRAW_MS = 380;
 const MAX_ARROWS = 8;
 const CAST_W = 76;
+/** A card whose own place is not known: as wide as its board's cards, within these. */
+const PLACED_LEAST = 42, PLACED_MOST = 120;
 /** The words keep clear of the hand at the table's foot. */
 const HAND_ROOM = 118;
 
@@ -100,6 +102,16 @@ const sameBoard = (a: Box | null, b: Box | null) => !!a && !!b && Math.abs(a.x -
 /** A turn as this phone saw it: how the table stood as it began, whether something went by unshown, the items this player was stopped for, what was acted out. */
 const newTurn = (start: TableState) => ({ start, missed: false, seen: new Set<string>(), life: new Map<number, number>(), gone: new Set<string>() });
 
+/** The damage on each creature that the newest fight in the show says itself: the numbers on the arrows it draws (`drawnHits`, the same choice sceneOf draws from). */
+export function saidBy(q: readonly Shown[], places: Places, gone: Map<string, Stood>): Map<string, number> {
+  const said = new Map<string, number>(), s = [...q].reverse().find((x) => x.moment.kind === 'combat');
+  if (!s?.moment.strikes?.length) return said;
+  // (Only whether each has a place counts here, not where: the screen need not be measured. A player is taken to have one.)
+  const { from, spot } = standing(s, places, s.gone ?? gone, NOWHERE);
+  for (const h of drawnHits(s.moment, from, (i) => !!spot(i), () => true)) if (h.iid) said.set(h.iid, (said.get(h.iid) ?? 0) + h.n);
+  return said;
+}
+
 /** After a touch the board may have moved: the stop's picture comes back, measured again, once it rests this long. */
 const REST_MS = 900;
 
@@ -120,6 +132,10 @@ class ShowQueue {
   state: TableState;
   private n = 0;
   private heard = new Set<() => void>();
+  /** Was this player stopped for it, this turn? */
+  seen: (item: string) => boolean = () => false;
+  /** Those that had their one moment to keep the pictures of what they tell of: as they come, and only at the front. What waits behind another would leave a dead card standing for seconds. */
+  private met = new WeakSet<Shown>();
   constructor(state: TableState) { this.state = state; }
   subscribe = (f: () => void) => { this.heard.add(f); return () => { this.heard.delete(f); }; };
   version = () => this.n;
@@ -132,6 +148,9 @@ class ShowQueue {
     if (next === this.items) return;
     const other = next[0] !== this.items[0];
     this.items = next;
+    // (ShowStage's: its copies stand where those cards lay. Act draws a pale ghost, which nothing should lie under.)
+    if (other) { const f = next[0]; keepPictures(f && !this.met.has(f) && (f.moment.kind === 'spell' || f.moment.items.some(this.seen)) ? [...f.moment.dies, ...f.moment.leaves] : []); }
+    for (const x of next) this.met.add(x);
     setTelling(this.state, toldBy(next), next.length > 0, other);
     this.tell();
   }
@@ -161,6 +180,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   const live = mode !== 'off';
   const seenId = stopped && !hold && live ? stopped.item.id : null;
   if (seenId) turn.current.seen.add(seenId);
+  store.seen = (id) => turn.current.seen.has(id);
   useEffect(() => {
     const was = last.current;
     last.current = { state, places };
@@ -210,6 +230,8 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   const done = useCallback((id: string) => setQueue((q) => (q[0]?.moment.id === id ? q.slice(1) : q)), [setQueue]);
   /** Plays these now, whatever was on. */
   const play = useCallback((items: Shown[]) => setQueue(() => items), [setQueue]);
+  /** What the fight in it says of each creature: the number that floats up from the card is not said twice (combatLook.tsx). */
+  const said = useCallback(() => saidBy(store.items, last.current.places, gone.current), [store]);
   // The stop's picture: gone under a finger (the board may be moving), back once it rests.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touch = useCallback(() => { stop(); if (timer.current) clearTimeout(timer.current); timer.current = null; if (!store.touched) { store.touched = true; store.tell(); } }, [stop, store]);
@@ -221,7 +243,7 @@ export function useBoardShow(state: TableState, places: Places, { on, hold, mode
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const aim = useMemo(() => (stopped && live && !hold ? aimOf(stopped, state) : null), [stopped?.item.id, stopped?.why, live, hold, state]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
-    store, done, stop, play, touch, rest,
+    store, done, stop, play, touch, rest, said,
     // (Read where they are drawn, in the show's layer: the table does not hear of them.)
     get now() { return store.now; },
     get gone() { return store.now?.gone ?? gone.current; },
@@ -335,6 +357,17 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     return { num: c, tip: { x: c.x - 22, y: c.y } };
   };
+  /** How wide that board's cards are drawn now (one of them on the board itself, before one in the combat lane): a card shown in its middle is as large as they are. */
+  const wide = new Map<number, number>();
+  const widthOn = (seat: number): number => {
+    let w = wide.get(seat);
+    if (w === undefined) {
+      let one: Stood | null = null;
+      for (const iid of s.after.players.find((p) => p.seat === seat)?.zones.battlefield ?? []) { const b = places.card(iid); if (b && (!one || !b.lane)) one = b; if (one && !one.lane) break; }
+      wide.set(seat, (w = Math.max(PLACED_LEAST, Math.min(PLACED_MOST, one?.width ?? PLACED_LEAST))));
+    }
+    return w;
+  };
   /** Where a card it did something to stands. The small boards draw only creatures: the rest are shown in the middle of theirs. */
   const beside = new Map<number, number>();
   const stands = (iid: string, place: Box | null | undefined, t: TableState): Box | null => {
@@ -343,10 +376,11 @@ export function placer(s: Shown, places: Places, stoodAt: Map<string, Stood>, at
     const r = seat === undefined ? null : out(places.board(seat));
     if (!r || seat === undefined) return null;
     // Side by side from the middle out, then the next row.
-    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / 46)), c = k % cols;
+    const w = widthOn(seat), step = w + 4;
+    const k = beside.get(seat) ?? 0, cols = Math.max(1, Math.floor((r.width - 8) / step)), c = k % cols;
     beside.set(seat, k + 1);
-    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 46;
-    return inside({ x: r.x + r.width / 2 - 21 + x, y: r.y + r.height / 2 - 21 * CARD_RATIO + Math.floor(k / cols) * 24, width: 42, height: 42 * CARD_RATIO });
+    const x = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * step;
+    return inside({ x: r.x + r.width / 2 - w / 2 + x, y: r.y + r.height / 2 - (w * CARD_RATIO) / 2 + Math.floor(k / cols) * w * (4 / 7), width: w, height: w * CARD_RATIO });
   };
   /** Where one that is gone stood. In the combat lane its place is held while this is told (laneHold.ts); where it could not be (the lane closed with it, one of a pile), just beside who lies there now; and a sum told after the lane has closed does not know the place any more. */
   const stood = (iid: string): Box | null => {
@@ -370,8 +404,12 @@ export function wordsBox(strip: Scene['strip'], says?: { text: string; scale: nu
   return { x: strip.left + (strip.width - width) / 2, y: strip.y - 17 - SAY.shade, width, height: height + 2 * SAY.shade };
 }
 
-/** Everything the moment draws, in points of `root`. */
-export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number; /** The words, and how much larger than usual the phone draws them. */ says?: { text: string; scale: number } }): Scene {
+type Measured = Parameters<typeof placer>[3];
+/** For who only asks whether there is a place. */
+const NOWHERE: Measured = { root: { x: 0, y: 0, width: 0, height: 0 }, table: { x: 0, y: 0, width: 0, height: 0 }, boxes: new Map() };
+
+/** The cards of a moment and where each stands, in points of `root`; `spot`: where one is that damage comes from or goes to. */
+function standing(s: Shown, places: Places, stood: Map<string, Stood>, at: Measured) {
   const { moment: m } = s;
   const { ox, oy, out, inside, landing, stands, stood: goneAt } = placer(s, places, stood, at), gone = { get: goneAt };
   /** A card that isn't on the board (a spell, one long gone): shown large by its player's board. */
@@ -418,42 +456,66 @@ export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
     const place = out(places.card(iid));
     if (place) looks.unshift({ key: `n${iid}`, iid, box: lifted(place, 1.1), as: 'hit', from: 'after' });
   }
-  // Damage: creature to creature, each way, as the game dealt it (where each stands now, or stood), then the hits on players.
   const spot = (iid: string) => from.get(iid) ?? looks.find((k) => k.iid === iid)?.box ?? out(places.card(iid)) ?? out(gone.get(iid));
-  interface Hit { key: string; by: string[]; a: Box; to: Box | { x: number; y: number }; iid?: string; seat?: number; red: boolean; n: number }
+  return { ox, oy, out, landing, gone, looks, from, start, lines, add, sum, went, spot };
+}
+
+/** One arrow of damage: `by` whom, at a creature or a player, and its number. */
+interface Hit { key: string; by: string[]; iid?: string; seat?: number; n: number; /** One from the middle of them all. */ many?: boolean }
+/**
+ * Which damage gets an arrow and so has its number said: the one choice, for the scene that draws it and for `saidBy`.
+ * Creature to creature, each way, as the game dealt it, then the hits on players. `from`: the sources that are shown;
+ * `has`: that card has a place; `lands`: that player has one.
+ */
+function drawnHits(m: Moment, from: ReadonlyMap<string, Box>, has: (iid: string) => boolean, lands: (seat: number) => boolean): Hit[] {
   const hits: Hit[] = [];
   for (const x of m.strikes ?? []) {
-    const key = `k${x.from}>${x.to}`, same = hits.find((h) => h.key === key), a = spot(x.from), b = spot(x.to);
+    const key = `k${x.from}>${x.to}`, same = hits.find((h) => h.key === key);
     // (A creature that struck twice: one arrow, all it dealt.)
     if (same) same.n += x.n;
-    else if (a && b) hits.push({ key, by: [x.from], a, to: b, iid: x.to, red: (s.before.cards[x.to] ?? s.after.cards[x.to])?.controller === 0, n: x.n });
+    else if (has(x.from) && has(x.to)) hits.push({ key, by: [x.from], iid: x.to, n: x.n });
   }
+  for (const { seat, n } of m.life) {
+    if (n >= 0 || !lands(seat)) continue;
+    if (m.kind === 'combat') {
+      const dealt = new Map<string, number>();
+      for (const h of m.hits) if (h.seat === seat) dealt.set(h.iid, (dealt.get(h.iid) ?? 0) + (h.n ?? 0));
+      const seen = [...dealt.keys()].filter((i) => from.has(i));
+      // (Not said how much each dealt: together it is what they lost.)
+      const some = [...dealt.values()].some((v) => !v);
+      if (!seen.length) continue; // (only the number)
+      // Many attackers on one player: one arrow from the middle of them, not a tangle.
+      if (dealt.size > 2 || (some && dealt.size > 1)) hits.push({ key: `q${seat}:0`, by: seen, many: true, seat, n: some ? -n : [...dealt.values()].reduce((v, x) => v + x, 0) });
+      else seen.forEach((i, k) => hits.push({ key: `q${seat}:${k}`, by: [i], seat, n: dealt.get(i) || -n }));
+    } else if (m.kind !== 'life' && m.kind !== 'turn' && m.kind !== 'away' && from.size) hits.push({ key: `q${seat}:0`, by: [...from.keys()].slice(0, 1), seat, n: -n });
+  }
+  // More than there is room for: the largest, in the order they were.
+  const kept = new Set([...hits].sort((a, b) => b.n - a.n).slice(0, BOWS.most));
+  return hits.filter((h) => kept.has(h));
+}
+
+/** Everything the moment draws, in points of `root`. */
+export function sceneOf(s: Shown, places: Places, stood: Map<string, Stood>, at: { root: Box; table: Box; boxes: Map<number, Box | null>; bottom: number; /** The words, and how much larger than usual the phone draws them. */ says?: { text: string; scale: number } }): Scene {
+  const { moment: m } = s;
+  const { ox, oy, out, landing, gone, looks, from, start, lines, add, sum, went, spot } = standing(s, places, stood, at);
   const strokes: Stroke[] = [], gains: { key: string; a: Box; tip: { x: number; y: number } }[] = [];
   for (const { seat, n } of m.life) {
     const l = landing(seat);
     if (!l) continue;
-    const at = (a: Box) => (l.under ? { x: Math.max(l.under.from, Math.min(l.under.to, mid(a).x)), y: l.under.y } : l.tip);
-    if (m.kind === 'combat' && n < 0) {
-      const dealt = new Map<string, number>();
-      for (const h of m.hits) if (h.seat === seat) dealt.set(h.iid, (dealt.get(h.iid) ?? 0) + (h.n ?? 0));
-      const seen = [...dealt.keys()].filter((i) => from.has(i)), boxes = seen.map((i) => from.get(i)!);
-      // (Not said how much each dealt: together it is what they lost.)
-      const some = [...dealt.values()].some((v) => !v);
-      if (!seen.length) { /* only the number */ }
-      // Many attackers on one player: one arrow from the middle of them, not a tangle.
-      else if (dealt.size > 2 || (some && dealt.size > 1)) {
-        const a = { x: boxes.reduce((v, b) => v + mid(b).x, 0) / boxes.length - 1, y: Math.min(...boxes.map((b) => b.y)) - 1, width: 2, height: 2 };
-        hits.push({ key: `q${seat}:0`, by: seen, a, to: at(a), seat, red: seat === 0, n: some ? -n : [...dealt.values()].reduce((v, x) => v + x, 0) });
-      } else seen.forEach((i, k) => hits.push({ key: `q${seat}:${k}`, by: [i], a: boxes[k], to: at(boxes[k]), seat, red: seat === 0, n: dealt.get(i) || -n }));
-      boxes.forEach((b, i) => add(`l${seat}:${i}`, b, l.tip, 'bad'));
-    } else if (m.kind !== 'life' && !sum) {
+    if (m.kind === 'combat' && n < 0) [...new Set(m.hits.flatMap((h) => (h.seat === seat && from.has(h.iid) ? [h.iid] : [])))].forEach((i, k) => add(`l${seat}:${k}`, from.get(i), l.tip, 'bad'));
+    else if (m.kind !== 'life' && !sum) {
       add(`l${seat}:0`, start, l.tip, n < 0 ? 'bad' : 'good');
-      if (start && n < 0) hits.push({ key: `q${seat}:0`, by: [...from.keys()].slice(0, 1), a: start, to: at(start), seat, red: seat === 0, n: -n });
-      else if (start) gains.push({ key: `q${seat}:0`, a: start, tip: l.tip });
+      if (start && n >= 0) gains.push({ key: `q${seat}:0`, a: start, tip: l.tip });
     }
   }
-  // More than there is room for: the largest, in the order they were.
-  const kept = new Set([...hits].sort((a, b) => b.n - a.n).slice(0, BOWS.most)), drawn = hits.filter((h) => kept.has(h));
+  /** Where an arrow of damage starts and lands. */
+  const placed = (h: Hit): { a: Box; to: Box | { x: number; y: number }; red: boolean } => {
+    if (h.iid) return { a: spot(h.by[0])!, to: spot(h.iid)!, red: (s.before.cards[h.iid] ?? s.after.cards[h.iid])?.controller === 0 };
+    const boxes = h.by.map((i) => from.get(i)!), l = landing(h.seat!)!;
+    const a = h.many ? { x: boxes.reduce((v, b) => v + mid(b).x, 0) / boxes.length - 1, y: Math.min(...boxes.map((b) => b.y)) - 1, width: 2, height: 2 } : boxes[0];
+    return { a, to: l.under ? { x: Math.max(l.under.from, Math.min(l.under.to, mid(a).x)), y: l.under.y } : l.tip, red: h.seat === 0 };
+  };
+  const drawn = drawnHits(m, from, (i) => !!spot(i), (seat) => !!landing(seat)).map((h) => ({ ...h, ...placed(h) }));
   const table = { x: ox, y: oy, width: at.table.width, height: at.table.height }, close = (a: Box, b: Box | null) => !!b && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
   const cards = drawn.length ? [...new Map((places.all?.() ?? []).map((b) => { const o = out(b)!; return [`${Math.round(o.x)} ${Math.round(o.y)}`, o]; })).values()] : [];
   const arrows = drawn.map((h, i) => {

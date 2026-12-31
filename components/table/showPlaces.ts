@@ -104,7 +104,8 @@ export function stageOf(s: Shown, places: Places, stood: Map<string, Stood>, at:
   const litOf = (iid: string, among: Lit[]): Lit | null => {
     const grow = !s.swept && meant.has(iid) ? SHOW.lit : 1;
     if (has.has(iid) || iid === src) return null;
-    const here = on(s.after, iid), was = here ? places.card(iid) : P.stood(iid), b = s.swept ? P.out(was) : P.stands(iid, was, here ? s.after : s.before);
+    // (Asked for an instant, and it has resolved before this looked: it stands no more where the stop says it does, but where it was is known.)
+    const here = on(s.after, iid), was = (here ? places.card(iid) : null) ?? P.stood(iid), b = s.swept ? P.out(was) : P.stands(iid, was, here ? s.after : s.before);
     // (A pile is one card on the table: lit once.)
     if (!b || (grow === 1 && [...lit, ...among].some((k) => Math.abs(k.box.x - b.x) < 1 && Math.abs(k.box.y - b.y) < 1))) return null;
     const fate = fateOf(iid);

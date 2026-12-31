@@ -67,16 +67,17 @@ import { turnMarks } from './turnMarks';
 import { combatMarks, combatOf, creatureTurnMarks, pileMarksOf, type CombatMark } from './combatMarks';
 import { DamageAskBar, DamageAskButtons } from './DamageAskBar';
 import { useDamageAsk } from './useDamageAsk';
+import { roomApart } from './divideRoom';
 import { CombatStage, LANE_ID, LightCard, type StageHandle } from './CombatStage';
 import { pileAmong } from './combatPick';
 import { useOnTheWay } from './laneHold';
 import { laneNote, laneWords } from './laneWords';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { type HeldBoards, stillHeld, useHeld, useHeldRows } from './rowHold';
+import { type HeldBoards, type HeldRows, peekOf, stillHeld, useHeld, useHeldRows } from './rowHold';
 import { setFolded, useFolded, useHoming, setEdged, useEdged } from './stageClock';
 import { Place, PlaceStill } from './stageMotion';
 import { FOLD_H, leastLine } from './stageLayout';
-import { declaring, keyCard, type StageModel, stageModel, stageOpen } from './stageModel';
+import { declaring, keyCard, type StageLook, type StageModel, stageModel, stageOpen } from './stageModel';
 import { throughBy } from './blockCount';
 import { combatDamageOf } from '@/rules/engine/combat';
 import { blocksToCome, snapshotOf } from '@/rules/engine/live';
@@ -730,9 +731,19 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const blow = useBlow(state, laneOpen && !!stage, (b) => {
     const snap = snapshotOf(b.before);
     if (!snap || !rules?.catalog) return null;
-    return stageModel({ ...b.before, step: 'combat_damage' }, { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } }, {
+    const at: TableState = { ...b.before, step: 'combat_damage' }, of = { ...snap, pending: undefined, overlay: { ...snap.overlay, combat: b.combat } };
+    const look: StageLook = {
       pick: NO_PICK, damage: combatDamageOf({ table: b.before, overlay: snap.overlay }, rules.catalog.behaviourOf), through: (iid) => b.through[iid] ?? 0, ptFor, tramples: (iid) => keywordIcons(b.before, iid, ptEngine).some((k) => k.key === 'trample'), apart,
-    });
+    };
+    // A pile of blockers that only some fall of (somebody else divided the damage): each stands by itself, as when you divide
+    // it, so each that falls has its own skull. No room for that: those that fall are one card, those that live another.
+    const m = stageModel(at, of, look), fate = (iid: string) => b.beats.findIndex((x) => x.dead.has(iid));
+    const torn = [...m.fights.values()].filter((f) => f.blockers.some((c) => c.iids.some((x) => fate(x) !== fate(c.iids[0])))).map((f) => f.attacker.key);
+    if (!torn.length) return m;
+    const all = new Set([...apart, ...torn]), { width, height } = laneSize.current;
+    if (!roomApart(at, of, look, all, width, height)) return stageModel(at, of, { ...look, fate });
+    if (combatIs) apartNow.current = { of: combatIs, ids: all };
+    return stageModel(at, of, { ...look, apart: all });
   }, whole, dealtOut);
   standing.current = blow.holding || rowsKept;
   const still = useStill(blow.holding);
@@ -1186,7 +1197,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
   const pileOpen = laneOpen && !!pick.there;
-  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} off={folded} compact={compactBar} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} off={folded} compact={compactBar} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={compactBar} stacked={wide} small={!lifted || wide || tablet} quiet={!!lifted && tablet} setting={!(tiny && floating)} settingIcon={narrow && laneOpen} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = dmg.active ? <DamageAskButtons dmg={dmg} off={folded} compact={compactBar} stacked={wide} /> : pick.active ? <PickButtons pick={pick} lane={laneOpen} off={folded} compact={compactBar} stacked={wide} /> : <TurnArea tight={tiny && !!lifted && !rules} passTurn={passTurn} compact={compactBar} stacked={wide} small={!lifted || wide || tablet} quiet={!!lifted && tablet} setting={!(tiny && floating)} settingIcon={narrow && laneOpen} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles fromBottom={tablet} gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -1300,7 +1311,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   return (
     <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
-    <FloatingHits state={state} on={!!rules && combatLook === 'calm' && !blow.holding} show={showMode}>
+    <FloatingHits state={state} on={!!rules && combatLook === 'calm' && !blow.holding} show={showMode} said={boardShow.said}>
     <BoardHeld.Provider value={lock.held}>
     <DragProvider lookup={lookup} onDrop={onDrop} carry={carry} onBegin={onDragBegin}>
       <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { blow.finger(true); if (!onBar.current) boardShow.touch(); onBar.current = false; net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={(e) => { if (!e.nativeEvent.touches?.length) blow.finger(false); boardShow.rest(); outside.onTouchEnd(e); }} onTouchCancel={(e) => { blow.finger(false); boardShow.rest(); outside.onTouchCancel(e); }} testID="board">
@@ -2056,7 +2067,7 @@ function BoardPane({ camera, world, home: from0, heldRows, closed, field, ...mat
   const at = useMemo(() => home, [home.x, home.y, home.width, home.height]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <TableViewport camera={camera} world={world} home={at}>
-      <Mat {...mat} field={lay ?? field} way={camera.way} sharp={sharp} badge={badge} zoom={camera.scale} />
+      <Mat {...mat} ghosts={lay ? heldRows.get(mat.mat.seat) : undefined} field={lay ?? field} way={camera.way} sharp={sharp} badge={badge} zoom={camera.scale} />
     </TableViewport>
   );
 }
@@ -2074,6 +2085,7 @@ function CameraButton({ icon, label, onPress }: { icon: keyof typeof Feather.gly
 /** One player's battlefield, drawn in world units. Opponents' cards can be looked at, not moved. */
 function Mat({
   mat,
+  ghosts,
   field,
   oneTap,
   onRead,
@@ -2102,6 +2114,8 @@ function Mat({
   zoom,
 }: {
   mat: MatRect;
+  /** What just left it, still drawn where it lay (rowHold.ts). */
+  ghosts?: HeldRows;
   held?: boolean;
   picking?: boolean;
   aiming?: Set<string> | null;
@@ -2180,43 +2194,50 @@ function Mat({
   const Seat = mine ? Place : PlaceStill;
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
 
+  /** One card in its place. `of`: it is gone from that table, and this is how it lay (no taps; what was on it and is still there is drawn by itself). */
+  const place = (id: string, of?: TableState) => {
+    const card = state.cards[id];
+    const o = field.spots.get(id);
+    if (!card || !o || (of && empty(id))) return null;
+    const attached = attachments.get(id) ?? [];
+    // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
+    const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
+    return (
+      <Seat key={id} x={o.x} y={steps(id) ? o.y + peekDir * CARD_H * TAP_LIFT : o.y} glides={glides} way={way} of={of} ghost={of && id} pointerEvents={of || empty(id) ? 'none' : 'auto'} style={[styles.slot, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && FORWARD]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
+        {tucked[id] && state.cards[tucked[id]] ? (
+          <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
+            accessibilityRole="button" testID={`tucked-${id}`}
+            accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
+            {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
+            <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
+          </Pressable>
+        ) : null}
+        {attached.map((aid, i) => {
+          // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
+          const own = state.cards[aid].controller === SEAT;
+          if (of?.players.some((q) => q.zones.battlefield.includes(aid))) return null;
+          return (
+            <View key={aid} style={[styles.attached, { top: peekOf(mat.seat, i, attached.length) }]} testID={`attached-${aid}`}>
+              <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+            </View>
+          );
+        })}
+        <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : (picking || (!!stackTokens && card.controller === SEAT)) && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+      </Seat>
+    );
+  };
+  // One that is gone is drawn by the drawing it was last seen in: the same view with the same things in it.
+  const lay = useRef({ place, gone: new Map<string, typeof place>() }), ghostly = new Map((ghosts?.ghosts ?? []).map((id) => [id, lay.current.gone.get(id) ?? lay.current.place]));
+  lay.current = { place, gone: ghostly };
+
   return (
     <>
       <View style={[styles.mat, { left: mat.x, top: mat.y, width: mat.width, height: mat.height }]} testID={`mat-${mat.seat}`} accessibilityLabel={mine ? `${tw('board.yours')}${turn ? tw('board.yourTurn') : ''}${acting ? tw('board.youAct') : ''}` : `${tw('board.theirs', { name: player.name })}${turn ? tw('players.theirTurn') : ''}${acting ? tw('board.toAct') : ''}`}>
         <Text style={[styles.matName, mat.mirrored ? { bottom: 18 } : { top: 18 }]}>{player.name}</Text>
-        {ids.length === 0 && mine ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
+        {ids.length === 0 && mine && !ghosts?.draw.length ? <Text style={styles.emptyField}>{tw('board.empty')}</Text> : null}
       </View>
       {mine && (out?.size || homing.size || leaving) ? field.order.map((id) => { const o = field.spots.get(id); return o && empty(id) ? <Seat key={`empty-${id}`} x={o.x} y={o.y} glides={glides} way={way} style={[styles.slot, styles.emptySeat]} pointerEvents="none" testID={`empty-seat-${id}`} /> : null; }) : null}
-      {field.order.map((id) => {
-        const card = state.cards[id];
-        const o = field.spots.get(id);
-        if (!card || !o) return null;
-        const attached = attachments.get(id) ?? [];
-        // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
-        const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
-        return (
-          <Seat key={id} x={o.x} y={steps(id) ? o.y + peekDir * CARD_H * TAP_LIFT : o.y} glides={glides} way={way} pointerEvents={empty(id) ? 'none' : 'auto'} style={[styles.slot, isPhased(id) && styles.phased, empty(id) && styles.away, !o.piled && (groups.get(id)?.length ?? 1) > 1 && styles.counted, steps(id) && FORWARD]} testID={`slot-${id}`} accessibilityLabel={isPhased(id) ? tw('zone.phased') : undefined}>
-            {tucked[id] && state.cards[tucked[id]] ? (
-              <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
-                accessibilityRole="button" testID={`tucked-${id}`}
-                accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
-                {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
-                <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
-              </Pressable>
-            ) : null}
-            {attached.map((aid, i) => {
-              // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
-              const own = state.cards[aid].controller === SEAT;
-              return (
-                <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
-                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} sharp={sharp} badge={badge} draggable={mine && own && !held} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
-                </View>
-              );
-            })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} sharp={sharp} badge={badge} draggable={mine && !isPhased(id) && !held} aim={mine && !!aiming && !isPhased(id) && (aiming.has(id) || !!groups.get(id)?.some((x) => aiming.has(x)))} onTap={mine && !isPhased(id) ? (land ? oneTap! : onTap) : (picking || (!!stackTokens && card.controller === SEAT)) && !isPhased(id) ? onTap : onLongPress} onLongPress={land && onRead ? onRead : onLongPress} count={gone(id) && gone(id) < (groups.get(id)?.length ?? 1) ? groups.get(id)!.length - gone(id) : o.count ?? groups.get(id)?.length} chosen={chosen?.size ? (groups.get(id) ?? []).filter((x) => chosen.has(x)).length : 0} pt={isPhased(id) ? null : ptFor?.(id)} combat={pileMarks.get(id) ?? fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
-          </Seat>
-        );
-      })}
+      {(ghosts?.draw ?? field.order).map((id) => (ghostly.has(id) ? ghostly.get(id)!(id, state) : place(id)))}
     </>
   );
 }
@@ -2378,14 +2399,14 @@ function Piles({ state, vertical, fromBottom, extra, onLibrary, onZone, onMore, 
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, alone, rules, onNextTurn, onDraw, small = true, quiet, compact, stacked, setting = true, settingIcon, passTurn }: { /** A hand card is lifted and its Cast is the gold one: the big button is not. */ quiet?: boolean; /** Room for its icon only (a narrow phone in a combat). */ settingIcon?: boolean; /** Everybody plays on this phone (against the computer): the turn can be passed for the other seat. */ alone?: boolean; passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
+function TurnArea({ tight, state, locked, alone, rules, onNextTurn, onDraw, small = true, quiet, compact, stacked, setting = true, settingIcon, passTurn }: { /** The narrowest phones with a hand card lifted and the engine off: beside its three buttons there is no room for the full width. */ tight?: boolean; /** A hand card is lifted and its Cast is the gold one: the big button is not. */ quiet?: boolean; /** Room for its icon only (a narrow phone in a combat). */ settingIcon?: boolean; /** Everybody plays on this phone (against the computer): the turn can be passed for the other seat. */ alone?: boolean; passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
   if (rules && !rules.stuck) return <TurnButtons passTurn={passTurn} setting={setting} settingIcon={settingIcon} state={state} rules={rules} small={small} quiet={quiet} compact={compact} stacked={stacked} />;
   return (
     <View style={[styles.turnByHand, stacked && styles.turnByHandStacked]}>
       {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}
-      <TurnButton big primary={!quiet} label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (!alone && state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT && !state.players[state.activeSeat]?.lost)} onPress={onNextTurn} />
+      <TurnButton big gives={!stacked} tight={tight} compact={tight} primary={!quiet} label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (!alone && state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT && !state.players[state.activeSeat]?.lost)} onPress={onNextTurn} />
     </View>
   );
 }
@@ -2465,12 +2486,14 @@ export function HandCardButtons({ note, main, onDiscard, onMore, onWhy, stacked,
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const off = !!main?.disabled;
+  // The narrowest phones with the engine off: three buttons and Next turn beside them, or Next turn ran off the screen.
+  const tight = small && icons && !stacked;
   const words = main ? actionWords(main.label) : '';
   return (
-    <View style={[styles.cardBtns, icons && styles.cardBtnsIcons, stacked && styles.cardBtnsStacked]} testID="hand-card-buttons">
+    <View style={[styles.cardBtns, icons && styles.cardBtnsIcons, tight && styles.cardBtnsTight, stacked && styles.cardBtnsStacked]} testID="hand-card-buttons">
       {main ? (
         <Pressable onPress={off ? () => onWhy?.(tw('sa.whyOff', { action: words, why: hintWords(main.disabled) ?? '' })) : main.onPress} accessibilityRole="button" accessibilityLabel={off ? `${words}: ${hintWords(main?.disabled)}` : words} accessibilityState={{ disabled: off }}
-          style={({ pressed }) => [styles.cardBtn, styles.cardBtnMain, stacked && styles.cardBtnMainStacked, pressed && styles.pressed, off && styles.disabled]}>
+          style={({ pressed }) => [styles.cardBtn, styles.cardBtnMain, tight && styles.cardBtnMainTight, stacked && styles.cardBtnMainStacked, pressed && styles.pressed, off && styles.disabled]}>
           <Feather name="play" size={15} color={T.onAccent} />
           <Text style={styles.cardBtnMainText} numberOfLines={2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.85}>{words}</Text>
         </Pressable>
@@ -2742,6 +2765,8 @@ const createStyles = tableStyles((T) => ({
   cardBtns: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
   // The landscape column: Cast across its width, the two small ones under it.
   cardBtnsIcons: { flexShrink: 0 },
+  cardBtnsTight: { flexShrink: 1, gap: 4 },
+  cardBtnMainTight: { paddingHorizontal: 6, minWidth: 56, flexShrink: 1 },
   cardBtnsStacked: { flexWrap: 'wrap', justifyContent: 'space-between' },
   cardBtnMainStacked: { flexBasis: '100%', paddingHorizontal: 6 },
   cardBtnIconStacked: { width: undefined, flex: 1 },
@@ -2836,7 +2861,7 @@ const createStyles = tableStyles((T) => ({
   barPiles: { flexDirection: 'row', gap: 2 },
   barSpacer: { flex: 1, minWidth: 0 },
   moreBtn: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
-  turnByHand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  turnByHand: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   turnByHandStacked: { flexDirection: 'column', alignItems: 'stretch' },
   pile: { alignItems: 'center', gap: 2, minWidth: 44 },
   pileCount: {

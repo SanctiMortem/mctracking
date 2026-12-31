@@ -46,7 +46,7 @@ const SOLDIER = { ...defOf('Soldier', ['Token Creature — Soldier', null, ['1',
 const none = async () => [], undo = () => {}, DECK = { name: 'D', commanders: [] };
 
 /** `attacker` attacks Ana, blocked by `n` of her Soldier tokens and by `others`; `hurt`: damage already on her first token. */
-async function dividing(attacker: string, n: number, others: string[] = [], hurt = 0) {
+async function dividing(attacker: string, n: number, others: string[] = [], hurt = 0, /** Whose phone. */ who = ME) {
   const t = new JudgeTable(CARDS, [{ battlefield: [attacker] }, { battlefield: others }, {}]);
   t.manual(1, [{ type: 'token_create', seat: 1, count: n, def: SOLDIER } as unknown as TableEvent]);
   const soldiers = t.t.players[1].zones.battlefield.filter((id) => t.t.cards[id].isToken);
@@ -65,7 +65,7 @@ async function dividing(attacker: string, n: number, others: string[] = [], hurt
     else break;
   }
   if (!divide()) throw new Error(`no division: ${JSON.stringify(snap().pending)}`);
-  const view = () => { const v = JSON.parse(JSON.stringify(t.view(ME))) as TableState, s = snapshotOf(v); return s ? { ...swapSeats(v, ME, 0), rules: swapSnapshotSeats(s, ME, 0) as unknown as TableState['rules'] } : v; };
+  const view = () => { const v = JSON.parse(JSON.stringify(t.view(who))) as TableState, s = snapshotOf(v); return s ? { ...swapSeats(v, who, 0), rules: swapSnapshotSeats(s, who, 0) as unknown as TableState['rules'] } : v; };
   let state = view();
   const sent: RulesAction[] = [];
   function Phone() {
@@ -128,6 +128,37 @@ it('a tap on any of them gives that one more, by its number or its card; the eng
   // (Each falls as its own arrow lands.)
   await waitFor(() => { for (const id of fell) expect(screen.getByTestId(`lane-fell-${id}`)).toBeTruthy(); }, { timeout: 5000 });
   for (const id of p.soldiers) expect(!!screen.queryByTestId(`lane-fell-${id}`)).toBe(fell.includes(id));
+});
+
+/** On Ana's phone: another player divides the damage over her pile, and it is dealt. */
+async function dealtAt(n: number, amounts: number[], attacker = 'Ogre') {
+  const p = await dividing(attacker, n, [], 0, 1);
+  expect(p.soldiers.filter((id) => screen.queryByTestId(`stage-card-${id}`))).toHaveLength(1);
+  p.t.act(ME, { kind: 'answer', seat: ME, answer: [amounts] } as unknown as RulesAction);
+  p.again();
+  return p;
+}
+const fellNow = (p: { soldiers: string[] }) => p.soldiers.filter((id) => screen.queryByTestId(`lane-fell-${id}`));
+
+it('another player divides over a pile of yours: only some fall, and each of those has its skull, as it would alone', async () => {
+  const p = await dealtAt(3, [3, 1, 2]);
+  // One by one from the pause on, before anything lands.
+  expect(p.soldiers.filter((id) => screen.queryByTestId(`stage-card-${id}`))).toEqual(p.soldiers);
+  expect(new Set(p.soldiers.map(xOf)).size).toBe(3);
+  expect(fellNow(p)).toEqual([]);
+  await waitFor(() => { expect(fellNow(p)).toEqual([p.soldiers[0], p.soldiers[2]]); }, { timeout: 5000 });
+});
+
+it('…all of them fall: one card, one skull, as before', async () => {
+  const p = await dealtAt(3, [2, 2, 2]);
+  await waitFor(() => { expect(fellNow(p)).toEqual([p.soldiers[0]]); }, { timeout: 5000 });
+  expect(p.soldiers.filter((id) => screen.queryByTestId(`stage-card-${id}`))).toHaveLength(1);
+});
+
+it('…too many to stand one by one: those that fall are one card with the skull, those that live another', async () => {
+  const p = await dealtAt(18, [2, 2, 2, ...Array.from({ length: 15 }, () => 0)]);
+  await waitFor(() => { expect(fellNow(p)).toEqual([p.soldiers[0]]); }, { timeout: 5000 });
+  expect(p.soldiers.filter((id) => screen.queryByTestId(`stage-card-${id}`))).toEqual([p.soldiers[0], p.soldiers[3]]);
 });
 
 it('any division the rules allow can be reached by taps', () => {

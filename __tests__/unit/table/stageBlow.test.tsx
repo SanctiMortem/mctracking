@@ -10,14 +10,16 @@ jest.unmock('@/components/table/stageBlow');
 jest.unmock('@/components/table/stageFrames');
 const mockTimed: { to: number; ms: number; delay?: number }[] = [];
 let mockAt = 1;
+/** The phone's less motion: Reanimated then ends a value at once, and a waiting one where it stood or at its end, unless told never to. What it did so. */
+const mockLess = { on: false, jumped: 0 };
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View, Text: require('react-native').Text },
-  Easing: { linear: 'linear', bezierFn: () => (x: number) => x },
+  Easing: { linear: 'linear', bezierFn: () => (x: number) => x }, ReduceMotion: { System: 'system', Never: 'never' },
   useSharedValue: (v: number) => { const r = require('react').useRef(null); if (!r.current) r.current = { value: v }; return r.current; },
   useAnimatedStyle: (f: () => object) => f(),
-  withDelay: (delay: number, v: number) => { mockTimed[mockTimed.length - 1].delay = delay; return v; },
-  withTiming: (to: number, o: { duration: number }) => { mockTimed.push({ to, ms: o.duration }); return to * mockAt; },
+  withDelay: (delay: number, v: number, r?: string) => { if (mockLess.on && r !== 'never') mockLess.jumped++; mockTimed[mockTimed.length - 1].delay = delay; return v; },
+  withTiming: (to: number, o: { duration: number; reduceMotion?: string }) => { if (mockLess.on && o.reduceMotion !== 'never') mockLess.jumped++; mockTimed.push({ to, ms: o.duration }); return to * mockAt; },
 }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => false }));
 
@@ -57,6 +59,37 @@ it('one clock for all of them; the way to a player is under the cards, its head 
   expect(screen.getByText('4')).toBeTruthy();
   act(() => { jest.advanceTimersByTime(210); });
   expect(screen.queryByText('4')).toBeNull();
+});
+
+it('less motion on the phone: the arrows, the change between two beats, the leave and the totals keep their times', () => {
+  mockLess.on = true; mockLess.jumped = 0;
+  const calm = (run: string | null, next?: number) => <BlowArrows arrows={[P(), P({ at: 120, n: 4 })]} run={run} next={next} calm />;
+  const s = render(calm(null));
+  s.rerender(calm('1:0', 1200));
+  s.rerender(calm(null));
+  const plan = renderHook(({ out }: { out: number | boolean | null }) => usePlanOut(out, true), { initialProps: { out: false } as { out: number | boolean | null } });
+  plan.rerender({ out: 150 });
+  expect(mockTimed).toEqual([{ to: 400, ms: 400 }, { to: 0, ms: 150, delay: 1050 }, { to: 0, ms: 200 }, { to: 0, ms: 120, delay: 150 }]);
+  expect(mockLess.jumped).toBe(0);
+  mockLess.on = false;
+});
+
+it('less motion in the lane: they go in the drawing the lane goes in; with motion, or over a spell, they fade as they stand', () => {
+  for (const [calm, cut, stay] of [[true, true, false], [false, true, true], [true, false, true]]) {
+    const at = (run: string | null) => <BlowArrows arrows={[P(), P({ at: 120, n: 4 })]} run={run} calm={calm} cut={cut} />;
+    const s = render(at(null));
+    s.rerender(at('1:0'));
+    expect(screen.getByText('4')).toBeTruthy();
+    mockTimed.length = 0;
+    s.rerender(at(null));
+    expect(!!screen.queryByText('4')).toBe(stay);
+    expect(mockTimed).toEqual(stay ? [{ to: 0, ms: 200 }] : []);
+    // And the next blow is seen again.
+    act(() => { jest.advanceTimersByTime(210); });
+    s.rerender(at('2:0'));
+    expect(screen.getByText('4')).toBeTruthy();
+    s.unmount();
+  }
 });
 
 it.each([1, 0.7, 1.4])('fine, as picked (thickness B), at scale %s: the shaft meets the notch of its head, short of the tip', (k) => {

@@ -23,8 +23,12 @@ export function untilWords(u: unknown): string {
 /** `table.<key>` or, for one of something, `table.<key>_one`. */
 export const twn = (key: string, n: number, vars: Record<string, string | number> = {}): string => tw(n === 1 && twHas(`${key}_one`) ? `${key}_one` : key, { n, ...vars });
 
-/** "3 +1/+1 counters", "1 energy counter". Counter names stay in English, as the cards print them. */
-export const counterWords = (n: number, kind: string): string => twn('st.counters', n, { kind });
+/** A counter's name on its own ("escudo"), and after the word counter ("contador de escudo"). They stay in English, as the cards print them, but for the two the app names itself: shield and stun. */
+export const counterLabel = (kind: string): string => (/^(shield|stun)$/i.test(kind) ? tw(`counterKind.${kind.toLowerCase()}.label`) : kind);
+export const counterKind = (kind: string): string => (/^(shield|stun)$/i.test(kind) ? tw(`counterKind.${kind.toLowerCase()}.of`) : kind);
+
+/** "3 +1/+1 counters", "1 energy counter". */
+export const counterWords = (n: number, kind: string): string => twn('st.counters', n, { kind: counterKind(kind) });
 
 /** "from Glorious Anthem"; the engine's own "an effect" in the app's language. */
 export const fromWords = (source: string): string => tw('status.from', { name: sourceWords(source) });

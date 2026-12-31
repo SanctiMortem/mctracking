@@ -29,8 +29,8 @@ jest.mock('@/components/table/stageMotion', () => ({
   StageMotions: require('react').createContext({ ends: new Set(), still: false, now: { cards: 0, edge: 0, fade: 0 } }),
   Turn: ({ on, began, width, height, children }) => require('react').createElement(require('react-native').View, { testID: 'turn', began: began ?? on, style: { width, height, transform: [{ rotate: on ? '90deg' : '0deg' }] } }, children),
   // (Drawn again only when it says something else, as the real ones.)
-  Place: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, glides, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
-  PlaceStill: require('react').memo(({ x, y, glides, way, style, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: x, top: y }] }), require('./components/table/samePlace').samePlace),
+  Place: require('react').memo(({ x, y, glides, way, style, of, ghost, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, glides, style: [style, { left: x, top: y }, require('./components/table/laneHold').usePictureGone(of, ghost) && { opacity: 0 }] }), require('./components/table/samePlace').samePlace),
+  PlaceStill: require('react').memo(({ x, y, glides, way, style, of, ghost, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, style: [style, { left: x, top: y }, require('./components/table/laneHold').usePictureGone(of, ghost) && { opacity: 0 }] }), require('./components/table/samePlace').samePlace),
   Go: ({ to, from, edge, style, children, ...rest }) => require('react').createElement(require('react-native').View, { ...rest, at: to, style: [style, { left: to.x, top: to.y, opacity: to.opacity ?? 1 }] }, children),
 }));
 // What the lane answers under a finger (components/table/stageAims.tsx) lives on the UI thread: nothing to see in a test.

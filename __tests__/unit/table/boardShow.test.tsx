@@ -119,3 +119,19 @@ it('says whose it was and what came of it, and both languages have every word', 
   expect([...spanish.keys()]).toEqual(flat(en.table.show).map(([k]) => k));
   for (const [k, v] of flat(en.table.show)) expect((spanish.get(k)!.match(/{{\w+}}/g) ?? []).sort()).toEqual((v.match(/{{\w+}}/g) ?? []).sort());
 });
+
+it('a card whose place is not known is as wide as its board’s cards now, never under 42 nor over 120, side by side', () => {
+  const at3 = { ...screen, root: { x: 0, y: 0, width: 1024, height: 1366 }, table: { x: 0, y: 60, width: 1024, height: 1200 } };
+  const drawn = (widths: Record<string, [number, boolean?]>, dies = ['dead']) => {
+    const P: Places = { strip: 600, board: () => ({ x: 0, y: 0, width: 800, height: 600 }), card: (iid) => (widths[iid] ? { x: 0, y: 0, width: widths[iid][0], height: 1, ...(widths[iid][1] ? { lane: 'top' as never } : {}) } : null) };
+    return sceneOf({ moment: M({ kind: 'deaths', sources: [], life: [], dies }), before: at(1, ['a', 'b', 'dead', 'dead2']), after: at(2) }, P, new Map(), at3).looks.map((l) => l.box);
+  };
+  expect(([[94], [35], [300]] as [number][]).map((w) => drawn({ a: w })[0].width)).toEqual([94, 42, 120]);
+  // The board's own before one standing in the lane; the lane's when there is no other; nobody left: the least.
+  expect([drawn({ a: [60, true], b: [94] }), drawn({ a: [60, true] }), drawn({})].map((b) => b[0].width)).toEqual([94, 60, 42]);
+  const [one, two] = drawn({ a: [94] }, ['dead', 'dead2']).sort((x, y) => x.x - y.x);
+  expect(two.x - one.x).toBeCloseTo(98);
+  expect(drawn({ a: [94] })[0].x + 47).toBe(400);
+  // On a phone, as it was.
+  expect(drawn({ a: [41] })[0]).toEqual({ x: 379, y: 60 + 300 - (42 * drawn({ a: [41] })[0].height) / 84, width: 42, height: drawn({ a: [41] })[0].height });
+});

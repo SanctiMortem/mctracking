@@ -3,7 +3,7 @@
  * as little pictures (attackers first, then untapped, then the largest), how many are untapped (the shield) and their lands. A tap
  * makes that board the large one. Nothing here that isn't on the table for everyone to see.
  */
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import type { RulesOverlay } from '@/rules/state/overlay';
 
 import { CardBack, CARD_RATIO, drawnAlike, faceOf } from './BoardCard';
 import { CardPicture } from './CardPicture';
+import { usePictureGone } from './laneHold';
 import { Z } from './layers';
 import { type HeldBoards, type HeldRows, stillHeld, useHeld } from './rowHold';
 import { ptBox, ptText, type PtView } from './pt';
@@ -120,11 +121,13 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
   const each = eachOf(height, seats.length);
   const fit = glanceFit(width, each, tile);
   const { turn, acting } = turnMarks(state);
-  return (
+  /** The pictures as they were last drawn. */
+  const tiles = useRef(new Map<string, Omit<TileProps, 'of'>>()), now: typeof tiles.current = new Map();
+  const column = (
     <View style={[styles.column, { width, top }]} pointerEvents="box-none" testID="glance">
       {seats.map((seat) => {
         const p = state.players[seat];
-        const g = glanceOf(state, seat, { ptFor, isCreature, first: fighters, kept: holds.includes(String(seat)) ? held!.get(seat) : null });
+        const kept = holds.includes(String(seat)) ? held!.get(seat) : null, g = glanceOf(state, seat, { ptFor, isCreature, first: fighters, kept });
         const drawn = drawnOf(g, fit);
         const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
         const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;
@@ -140,7 +143,14 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
             </View>
             {fit.lines > 0 ? (
               <View style={styles.tiles}>
-                {drawn.map((c) => (c.gap ? <View key={c.iid} style={{ width: tile, height: Math.round(tile * TILE_RATIO) }} testID={`gap-${c.iid}`} /> : <Tile key={c.iid} def={shownDef(state, state.cards[c.iid])} on={state.cards[c.iid]} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} fights={!!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x))} />))}
+                {drawn.map((c) => {
+                  // (What just left it is drawn as it was last, until the show's copy covers it; then its empty place.)
+                  const was = c.gap && kept?.ghosts.includes(c.iid) ? tiles.current.get(c.iid) : undefined;
+                  if (c.gap && !was) return <View key={c.iid} style={{ width: tile, height: Math.round(tile * TILE_RATIO) }} testID={`gap-${c.iid}`} />;
+                  const drawnAs = was ?? { def: shownDef(state, state.cards[c.iid]), on: state.cards[c.iid], card: c, width: tile, pt: ptFor?.(c.iid) ?? null, fights: !!fighting?.size && (tokenGroups(state, seat).get(c.iid) ?? [c.iid]).some((x) => fighting.has(x)) };
+                  now.set(c.iid, drawnAs);
+                  return <Tile key={c.iid} {...drawnAs} of={was && state} />;
+                })}
                 {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
               </View>
             ) : null}
@@ -150,10 +160,14 @@ export const OpponentGlance = memo(function OpponentGlance({ state, seats, width
       })}
     </View>
   );
+  tiles.current = now;
+  return column;
 });
 
 /** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
-const Tile = memo(function Tile({ def, on: c, card, width, pt, fights }: { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null; /** In the fight, with the lane folded: a gold edge, under its number. */ fights?: boolean }) {
+interface TileProps { def: CardDef | undefined; on: CardInstance; card: GlanceCard; width: number; pt: PtView | null; /** In the fight, with the lane folded: a gold edge, under its number. */ fights?: boolean; /** It is gone from this table. */ of?: TableState }
+const Tile = memo(function Tile({ def, on: c, card, width, pt, fights, of }: TileProps) {
+  const gone = usePictureGone(of, of && card.iid);
   const T = useTableColors(), styles = useThemedStyles(createStyles);
   const face = faceOf(def, c.faceIndex ?? 0);
   const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
@@ -162,7 +176,7 @@ const Tile = memo(function Tile({ def, on: c, card, width, pt, fights }: { def: 
   const box = pt && ptBox(T, pt);
   const words = () => <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>;
   return (
-    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking, fights && styles.fights]} testID={fights ? `fight-edge-${card.iid}` : undefined}>
+    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking, fights && styles.fights, gone && styles.gone]} testID={fights ? `fight-edge-${card.iid}` : `tile-${card.iid}`}>
       {c.faceDown ? <CardBack width={width} /> : uri
         ? <CardPicture small={face.imageSmall} normal={face.imageNormal} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} words={words} />
         : words()}
@@ -188,6 +202,7 @@ const createStyles = tableStyles((T) => ({
   toPick: { fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 10, lineHeight: 13, minWidth: 14, textAlign: 'center' as const, paddingHorizontal: 3, borderRadius: 7, overflow: 'hidden' as const },
   tiles: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 3, marginTop: 1, flex: 1, alignContent: 'flex-start' as const },
   tile: { borderRadius: 3, overflow: 'hidden' as const, backgroundColor: T.raised },
+  gone: { opacity: 0 },
   tapped: { opacity: 0.5, transform: [{ rotate: '9deg' as const }] },
   attacking: { borderWidth: 1.5, borderColor: T.danger },
   fights: { borderWidth: 1.5, borderColor: T.accent },
