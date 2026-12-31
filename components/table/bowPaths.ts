@@ -20,6 +20,9 @@ const CARD = 36;
 export const BOWS = { most: 6, wait: 140, step: 120, stepSix: 90 } as const;
 export const startOf = (i: number, of: number) => BOWS.wait + i * (of >= BOWS.most ? BOWS.stepSix : BOWS.step);
 
+/** A curve's points as it is looked at, one curve at a time: nothing is made for each. */
+const STEPS = 23, XS = new Float64Array(STEPS), YS = new Float64Array(STEPS);
+
 const mid = (b: Box): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const on = ({ from: a, ctl: c, to: b }: Bow, t: number): Point => { const s = 1 - t; return { x: s * s * a.x + 2 * s * t * c.x + t * t * b.x, y: s * s * a.y + 2 * s * t * c.y + t * t * b.y }; };
 /** The spark's bow, by the way from one end to the other. */
@@ -46,11 +49,17 @@ export function bowOf(source: Box, to: Box | Point, way: readonly Box[], table: 
   const along = (w: Bow) => Array.from({ length: 23 }, (_, k) => on(w, (k + 1) / 24));
   /** What stopped the bows before this one: it mostly stops this one too, so it is asked first (a full table has many cards, and few are ever in the way). */
   const stops: Box[] = [];
-  const free = (w: Bow) => {
-    const line = along(w);
-    for (const c of stops) for (const p of line) if (hits(p, c)) return false;
-    for (const p of line) if (p.x < l || p.x > r || p.y < top || p.y > foot) return false;
-    for (const c of way) for (const p of line) if (hits(p, c)) { stops.push(c); return false; }
+  const meets = (c: Box) => { const x0 = c.x - 2, x1 = c.x + c.width + 2, y0 = c.y - 2, y1 = c.y + c.height + 2; for (let k = 0; k < STEPS; k++) if (XS[k] > x0 && XS[k] < x1 && YS[k] > y0 && YS[k] < y1) return true; return false; };
+  const free = ({ from: p, ctl: c, to: q }: Bow) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let k = 0; k < STEPS; k++) {
+      const t = (k + 1) / 24, u = 1 - t, x = (XS[k] = u * u * p.x + 2 * u * t * c.x + t * t * q.x), y = (YS[k] = u * u * p.y + 2 * u * t * c.y + t * t * q.y);
+      if (x < l || x > r || y < top || y > foot) return false;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    for (const s of stops) if (meets(s)) return false;
+    // (Most cards are nowhere near it.)
+    for (const s of way) if (s.x - 2 < x1 && s.x + s.width + 2 > x0 && s.y - 2 < y1 && s.y + s.height + 2 > y0 && meets(s)) { stops.push(s); return false; }
     return true;
   };
   const spark = bent(e.from, e.to, side);
